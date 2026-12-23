@@ -503,34 +503,41 @@ function packageOf(ecosystem, text) {
 
 // --- content ------------------------------------------------------------------
 
+/** A file can belong to several folders that are looked up. It is hashed once. */
+const hashes = new WeakMap();
+const fileHash = (bytes) => hashes.get(bytes) ?? hashes.set(bytes, sha256(bytes)).get(bytes);
+
 /** `files` is an array of [path, bytes]. Order does not matter. */
 export async function bundleDigest(files) {
-  const pairs = await Promise.all(files.map(async ([path, bytes]) => [path, `sha256:${await sha256(bytes)}`]));
+  const pairs = await Promise.all(files.map(async ([path, bytes]) => [path, `sha256:${await fileHash(bytes)}`]));
   const compare = (one, two) => (one < two ? -1 : one > two ? 1 : 0);
   pairs.sort((one, two) => compare(one[0], two[0]) || compare(one[1], two[1]));
   return sha256(JSON.stringify(pairs));
 }
 
-/** Split a folder into skills: every directory with a SKILL.md, or the whole folder when there is none. */
-export function skillsIn(files) {
-  const roots = files.filter(([path]) => /(^|\/)skills?\.md$/i.test(path)).map(([path]) => path.slice(0, path.lastIndexOf('/') + 1));
-  if (!roots.length) {
-    const top = files.length ? files[0][0].split('/')[0] : '';
-    const shared = files.every(([path]) => path.startsWith(`${top}/`));
-    roots.push(shared ? `${top}/` : '');
-  }
-  return [...new Set(roots)].map((root) => ({
-    name: root.replace(/\/$/, '').split('/').pop() || 'this folder',
-    files: files.filter(([path]) => path.startsWith(root)).map(([path, bytes]) => [path.slice(root.length), bytes]),
-  }));
-}
+const SKILL_FILE = /(^|\/)skills?\.md$/i;
 
-/** Hashes to look up for one skill: [{ label, hash }]. */
-export async function hashesFor(skill) {
-  const found = [{ label: 'All files together', hash: await bundleDigest(skill.files) }];
-  const clean = skill.files.filter(([path]) => !LITTER.test(path));
-  if (clean.length !== skill.files.length) found.push({ label: 'All files without system files', hash: await bundleDigest(clean) });
-  for (const [path, bytes] of clean) if (bytes.length) found.push({ label: path, hash: await sha256(bytes) });
+/** The folders in it that are a skill. */
+export const skillsIn = (files) => [...new Set(files.filter(([path]) => SKILL_FILE.test(path)).map(([path]) => path.slice(0, path.lastIndexOf('/') + 1)))].sort();
+
+/**
+ * What to look up for a chosen folder: [{ label, hash }]. Everything in it together, each folder with a SKILL.md, both also
+ * without system files, and every single file. The same as `--skill` in tools/check.py, because whatever is left out here
+ * would look like a clean answer.
+ */
+export async function hashesIn(chosen) {
+  const top = (path) => path.slice(0, path.indexOf('/') + 1);
+  const tops = [...new Set(chosen.map(([path]) => top(path)))];
+  const files = tops.length === 1 ? chosen.map(([path, bytes]) => [path.slice(tops[0].length), bytes]) : chosen; // without the name of the folder itself
+  const found = [];
+  for (const root of new Set(['', ...(tops.length > 1 ? tops : []), ...skillsIn(files)])) {
+    const inside = files.filter(([path]) => path.startsWith(root)).map(([path, bytes]) => [path.slice(root.length), bytes]);
+    const clean = inside.filter(([path]) => !LITTER.test(path));
+    const name = root && `${root.slice(0, -1)}: `;
+    found.push({ label: `${name}All files together`, hash: await bundleDigest(inside) });
+    if (clean.length && clean.length < inside.length) found.push({ label: `${name}All files without system files`, hash: await bundleDigest(clean) });
+  }
+  for (const [path, bytes] of files) if (bytes.length) found.push({ label: path, hash: await fileHash(bytes) });
   return found;
 }
 

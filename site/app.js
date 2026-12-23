@@ -1,5 +1,5 @@
 import { answerFor, answerForEntry, day, nameOf, partsOf, versionsOf } from './answer.js';
-import { entryIn, hashesFor, keysFor, lookupsFor, manifestDigest, nameIn, parseSettings, plainName, serversIn, sha256, skillsIn, unzip } from './keys.js';
+import { entryIn, hashesIn, keysFor, lookupsFor, manifestDigest, nameIn, parseSettings, plainName, serversIn, sha256, skillsIn, unzip } from './keys.js';
 
 const find = (selector, from = document) => from.querySelector(selector);
 const MAX_FILES = 5000;
@@ -195,14 +195,9 @@ if (form) {
       if (/mcp_?servers|context_servers/i.test(text)) throw new Error('This page reads the settings of MCP clients only when they are complete JSON. The client in our repository, tools/check.py, also reads TOML.');
     }
     if (single && ARCHIVE.test(contents[0][0])) skipped.push({ name: contents[0][0], why: 'is an archive this page cannot open, so only the archive itself was compared. Unpack it and choose the folder' });
-    const asked = [];
-    if (single) asked.push({ kind: 'sha256', label: contents[0][0], hash: await sha256(contents[0][1]) });
-    const skills = single ? [] : skillsIn(contents);
-    for (const skill of skills) {
-      const name = skills.length > 1 ? `${skill.name}: ` : '';
-      for (const { label, hash } of await hashesFor(skill)) asked.push({ kind: 'sha256', label: name + label, hash });
-    }
-    await report(asked, { what: skills.length > 1 ? `any of these ${skills.length} skills` : single ? 'this file' : 'this content', skipped });
+    const asked = single ? [{ label: contents[0][0], hash: await sha256(contents[0][1]) }] : await hashesIn(contents);
+    const skills = single ? 0 : skillsIn(contents).length;
+    await report(asked.map((item) => ({ kind: 'sha256', ...item })), { what: skills > 1 ? `any of these ${skills} skills` : single ? 'this file' : 'this content', skipped });
   });
 
   for (const input of [find('#folder'), find('#file')]) {

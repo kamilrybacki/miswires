@@ -653,12 +653,31 @@ class BrowserCode(unittest.TestCase):
                 for name, text in (("repo/one/SKILL.md", "one"), ("repo/one/run.sh", "x" * 5000), ("repo/two/SKILL.md", "two"), ("repo/README.md", "no skill")):
                     file.writestr(name, text)
             found = self.run_js(f"""const files = await keys.unzip(new Uint8Array(fs.readFileSync({json.dumps(str(archive))})));
-                const skills = keys.skillsIn(files);
-                console.log(JSON.stringify(await Promise.all(skills.map(async (skill) => [skill.name, await keys.bundleDigest(skill.files)]))))""")
-        self.assertEqual(found, [
-            ["one", reglib.bundle_digest({"SKILL.md": b"one", "run.sh": b"x" * 5000}).removeprefix("sha256:")],
-            ["two", reglib.bundle_digest({"SKILL.md": b"two"}).removeprefix("sha256:")],
-        ])
+                console.log(JSON.stringify([keys.skillsIn(files), await keys.hashesIn(files)]))""")
+        one, two = {"SKILL.md": b"one", "run.sh": b"x" * 5000}, {"SKILL.md": b"two"}
+        labels = {item["label"]: f"sha256:{item['hash']}" for item in found[1]}
+        self.assertEqual(found[0], ["repo/one/", "repo/two/"])
+        self.assertEqual((labels["one: All files together"], labels["two: All files together"]), (reglib.bundle_digest(one), reglib.bundle_digest(two)))
+        self.assertEqual(sorted(labels), ["All files together", "README.md", "one/SKILL.md", "one/run.sh", "one: All files together", "two/SKILL.md", "two: All files together"])
+
+    def test_a_folder_is_looked_up_as_the_client_does(self):
+        """Whatever only one of them looks up, the other one calls not listed. A server can ship a skill, and a hook of Git can be the harmful file."""
+        folders = [
+            {"SKILL.md": b"a", "run.sh": b"b"}, {"index.js": b"a", "package.json": b"b", "skills/notes/SKILL.md": b"c", "skills/notes/more/skill.md": b"d"},
+            {"SKILL.md": b"a", ".git/hooks/post-checkout": b"b", "sub/.DS_Store": b"c"}, {"a/SKILL.md": b"a", "a/.git/config": b"b", "b/r\u00e9f\u00e9rence.md": b"c"}, {"readme.txt": b"a", "empty": b""},
+        ]
+        for files in folders:
+            with self.subTest(sorted(files)), tempfile.TemporaryDirectory() as folder:
+                for path, body in files.items():
+                    (Path(folder) / path).parent.mkdir(parents=True, exist_ok=True)
+                    (Path(folder) / path).write_bytes(body)
+                asked = check.Questions()
+                asked.skill(Path(folder))
+                chosen = [[f"chosen/{path}", body.decode()] for path, body in files.items()]
+                found = self.run_js(f"console.log(JSON.stringify(await keys.hashesIn({json.dumps(chosen)}.map(([path, text]) => [path, new TextEncoder().encode(text)]))))")
+                self.assertEqual({item["hash"] for item in found}, {item["hash"] for item in asked.asked} - {reglib.sha256_hex(b"")})
+        several = self.run_js("console.log(JSON.stringify(await keys.hashesIn([['one/a', new Uint8Array(1)], ['two/b', new Uint8Array(2)]])))")
+        self.assertEqual([item["label"] for item in several], ["All files together", "one: All files together", "two: All files together", "one/a", "two/b"])
 
 
 if __name__ == "__main__":
