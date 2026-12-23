@@ -12,13 +12,13 @@ Rules for every reader:
 ## Fastest check
 
 1. Take a SHA-256 in lowercase hex. {first_2_hex} below stands for its first two characters.
-   - One file: hash its bytes. Do this for every file of a skill, because one listed file is enough.
+   - One file: hash its bytes. Do this for every file of a skill, because a copy can keep one file and change the rest.
    - A whole skill: hash the compact JSON text `[["SKILL.md","sha256:<hex>"],["scripts/run.sh","sha256:<hex>"]]` with all files, sorted by path.
    - A source: hash its key. Leave the version out. Keys: `git:github.com/owner/name`, `git:github.com/owner/name//skills/foo`, `pkg:npm/%40scope/name`, `pkg:pypi/name`, `market:clawhub/owner/name`, `mcp:host.example/path`, `host:host.example`.
 2. Read one list and look for the whole hash in `matches`.
    - Files and skills: {{base_url}}/v1/lookup/sha256/{first_2_hex}.json
    - Sources: {{base_url}}/v1/lookup/source/{first_2_hex}.json
-3. If the hash is there, read {{base_url}}/v1/entries/{id}.json and compare the version. With `match` set to `repo` or `host`, only something else in that repository or on that host is listed.
+3. If the hash is there, read {{base_url}}/v1/entries/{id}.json and compare the version. With `match` set to `repo` or `host`, only something else in that repository or on that host is listed. With `file`, one file is the same: read `evidence` to see whether it is the harmful one or an ordinary file that came along.
 
 ## Start
 

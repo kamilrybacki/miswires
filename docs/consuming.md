@@ -57,8 +57,8 @@ A remote server can change what it shows at any time. Check it again when its li
 | Result | Meaning | Reasonable action |
 | --- | --- | --- |
 | `bundle`, `manifest` | Identical content is listed | Do not install or connect; tell the user |
-| `file` | One harmful file is identical | Do not install; tell the user |
 | `path`, `source` | The source is listed, the version may differ | Stop, compare the version with the entry, ask the user |
+| `file` | One file is also part of a listed item. It can be the harmful one, or an ordinary file that came along | Find its path under `digests.files` in the entry and read `evidence`. If that is about this file, do not install; tell the user |
 | `repo` | Something else in the repository is listed | Warn the user; this item is not confirmed |
 | `host` | Something else on the host is listed. It can be the same server at another address, or a stranger on a shared host | Warn the user; this address is not confirmed |
 | Hash not in `matches` | Unknown | Continue your normal checks; never report it as safe |
@@ -87,6 +87,7 @@ python tools/check.py --feed {{base_url}} --package npm:@scope/name@2.1.0
 | `not-listed` | 0 | All of it was looked up, and nothing is listed. Still unknown, not safe |
 | `listed-content` | 1 | Identical content is listed |
 | `listed-source` | 1 | The same source is listed. Compare the version |
+| `listed-file` | 1 | Only one file, or a few, are also part of a listed item. The evidence in the entry says whether they are the harmful ones |
 | `listed-nearby` | 1 | Only something else in the repository, on the host or with the same name is listed. The item itself is not confirmed |
 | `error` | 2 | Nothing was checked: the question was not understood, or the feed did not load. `message` says which |
 | `partly-checked` | 3 | Nothing was found, but a part could not be looked up |

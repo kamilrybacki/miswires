@@ -15,6 +15,8 @@ Do not search the repository text. Use the lookup files, which give an exact ans
 
 1. Read [docs/consuming.md](docs/consuming.md) for the steps.
 2. Or run `python tools/check.py --help`. It needs only the Python standard library.
+3. Read `match` before you warn anybody. Only `bundle` and `manifest` mean identical content. With `file`, one file is the same,
+   and it can be an ordinary one that came along: read `evidence` in the entry. With `repo` and `host`, something else is listed.
 
 ## If you are changing this repository
 

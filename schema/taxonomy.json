@@ -27,7 +27,7 @@
   },
   "match": {
     "bundle": "Every file of the skill is identical to a listed skill.",
-    "file": "One harmful file is identical to a file in a listed entry.",
+    "file": "One file is identical to a file in a listed entry. It can be the harmful one or an ordinary file that came along.",
     "host": "Something else on the same host is listed. The requested address is not confirmed.",
     "manifest": "The MCP manifest is identical to a listed manifest.",
     "path": "The same directory of the same repository is listed. The content may differ.",

@@ -15,6 +15,7 @@ Prints JSON. Exit codes and the results that go with them:
   0  not-listed      all of it was looked up and nothing is listed. That means unknown, not safe
   1  listed-content  identical content is listed
   1  listed-source   the same source is listed; compare your version with the entry
+  1  listed-file     one file is also part of a listed item; the evidence in the entry says whether it is the harmful one
   1  listed-nearby   something else in the repository, on the host or with the name is listed; yours is not confirmed
   2  error           nothing was checked: the question was not understood or the feed did not load
   3  partly-checked  nothing was found, but a part could not be looked up; not_checked says which and why
@@ -32,12 +33,14 @@ from pathlib import Path
 
 import reglib
 
-CODES = {"not-listed": 0, "listed-content": 1, "listed-source": 1, "listed-nearby": 1, "error": 2, "partly-checked": 3}
-CONTENT, SOURCE = {"bundle", "file", "manifest"}, {"path", "source"}  # every other match is only a hint
+CODES = {"not-listed": 0, "listed-content": 1, "listed-source": 1, "listed-file": 1, "listed-nearby": 1, "error": 2, "partly-checked": 3}
+# From the surest to the weakest. Every other kind of match is only a hint.
+LISTED = [("listed-content", {"bundle", "manifest"}), ("listed-source", {"path", "source"}), ("listed-file", {"file"})]
 SAYS = {
     "not-listed": "Nothing is listed. That means unknown, not safe.",
     "listed-content": "Identical content is listed. Do not install or connect it.",
     "listed-source": "This source is listed. Compare your version with the versions in the entry before you use it.",
+    "listed-file": "One of your files is also part of a listed item. It can be the harmful one or an ordinary file that came along, so read the evidence in the entry before you install anything.",
     "listed-nearby": "Something else in the same repository, on the same host or with the same name is listed. What you asked about is not confirmed, so read the entry before you decide.",
     "error": "could not check: none of it can be looked up, see not_checked",
     "partly-checked": "Nothing that could be looked up is listed. The rest was not checked, see not_checked.",
@@ -186,7 +189,7 @@ def answer(args) -> dict:
 
 def verdict(matches: set[str], question: Questions) -> str:
     if matches:
-        return "listed-content" if matches & CONTENT else "listed-source" if matches & SOURCE else "listed-nearby"
+        return next((result for result, kinds in LISTED if matches & kinds), "listed-nearby")
     if question.skipped:
         return "partly-checked" if question.looked_up else "error"
     return "not-listed"

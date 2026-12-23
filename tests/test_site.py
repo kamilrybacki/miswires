@@ -468,6 +468,14 @@ class BrowserCode(unittest.TestCase):
         self.assertEqual((repo["rows"][0]["label"], host["rows"][0]["label"], source["rows"][0]["label"]), ("x, not confirmed", "x, not confirmed", "x"))
         self.assertEqual((source["title"], source["state"], name["state"]), ("This source is listed", "listed", "near"))
 
+    def test_one_identical_file_is_not_identical_content(self):
+        found = lambda *matches: {"asked": [{"label": "x"}], "found": [{"id": f"x_MISWIRE-2026-000{number}", "match": match, "label": "install.sh"} for number, match in enumerate(matches)]}  # noqa: E731
+        file, bundle, source = self.answers([found("file"), found("file", "bundle"), found("file", "source")])
+        self.assertEqual(file["title"], "One file is also part of a listed item")
+        self.assertRegex(file["text"][0], "can be the harmful one or an ordinary file")
+        self.assertNotRegex(json.dumps(file), r"(?i)do not install|identical|confirmed to be malicious")
+        self.assertEqual((bundle["title"], source["title"]), ("Listed: the content is identical", "This source is listed"))
+
     def test_the_surest_match_speaks_and_servers_are_named(self):
         row = lambda number, match, server: {"id": f"x_MISWIRE-2026-000{number}", "match": match, "label": f"{server}: x", "server": server}  # noqa: E731
         mixed, near = self.answers([

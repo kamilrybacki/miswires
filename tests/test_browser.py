@@ -121,6 +121,9 @@ class Website(unittest.TestCase):
                 page.evaluate("() => document.querySelector('#result').replaceChildren()")
                 page.set_input_files(field, content)
                 self.assertEqual(self.answer(page)[:2], (state, title))
+        page.set_input_files("#file", str(ROOT / "tests" / "fixtures" / "weather-helper" / "scripts" / "sync.sh"))
+        page.wait_for_function("() => document.querySelector('#result h2')?.textContent.startsWith('One file is also part')")
+        self.assertIn("read the evidence", self.answer(page)[2].lower())
         self.assertNothingLeft("weather", "sync.sh", "mail-server", "secret", "notes", "server-1.0")
 
     def test_a_list_that_does_not_load_is_no_answer(self):

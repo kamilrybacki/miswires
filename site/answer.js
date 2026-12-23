@@ -1,12 +1,12 @@
 // The words of an answer, kept apart from the page so that tests/test_site.py can read every one of them.
 
-// From the surest match to the weakest. The last three are hints: what was asked about is not confirmed.
-const STRENGTH = ['bundle', 'manifest', 'file', 'path', 'source', 'repo', 'host', 'name'];
-const HINTS = new Set(['repo', 'host', 'name']);
+// From the surest match to the weakest. The last four are hints: what was asked about is not confirmed.
+const STRENGTH = ['bundle', 'manifest', 'path', 'source', 'file', 'repo', 'host', 'name'];
+const HINTS = new Set(['file', 'repo', 'host', 'name']);
 const SAYS = {
   bundle: ['Listed: the content is identical', 'Do not install it. If it is already installed, remove it and replace every key and password it could read.'],
   manifest: ['Listed: the tools are identical', 'Do not connect to it. If you already did, remove it and replace every key it could read.'],
-  file: ['Listed: one file is identical', 'Do not install it. The rest may be harmless, but this file is confirmed to be malicious.'],
+  file: ['One file is also part of a listed item', 'It can be the harmful one or an ordinary file that came along. Read the evidence in the entry before you install anything.'],
   path: ['This source is listed', 'The version may differ. Compare yours with the entry before you use it.'],
   source: ['This source is listed', 'The version may differ. Compare yours with the entry before you use it.'],
   repo: ['Something else in this repository is listed', 'What you asked about is not confirmed. Look at the entry before you decide.'],

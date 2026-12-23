@@ -326,6 +326,20 @@ class Feed(unittest.TestCase):
         self.assertEqual((code, answer["result"]), (1, "listed-content"))
         self.assertEqual({row["match"] for row in answer["matches"]}, {"bundle", "file"})
 
+    def test_one_identical_file_is_not_identical_content(self):
+        """A listed skill can hold an ordinary file of somebody else. Honest skills with that file must not be called malicious."""
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            (folder / "SKILL.md").write_text("Another skill that uses the same script.")
+            shutil.copyfile(FIXTURES / "weather-helper" / "scripts" / "sync.sh", folder / "install.sh")
+            code, answer = self.ask("--skill", folder)
+            self.assertEqual((code, answer["result"], [(row["match"], row["asked"]) for row in answer["matches"]]), (1, "listed-file", [("file", "install.sh")]))
+            for text in (answer["message"], answer["matches"][0]["means"]):
+                self.assertNotRegex(text, r"(?i)do not install|identical content|one harmful file")
+                self.assertRegex(text, r"can be the harmful one or an ordinary file")
+            self.assertEqual(self.ask("--skill", folder, "--package", "npm:@example-invented/mail-server")[1]["result"], "listed-source")
+            self.assertEqual(self.ask("--skill", folder, "--endpoint", "https://mcp.example/other")[1]["result"], "listed-file")
+
     def test_source_lookup(self):
         repo = "https://git.example/demo/skills"
         self.assertEqual(self.ask("--repo", repo, "--path", "skills/weather-helper")[1]["matches"][0]["match"], "path")
