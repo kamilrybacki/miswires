@@ -67,4 +67,5 @@ To serve `llms.txt` and `robots.txt` from the root of the domain, publish from a
 ## Licence
 
 [Apache-2.0](LICENSE) for data and tools. `schema/vendor/osv.schema.json` comes from
-[ossf/osv-schema](https://github.com/ossf/osv-schema), also Apache-2.0.
+[ossf/osv-schema](https://github.com/ossf/osv-schema), also Apache-2.0. The fonts in `site/fonts/` are IBM Plex,
+under the [SIL Open Font License](site/fonts/OFL.txt).
