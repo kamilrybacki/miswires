@@ -167,6 +167,20 @@ class Validation(unittest.TestCase):
         for text, code in cases.items():
             self.assertIn(code, self.codes(lambda entry: entry.update(summary=text)), text)
 
+    def test_text_cannot_carry_orders_addresses_or_accusations(self):
+        """Kinds of sentences, each in several wordings. What the content does has to stay easy to say."""
+        table = reglib.load_json(FIXTURES / "sentences.json")
+        for code, sentences in table["refused"].items():
+            for sentence in sentences:
+                with self.subTest(code, sentence=sentence):
+                    self.assertIn(code, {found for found, _ in validate.text_problems("note", sentence)})
+                    self.assertIn(code, self.codes(lambda entry: entry["database_specific"]["evidence"][0].update(note=sentence)))
+        written = [text for path in reglib.entry_files(ROOT / "entries", ROOT / "examples") for _, text in validate.texts(reglib.load_json(path))]
+        self.assertGreater(len(written), 15)
+        for sentence in [*table["allowed"], *written]:
+            with self.subTest(sentence):
+                self.assertEqual(list(validate.text_problems("note", sentence)), [])
+
     def test_unencoded_or_escaping_paths_are_rejected(self):
         for path in ("read me now.md", "../x", "/etc/passwd", "a/../b", "a\u202eb"):
             change = lambda entry: entry["database_specific"]["evidence"][0].update(file=path)  # noqa: E731

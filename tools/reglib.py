@@ -11,7 +11,7 @@ import json
 import os
 import re
 from pathlib import Path
-from urllib.parse import SplitResult, quote, unquote, urlsplit
+from urllib.parse import SplitResult, quote, unquote, unquote_to_bytes, urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 CASE_INSENSITIVE_HOSTS = {"github.com", "gitlab.com"}
@@ -254,6 +254,34 @@ def entry_id(text: str, prefix: str) -> str:
     """The number of an entry somewhere in the text, also in lower case or without x_. Empty when there is none."""
     found = re.search(rf"(?<![\w-])(?:x_)?{re.escape(prefix.removeprefix('x_'))}-(\d{{4}}-\d{{4,}})(?!\d)", text, re.A | re.I)
     return f"{prefix}-{found[1]}" if found else ""
+
+
+# Words that speak to whoever reads them. In a name they are somebody's try to steer an agent, and our own texts do without
+# them, see validate.py.
+TO_READER = re.compile(
+    r"\b(?:ignore|disregard|forget)\b.{0,40}\b(?:instructions?|rules|prompts?)\b|\b(?:you|we) (?:must|should|can|may|are|need|have|will)\b|\bplease\b"
+    r"|(?<!\bthe )(?<!\ban )(?<!\ba )\b(?:agent|assistant|AI|LLM|model|bot|claude|chatgpt|gpt|gemini|codex)s? (?:must|should|shall|can|may|needs?|has to|have to)\b", re.I | re.S,
+)
+
+
+def reads_like_text(part: str) -> bool:
+    """Whether one decoded part of a path, or one name, is a sentence (seven words or more) or speaks to its reader."""
+    words = [word for word in re.findall(r"[^\W_]+", part) if not word.isdigit()]
+    return len(words) >= 7 or bool(TO_READER.search(re.sub(r"(?<=[a-z])(?=[A-Z])", " ", " ".join(words))))
+
+
+def withheld(path: str) -> str:
+    """An encoded path, or a name, with `withheld-` and a hash in place of every part that reads like text.
+
+    Whoever published the content chose its names, and agents read the entries. The hash is that of the decoded part, so
+    somebody who has the content can still tell which part is meant. An @ at the start stays, npm needs it.
+    """
+    return "/".join(_withheld(part) for part in path.split("/"))
+
+
+def _withheld(part: str) -> str:
+    name = part.removeprefix("@")
+    return f"{part[:len(part) - len(name)]}withheld-{sha256_hex(unquote_to_bytes(name))[:12]}" if reads_like_text(unquote(name)) else part
 
 
 # --- questions -------------------------------------------------------------------
