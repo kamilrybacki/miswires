@@ -311,11 +311,15 @@
           "database_specific": {
             "properties": {
               "source": { "properties": { "type": { "enum": ["git", "package", "marketplace"] } } },
-              "digests": { "anyOf": [{ "required": ["bundle"] }, { "required": ["files"] }] }
+              "digests": { "not": { "required": ["manifest"] } }
             }
           }
         }
       }
+    },
+    {
+      "if": { "properties": { "database_specific": { "properties": { "source": { "properties": { "type": { "enum": ["git", "marketplace"] } } } } } } },
+      "then": { "properties": { "database_specific": { "properties": { "digests": { "anyOf": [{ "required": ["bundle"] }, { "required": ["files"] }] } } } } }
     }
   ],
   "$defs": {

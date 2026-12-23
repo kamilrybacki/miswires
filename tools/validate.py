@@ -168,9 +168,9 @@ def shape_problems(entry: dict):
     for code, validator in (("schema", ENTRY), ("osv-schema", OSV)):
         for error in validator.iter_errors(entry):
             where = ".".join(map(str, error.absolute_path)) or "entry"
-            if where == "database_specific.digests" and error.validator == "anyOf":
+            if where == "database_specific.digests" and error.validator in ("anyOf", "not"):
                 remote = entry["database_specific"]["kind"] == "mcp-remote"
-                needed = "of its list of tools, or leave it empty if that list has none" if remote else "of the directory or of the harmful files; only a remote server can do without one"
+                needed = "of its list of tools, or leave it empty if that list has none" if remote else "of the directory or of the harmful files; only a package or a remote server can do without one"
                 yield "digest-missing", f"{where}: give the digest {needed}"
             else:
                 yield code, f"{where}: {error.message[:300]}"

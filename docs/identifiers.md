@@ -31,6 +31,9 @@ Identifies what an MCP server shows to clients:
 Some lists have no digest: those with the same name twice, half of a surrogate pair or a number too large for JSON. An entry for such a
 server has empty `digests` and is found by its address and its host.
 
+A package can do without a digest too. Its name and version say which content is meant, and nobody has the files of a PyPI release
+in one directory.
+
 Test value: `tests/fixtures/remote-manifest.json` gives
 `sha256:8903bfce75791dbb30204e9d7e45fd248f6017f45bf5035a7458515f15760a58`.
 

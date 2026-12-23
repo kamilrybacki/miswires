@@ -314,16 +314,16 @@ class Validation(unittest.TestCase):
         change = lambda entry: entry["database_specific"]["digests"]["files"][0].update(sha256=validate.EMPTY_FILE)  # noqa: E731
         self.assertIn("digest-empty", self.codes(change))
 
-    def test_only_a_remote_server_can_do_without_a_digest(self):
+    def test_only_a_remote_server_or_a_package_can_do_without_a_digest(self):
         def problems(digests, source):
             entry = copy.deepcopy(reglib.load_json(source))
             entry["database_specific"]["digests"] = digests
             return list(validate.entry_problems(source, entry))
 
-        self.assertEqual(problems({}, REMOTE), [])
+        self.assertEqual((problems({}, REMOTE), problems({}, PACKAGE)), ([], []))
         bundle = {"bundle": reglib.load_json(SKILL)["database_specific"]["digests"]["bundle"]}
         manifest = reglib.load_json(REMOTE)["database_specific"]["digests"]
-        for digests, source, words in (({}, SKILL, "of the directory"), ({}, PACKAGE, "of the directory"), (manifest, SKILL, "of the directory"), (bundle, REMOTE, "list of tools")):
+        for digests, source, words in (({}, SKILL, "of the directory"), (manifest, PACKAGE, "of the directory"), (bundle, REMOTE, "list of tools")):
             with self.subTest(source.stem, digests=list(digests)):
                 [(code, message)] = problems(digests, source)
                 self.assertEqual(code, "digest-missing")
@@ -575,6 +575,12 @@ class Feed(unittest.TestCase):
         self.assertEqual(self.ask_about("--manifest", {"tools": tools, "prompts": [], "nextCursor": "2"})[0], 2)
         listed = reglib.load_json(FIXTURES / "remote-manifest.json")["tools"]
         self.assertEqual(self.ask_about("--manifest", {"tools": listed})[1]["result"], "listed-content")
+
+    def test_a_package_without_a_digest_is_found_by_its_name(self):
+        source = reglib.load_json(PACKAGE)["database_specific"]["source"]
+        with feed_with(lambda entry: entry["database_specific"].update(digests={}), PACKAGE) as feed:
+            self.assertEqual(self.ask("--package", f"{source['ecosystem']}:{source['name']}", feed=feed)[1]["result"], "listed-source")
+            self.assertIn("this package by its name only", (feed / "entries" / f"{PACKAGE.stem}.html").read_text(encoding="utf-8"))
 
     def test_a_server_whose_list_has_no_digest_is_found_by_its_address(self):
         """A server must not escape the registry by sending a list that cannot be hashed."""
