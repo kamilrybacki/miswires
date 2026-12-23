@@ -1,6 +1,9 @@
+import contextlib
 import copy
+import io
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -11,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 import build  # noqa: E402
+import check  # noqa: E402
 import reglib  # noqa: E402
 import validate  # noqa: E402
 
@@ -26,7 +30,7 @@ class Identifiers(unittest.TestCase):
         manifest = reglib.load_json(FIXTURES / "remote-manifest.json")
         self.assertIn(reglib.manifest_digest(manifest["tools"], manifest["prompts"]), text)
         rows = re.findall(r"^\| `([^`]+)` \| `([0-9a-f]{64})` \|$", text, re.M)
-        self.assertEqual(len(rows), 6)
+        self.assertEqual(len(rows), 7)
         for key, digest in rows:
             self.assertEqual(reglib.key_hash(key), digest)
 
@@ -60,6 +64,76 @@ class Identifiers(unittest.TestCase):
             (Path(folder) / "SKILL.md").write_text("x")
             (Path(folder) / "link").symlink_to("/etc/hostname")
             self.assertEqual(list(reglib.read_bundle(Path(folder))), ["SKILL.md"])
+
+
+class Questions(unittest.TestCase):
+    """What people type is read in any usual form, or refused. It never turns into a key that nothing can have."""
+
+    TABLE = reglib.load_json(FIXTURES / "questions.json")
+
+    def test_versions_and_spellings_of_packages(self):
+        for text, (key, version) in self.TABLE["packages"].items():
+            with self.subTest(text):
+                self.assertEqual(reglib.package_in(text), ([key], version))
+
+    def test_what_is_not_a_package_is_refused(self):
+        for text in self.TABLE["not_packages"]:
+            with self.subTest(text), self.assertRaises(ValueError):
+                reglib.package_in(text)
+
+    def test_the_key_of_a_package_does_not_change(self):
+        """Published keys and the keys of our own database depend on it. Odd names of old packages still get one."""
+        for ecosystem, name, key in (("npm", "@Scope/Server", "pkg:npm/%40scope/server"), ("PyPI", "Some_Server.x", "pkg:pypi/some-server-x"), ("crates.io", "My-Crate", "pkg:cargo/My-Crate"), ("npm", "odd name!", "pkg:npm/odd%20name%21")):
+            self.assertEqual(reglib.package_key(ecosystem, name), key)
+        self.assertEqual({reglib.package_key(name, "x") for name in ("cargo", "Crates.IO", "CARGO")}, {"pkg:cargo/x"})
+        with self.assertRaises(ValueError):
+            reglib.package_key("gem", "x")
+
+    def test_repositories_with_a_version_or_a_directory(self):
+        repo, folder = "git:github.com/owner/name", "git:github.com/owner/name//skills/a%20b"
+        cases = {
+            "https://github.com/Owner/Name": ([repo], ""), "https://github.com/owner/name.git@v1.2": ([repo], "v1.2"), "https://github.com/owner/name#main": ([repo], "main"),
+            "https://user:secret@github.com/owner/name@v1": ([repo], "v1"), "git@github.com:owner/name.git#v1": ([repo], "v1"), "git+ssh://git@github.com/owner/name.git@feature/x": ([repo], "feature/x"),
+            "github:owner/name#v1": ([repo], "v1"), "gitlab:Group/Name": (["git:gitlab.com/group/name"], ""), "https://github.com/owner/name?tab=readme": ([repo], ""),
+            "git+https://github.com/owner/name@v1#subdirectory=skills/a%20b": ([folder, repo], "v1"), "https://git.example/A/b": (["git:git.example/A/b"], ""),
+        }
+        for text, expected in cases.items():
+            with self.subTest(text):
+                self.assertEqual(reglib.repository_in(text), expected)
+        self.assertEqual(reglib.repository_in("https://github.com/owner/name", "skills/a b"), ([folder, repo], ""))
+        for text in ("", "owner", "https://github.com", "https://github.com/owner", "https://github.com/owner/name/tree/main/skills", "https://gitlab.com/group/name/-/tree/main/skills",
+                     "https://git.example/owner/name/blob/main/SKILL.md", "https://host.example/name.tgz", "file:../name", "gist:0123", "https://git.example/${NAME}", "http://localhost:3000/owner/name"):
+            with self.subTest(text), self.assertRaises(ValueError):
+                reglib.repository_in(text)
+
+    def test_marketplace_listings(self):
+        self.assertEqual(reglib.listing_in("ClawHub:Owner/Skill"), (["market:clawhub/owner/skill"], ""))
+        self.assertEqual(reglib.listing_in("clawhub:owner/skill@1.4.0"), (["market:clawhub/owner/skill"], "1.4.0"))
+        self.assertEqual(reglib.listing_in("market.example:demo/invoice-maker"), (["market:market.example/demo/invoice-maker"], ""))
+        for text in ("clawhub:skill", "clawhub", "clawhub:", "clawhub:owner/skill/more", "clawhub:owner/some skill"):
+            with self.subTest(text), self.assertRaises(ValueError):
+                reglib.listing_in(text)
+
+    def test_addresses_of_servers(self):
+        self.assertEqual(reglib.address_in("https://MCP.example:443/sse/?key=<your key>"), (["mcp:mcp.example/sse", "host:mcp.example"], ""))
+        for text in ("mcp.example/mcp", "ws://mcp.example/mcp", "https://", "https://${HOST}/mcp", "https://mcp.example/${TOKEN}/mcp", "https://mcp.example/{team}/mcp", "https://mcp.example/a b",
+                     "http://localhost:3000/mcp", "http://127.0.0.1/mcp", "http://192.168.1.4/mcp", "http://[::1]:80/mcp", "http://server.local/mcp", "http://host.docker.internal:80/mcp"):
+            with self.subTest(text), self.assertRaises(ValueError):
+                reglib.address_in(text)
+
+    def test_every_address_of_a_host_has_the_same_host_key(self):
+        same = {reglib.host_key(address) for address in ("https://mcp.example/mcp", "https://MCP.example/sse", "http://mcp.example:8080/a/b?c#d", "https://mcp.example", "https://mcp.example./mcp")}
+        self.assertEqual(same, {"host:mcp.example"})
+        self.assertNotEqual(reglib.host_key("https://other.mcp.example/mcp"), "host:mcp.example")
+        self.assertEqual(reglib.host_key("https://żółw.example/"), "host:xn--w-uga1v8h.example")
+
+    def test_the_exact_key_of_a_source_comes_first(self):
+        """The first key identifies a source, so it must not change when more ways to find it are added."""
+        endpoint = lambda url: reglib.source_keys({"type": "endpoint", "url": url})  # noqa: E731
+        self.assertEqual(endpoint("https://mcp.example/mcp"), [("source", "mcp:mcp.example/mcp"), ("host", "host:mcp.example")])
+        self.assertEqual(endpoint("https://mcp.example:8443/"), [("source", "mcp:mcp.example:8443"), ("host", "host:mcp.example")])
+        self.assertEqual(reglib.source_keys({"type": "git", "repo": "https://github.com/a/b", "path": "c"}), [("path", "git:github.com/a/b//c"), ("repo", "git:github.com/a/b")])
+        self.assertEqual(reglib.source_keys({"type": "package", "ecosystem": "npm", "name": "x"}), [("source", "pkg:npm/x")])
 
 
 class Validation(unittest.TestCase):
@@ -129,9 +203,17 @@ class Feed(unittest.TestCase):
         cls.folder.cleanup()
 
     def ask(self, *arguments):
-        command = [sys.executable, str(ROOT / "tools" / "check.py"), "--feed", str(self.dist), *arguments]
-        done = subprocess.run(command, capture_output=True, text=True)
-        return done.returncode, json.loads(done.stdout)
+        """In this process, because a new Python for every question would take most of the time."""
+        with contextlib.redirect_stdout(io.StringIO()) as printed:
+            code = check.main(["--feed", str(self.dist), *map(str, arguments)])
+        return code, json.loads(printed.getvalue())
+
+    def ask_about(self, name: str, content):
+        """A question about a file with this JSON."""
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / "file.json"
+            file.write_text(json.dumps(content), encoding="utf-8")
+            return self.ask(name, file)
 
     def test_every_shard_exists(self):
         for name in ("sha256", "source"):
@@ -147,6 +229,44 @@ class Feed(unittest.TestCase):
         self.assertEqual(self.ask("--repo", repo, "--path", "skills/weather-helper")[1]["matches"][0]["match"], "path")
         self.assertEqual(self.ask("--repo", repo, "--path", "skills/other")[1]["matches"][0]["match"], "repo")
         self.assertEqual(self.ask("--endpoint", "https://mcp.example/mcp/")[1]["result"], "listed-source")
+
+    def test_a_package_is_found_in_every_form(self):
+        """R2: the version and the spelling do not change the answer, and the answer says how the question was read."""
+        for text, (key, version) in Questions.TABLE["packages"].items():
+            if "example-invented" not in key:
+                continue
+            with self.subTest(text):
+                code, answer = self.ask("--package", text)
+                self.assertEqual((code, answer["result"], answer["looked_up"], [row["match"] for row in answer["matches"]]), (1, "listed-source", [key], ["source"]))
+                self.assertEqual(answer["matches"][0].get("version", ""), version)
+                self.assertEqual("compare" in answer["message"].lower() and version in answer["message"], True)
+
+    def test_a_question_that_was_not_understood_is_an_error(self):
+        """R3: never "not listed", never exit code 0."""
+        questions = [("--package", text) for text in (*Questions.TABLE["not_packages"], "mail-server", "x_MISWIRE-2026-0004", "@example-invented/mail-server", "https://mcp.example/mcp")]
+        questions += [("--endpoint", text) for text in ("mail-server", "mcp.example/mcp", "x_MISWIRE-2026-0004", "http://localhost:3000/mcp", "https://${HOST}/mcp")]
+        questions += [("--repo", text) for text in ("weather-helper", "https://github.com/owner", "https://github.com/owner/name/tree/main/skills/foo", "https://gitlab.com/group/name/-/tree/main/foo")]
+        questions += [("--marketplace", text) for text in ("invoice-maker", "clawhub:skill", "x_MISWIRE-2026-0004")]
+        for question in questions:
+            with self.subTest(question):
+                code, answer = self.ask(*question)
+                self.assertEqual((code, answer["result"]), (2, "error"))
+                self.assertRegex(answer["message"], r"^could not check: \S")
+                self.assertNotRegex(answer["message"], r"positional argument|object has no|Traceback")
+
+    def test_another_address_on_a_listed_host(self):
+        """R4: moving the server to another path, port or a root address does not hide it, and is not called the same source."""
+        for address in ("https://mcp.example/sse", "https://mcp.example", "https://mcp.example:8443/mcp", "http://MCP.example/other/path?x=1", "https://mcp.example./mcp"):
+            with self.subTest(address):
+                code, answer = self.ask("--endpoint", address)
+                self.assertEqual((code, answer["result"], [row["match"] for row in answer["matches"]]), (1, "listed-nearby", ["host"]))
+                self.assertIn("not confirmed", answer["matches"][0]["means"])
+        self.assertEqual(self.ask("--endpoint", "https://other.example/mcp")[1]["result"], "not-listed")
+        self.assertEqual(self.ask("--endpoint", "https://mcp.example/mcp")[1]["result"], "listed-source")
+
+    def test_a_neighbour_in_the_repository_is_not_called_listed(self):
+        self.assertEqual(self.ask("--repo", "https://git.example/demo/skills", "--path", "skills/other")[1]["result"], "listed-nearby")
+        self.assertEqual(self.ask("--repo", "https://git.example/demo/skills", "--path", "skills/weather-helper")[1]["result"], "listed-source")
 
     def test_mcp_settings_and_tool_lists(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -168,6 +288,120 @@ class Feed(unittest.TestCase):
             self.assertEqual(self.ask("--mcp-settings", str(toml))[1]["result"], "listed-source")
         code, answer = self.ask("--manifest", str(FIXTURES / "remote-manifest.json"))
         self.assertEqual((code, answer["matches"][0]["match"]), (1, "manifest"))
+
+    def test_half_checked_settings_have_their_own_answer(self):
+        """R3: a clean server next to one that could not be checked does not make the settings clean."""
+        clean, clock = {"command": "npx", "args": ["some-other-server"]}, {"command": "docker", "args": ["run", "mcp/time"]}
+        mail, near = {"command": "npx", "args": ["@example-invented/mail-server@2.1.0"]}, {"url": "https://mcp.example/other"}
+        cases = [
+            ({"a": clean}, 0, "not-listed", []), ({"a": clean, "clock": clock}, 3, "partly-checked", ["clock"]), ({"clock": clock}, 2, "error", ["clock"]),
+            ({"a": clean, "clock": clock, "mail": mail}, 1, "listed-source", ["clock"]), ({"near": near, "a": clean}, 1, "listed-nearby", []),
+            ({"local": {"command": "uv", "args": ["--directory", "/srv/x", "run", "some-server"]}}, 3, "partly-checked", ["local"]),
+        ]
+        for servers, code, result, skipped in cases:
+            with self.subTest(result, servers=list(servers)):
+                found = self.ask_about("--mcp-settings", {"mcpServers": servers})
+                self.assertEqual((found[0], found[1]["result"], [item["server"] for item in found[1].get("not_checked", [])]), (code, result, skipped))
+                self.assertTrue(all(item["why"] for item in found[1].get("not_checked", [])))
+        code, answer = self.ask_about("--mcp-settings", {"mcpServers": {"mail": mail}})
+        self.assertEqual((answer["looked_up"], answer["matches"][0]["version"]), (["mail: pkg:npm/%40example-invented/mail-server"], "2.1.0"))
+        self.assertIn("2.1.0", answer["message"])
+
+    def test_servers_of_single_projects_are_checked_too(self):
+        """~/.claude.json keeps most servers below its projects."""
+        settings = {"numStartups": 3, "mcpServers": {}, "projects": {"/home/me/x": {"allowedTools": [], "mcpServers": {"mail": {"command": "npx", "args": ["@example-invented/mail-server"]}}}}}
+        self.assertEqual(self.ask_about("--mcp-settings", settings)[1]["result"], "listed-source")
+
+    def test_a_secret_in_an_address_is_not_repeated(self):
+        code, answer = self.ask_about("--mcp-settings", {"mcpServers": {"a": {"url": "https://hooks.example/s/secret-value/mcp?key=secret-value"}, "b": {"url": "http://localhost/secret-value"}}})
+        self.assertEqual((code, answer["result"], answer["looked_up"]), (3, "partly-checked", ["a: mcp:hooks.example/...", "a: host:hooks.example"]))
+        self.assertNotIn("secret-value", json.dumps(answer))
+
+    def test_a_bare_name_gets_a_hint_and_never_a_clean_answer(self):
+        cases = {
+            "mail-server": (1, "listed-nearby", ["name"]), "Weather Helper": (1, "listed-nearby", ["name"]), "invoice_maker@1.4.0": (1, "listed-nearby", ["name"]), "mcp.example": (1, "listed-nearby", ["name"]),
+            "example-invented-ledger==0.9.3": (1, "listed-source", ["source"]), "nothing-like-this": (3, "partly-checked", []), "backup-notes": (3, "partly-checked", []),
+        }
+        for name, expected in cases.items():
+            with self.subTest(name):
+                code, answer = self.ask("--name", name)
+                self.assertEqual((code, answer["result"], [row["match"] for row in answer["matches"]]), expected)
+        self.assertIn("only a name", self.ask("--name", "nothing-like-this")[1]["not_checked"][0]["why"])
+
+    def test_the_number_of_an_entry_leads_to_the_entry(self):
+        for option in ("--name", "--package", "--endpoint", "--repo"):
+            code, answer = self.ask(option, "x_miswire-2026-0008")
+            self.assertEqual((code, answer["result"]), (2, "error"))
+            self.assertIn("v1/entries/x_MISWIRE-2026-0008.json", answer["message"])
+            self.assertIn("withdrawn", answer["message"])
+
+    def test_skills_inside_a_folder(self):
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            shutil.copytree(FIXTURES / "weather-helper", folder / "skills" / "weather helper")
+            (folder / "skills" / "other").mkdir()
+            (folder / "skills" / "other" / "SKILL.md").write_text("harmless")
+            (folder / ".git").mkdir()
+            (folder / ".git" / "HEAD").write_text("ref: x")
+            code, answer = self.ask("--skill", folder)
+            self.assertEqual((code, answer["result"]), (1, "listed-content"))
+            self.assertIn(("bundle", "skills/weather%20helper"), {(row["match"], row["asked"]) for row in answer["matches"]})
+            shutil.rmtree(folder / "skills" / "weather helper")
+            self.assertEqual(self.ask("--skill", folder)[1]["looked_up"], ["whole directory", "whole directory without system files", "skills/other", "2 single files"])
+            shutil.copytree(FIXTURES / "weather-helper", folder / "alone")
+            (folder / "alone" / ".DS_Store").write_bytes(b"x")
+            self.assertIn(("bundle", "whole directory without system files"), {(row["match"], row["asked"]) for row in self.ask("--skill", folder / "alone")[1]["matches"]})
+
+    def test_links_out_of_a_folder_are_named(self):
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name) / "skills"
+            folder.mkdir()
+            (folder / "SKILL.md").write_text("harmless")
+            (folder / "AGENTS.md").symlink_to("SKILL.md")
+            self.assertEqual(self.ask("--skill", folder)[:1], (0,))
+            (Path(name) / "elsewhere").mkdir()
+            (folder / "more").symlink_to(Path(name) / "elsewhere")
+            code, answer = self.ask("--skill", folder)
+            self.assertEqual((code, answer["result"], [item["asked"] for item in answer["not_checked"]]), (3, "partly-checked", ["more"]))
+
+    def test_an_incomplete_list_of_tools(self):
+        tools = [{"name": "add", "description": "Adds."}]
+        self.assertEqual(self.ask_about("--manifest", {"tools": tools, "prompts": []})[1]["result"], "not-listed")
+        self.assertEqual(self.ask_about("--manifest", {"result": {"tools": tools}})[0], 3)
+        self.assertEqual(self.ask_about("--manifest", {"tools": tools, "prompts": [], "nextCursor": "2"})[0], 2)
+        listed = reglib.load_json(FIXTURES / "remote-manifest.json")["tools"]
+        self.assertEqual(self.ask_about("--manifest", {"tools": listed})[1]["result"], "listed-content")
+
+    def test_whatever_goes_wrong_is_no_answer(self):
+        """Python leaves with exit code 1 after an error nobody expected, and 1 means listed."""
+        for option, content in (("--manifest", [1]), ("--manifest", {"tools": [1], "prompts": []}), ("--manifest", {"tools": "x"}), ("--mcp-settings", [1]), ("--mcp-settings", {}), ("--mcp-settings", {"a": 1})):
+            with self.subTest(option, content=content):
+                code, answer = self.ask_about(option, content)
+                self.assertEqual((code, answer["result"]), (2, "error"))
+        shard = self.dist / "v1" / "lookup" / "source" / f"{reglib.key_hash('pkg:npm/some-server')[:2]}.json"
+        original = shard.read_bytes()
+        try:
+            for broken in (b"[]", b'{"matches": []}', b'{"matches": null}', b"<html>", b""):
+                shard.write_bytes(broken)
+                self.assertEqual(self.ask("--package", "npm:some-server")[0], 2, broken)
+            # What was found before the feed broke off must not get lost.
+            settings = {"mcpServers": {"mail": {"command": "npx", "args": ["@example-invented/mail-server"]}, "other": {"command": "npx", "args": ["some-server"]}}}
+            code, answer = self.ask_about("--mcp-settings", settings)
+            self.assertEqual((code, answer["result"], answer["not_checked"][0]["asked"]), (1, "listed-source", "the rest"))
+        finally:
+            shard.write_bytes(original)
+        self.assertEqual(self.ask()[0], 2)
+
+    def test_the_client_as_a_program(self):
+        """Exit codes and output as a script sees them."""
+        def run(*arguments):
+            done = subprocess.run([sys.executable, str(ROOT / "tools" / "check.py"), "--feed", str(self.dist), *arguments], capture_output=True, text=True)
+            return done.returncode, json.loads(done.stdout)["result"]
+
+        self.assertEqual(run("--package", "npm:something-else@1.0"), (0, "not-listed"))
+        self.assertEqual(run("--package", "npm:@example-invented/mail-server@2.1.0"), (1, "listed-source"))
+        self.assertEqual(run("--package", "mail-server"), (2, "error"))
+        self.assertEqual(run("--name", "nothing-like-this"), (3, "partly-checked"))
 
     def test_unknown_is_not_called_safe(self):
         code, answer = self.ask("--package", "npm:something-else")
@@ -196,6 +430,20 @@ class Feed(unittest.TestCase):
                 self.assertEqual(reglib.load_json(out / "v1" / "index.json")["entries"][0]["state"], "withdrawn")
         finally:
             SKILL.write_text(original, encoding="utf-8")
+
+    def test_the_index_has_a_name_for_every_entry(self):
+        rows = {row["id"].rpartition("-")[2]: row["name"] for row in reglib.load_json(self.dist / "v1" / "index.json")["entries"]}
+        self.assertEqual(rows, {"0001": "weather-helper", "0002": "mcp.example", "0003": "invoice-maker", "0004": "mail-server", "0005": "dev-setup", "0006": "report-writer", "0007": "ledger", "0008": "backup-notes"})
+
+    def test_a_name_is_derived_from_the_source_without_the_account(self):
+        sources = {
+            "foo": {"type": "git", "repo": "https://github.com/someone/skills", "path": "skills/foo"}, "skills": {"type": "git", "repo": "https://github.com/someone/skills.git"},
+            "server": {"type": "package", "ecosystem": "npm", "name": "@someone/server"}, "invoice-maker": {"type": "marketplace", "marketplace": "clawhub", "name": "someone/invoice-maker"},
+            "mcp.example": {"type": "endpoint", "url": "https://mcp.example:8443/someone/mcp"}, "a%20b": {"type": "git", "repo": "https://github.com/someone/skills", "path": "a%20b"},
+        }
+        for name, source in sources.items():
+            self.assertEqual(reglib.entry_name({"database_specific": {"source": source}}), name)
+            self.assertEqual(reglib.entry_name({"database_specific": {"source": source, "display_name": "shown"}}), "shown")
 
     def test_examples_are_never_published(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -1,0 +1,35 @@
+{
+  "packages": {
+    "npm:@example-invented/mail-server": ["pkg:npm/%40example-invented/mail-server", ""],
+    "npm:@example-invented/mail-server@2.1.0": ["pkg:npm/%40example-invented/mail-server", "2.1.0"],
+    "NPM:@Example-Invented/Mail-Server@latest": ["pkg:npm/%40example-invented/mail-server", "latest"],
+    " npm:@example-invented/mail-server@ ": ["pkg:npm/%40example-invented/mail-server", ""],
+    "npm:@example-invented/mail-server@>=2.0 <3 || ^4": ["pkg:npm/%40example-invented/mail-server", ">=2.0 <3 || ^4"],
+    "npm:@example-invented/mail-server==2.1.0": ["pkg:npm/%40example-invented/mail-server", "2.1.0"],
+    "npm://@example-invented/mail-server": ["pkg:npm/%40example-invented/mail-server", ""],
+    "npm://@example-invented/mail-server@2.1.0": ["pkg:npm/%40example-invented/mail-server", "2.1.0"],
+    "pkg:npm/%40example-invented/mail-server": ["pkg:npm/%40example-invented/mail-server", ""],
+    "pkg:npm/%40example-invented/mail-server@2.1.0": ["pkg:npm/%40example-invented/mail-server", "2.1.0"],
+    "PKG:NPM/@example-invented/mail-server@2.1.0?arch=x64#dist": ["pkg:npm/%40example-invented/mail-server", "2.1.0"],
+    "npm:harmless-name@npm:@example-invented/mail-server@2.1.0": ["pkg:npm/%40example-invented/mail-server", "2.1.0"],
+    "npm:harmless-name@github:Example-Org/Skills#v1": ["git:github.com/example-org/skills", "v1"],
+    "pypi:Example_Invented.ledger": ["pkg:pypi/example-invented-ledger", ""],
+    "PyPI:example-invented-ledger==0.9.3": ["pkg:pypi/example-invented-ledger", "0.9.3"],
+    "pypi:example-invented-ledger===0.9.3": ["pkg:pypi/example-invented-ledger", "0.9.3"],
+    "pypi:example-invented-ledger@0.9.3": ["pkg:pypi/example-invented-ledger", "0.9.3"],
+    "pypi:example-invented-ledger[extra]": ["pkg:pypi/example-invented-ledger", ""],
+    "pypi:example-invented-ledger[one, two]>=0.9,<1; python_version > '3.9'": ["pkg:pypi/example-invented-ledger", ">=0.9,<1"],
+    "pypi:example-invented-ledger ~=0.9": ["pkg:pypi/example-invented-ledger", "~=0.9"],
+    "pypi:example-invented-ledger~=0.9": ["pkg:pypi/example-invented-ledger", "~=0.9"],
+    "pypi:example-invented-ledger (==0.9.3)": ["pkg:pypi/example-invented-ledger", "0.9.3"],
+    "pypi://example-invented-ledger": ["pkg:pypi/example-invented-ledger", ""],
+    "pkg:pypi/example-invented-ledger@0.9.3%2Blocal": ["pkg:pypi/example-invented-ledger", "0.9.3+local"],
+    "cargo:some-crate@1.0": ["pkg:cargo/some-crate", "1.0"],
+    "crates.io:some-crate": ["pkg:cargo/some-crate", ""]
+  },
+  "not_packages": [
+    "npm:", "npm: ", "npm:-y", "npm:.", "npm:..", "npm:../folder", "npm:@scope", "npm:@scope/", "npm:owner/name", "npm:two words", "npm:${PACKAGE}", "npm:name@${VERSION}",
+    "npm:name@file:../folder", "npm:name@https://host.example/name.tgz", "npm:zażółć", "npm:name\u200b", "npm:name@npm:", "pypi:name @ https://host.example/name-1.0.whl",
+    "pypi:name[extra", "pkg:npm", "pkg:npm/", "pkg:npm/%", "pkg:gem/rails", "gem:rails"
+  ]
+}

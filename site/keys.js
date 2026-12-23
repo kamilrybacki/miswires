@@ -42,65 +42,185 @@ export function packageKey(ecosystem, name) {
 
 export const marketplaceKey = (market, name) => `market:${market.toLowerCase()}/${name.toLowerCase()}`;
 
-export function endpointKey(address) {
+/** An http(s) address. A host such as ${HOST} is none. */
+function webAddress(address) {
   const url = new URL(address);
-  const port = url.port ? `:${url.port}` : '';
-  return `mcp:${url.hostname}${port}${url.pathname.replace(/\/+$/, '')}`;
+  if (!/^https?:$/.test(url.protocol) || !/^([a-z0-9._-]+|\[[0-9a-f:.]+\])$/.test(url.hostname)) throw new Error('This is not an http or https address.');
+  return url;
 }
 
-/** Everything a pasted address or name can stand for: [{ label, key }]. */
+export function endpointKey(address) {
+  const url = webAddress(address);
+  return `mcp:${url.hostname}${url.port ? `:${url.port}` : ''}${url.pathname.replace(/\/+$/, '')}`;
+}
+
+/** Everything on one host. A server that moves to another path or port keeps this key. */
+export const hostKey = (address) => `host:${webAddress(address).hostname.replace(/\.$/, '')}`;
+
+// --- questions ------------------------------------------------------------------
+//
+// What people type and what settings hold, as { keys, version }. A key has no version, so the version is handed back
+// for the answer. Text that cannot be read throws: its key could not match anything, the lookup would end as
+// "not listed", and people take that for good news.
+
+const NAME = '(?:[\\w.-]|~(?!=))+'; // the characters the entry schema allows; ~= begins a version
+const PACKAGE = new RegExp(`^(?=@?\\w)((?:@${NAME}/)?${NAME})\\s*(?:\\[[\\w\\s,.-]*\\])?\\s*(?:;.*|@(.*)|\\(?\\s*([=<>~!^][^;]*).*)?$`, 's');
+const VERSION = /^[\w\s.+!*^~<>=,|-]{0,80}$/;
+const ARCHIVE = /\.(?:tgz|tar|tar\.\w+|zip|whl)$/i;
+const SITES = { github: 'github.com', gitlab: 'gitlab.com', bitbucket: 'bitbucket.org' };
+// Hosts that are another machine in every network, so an address there identifies nothing.
+const AT_HOME = /^\[?(?:(?:.+\.)?(?:localhost|local|lan|internal|home\.arpa)|(?:127|10)\.[\d.]+|0\.0\.0\.0|192\.168\.[\d.]+|172\.(?:1[6-9]|2\d|3[01])\.[\d.]+|::1?|f[cde][0-9a-f]{2}:.*)\]?$/;
+const COMMAND = /^(?:[$>]\s*)?(?:sudo\s+)?(?:npx|npm|pnpm|pnpx|yarn|bunx?|uvx?|pipx?3?|python3?|cargo|deno|docker|podman|git|curl|wget|claude|codex|gemini|code|cmd)\s+\S/i;
+const NO_SOURCE = 'This does not look like an address or a package name.';
+const NO_ITEM = 'This page does not show one package, repository or skill. Paste the address of the thing itself.';
+
+/** A package in any usual form: npm:@scope/name@1.0, pypi:name[extra]==1.0, npm://name, pkg:npm/%40scope/name@1.0. */
+function packageIn(text, ecosystem = '') {
+  const purl = /^pkg:\/{0,2}([\w.]+)\/([^?#]+)/i.exec(text.trim());
+  const [kind, given] = purl ? [purl[1], decodeURIComponent(purl[2])] : /^(npm|pypi|crates\.io|cargo):(?:\/\/)?(.+)$/is.exec(text.trim())?.slice(1) ?? [ecosystem, text];
+  const [read, name, at = '', range = ''] = (kind && PACKAGE.exec(given.trim())) || [];
+  const origin = at.split(';')[0].trim();
+  if (/^npm:/i.test(origin)) return packageIn(origin); // an alias: npm installs the package behind it
+  if (/[:/]/.test(origin)) return repositoryIn(origin); // installed from an address, whatever the name says
+  const version = origin || range.replace(/^={1,3}|\)\s*$/g, '').trim();
+  if (read === undefined || !VERSION.test(version)) throw new Error(`${NO_SOURCE} Write a package as npm:name or pypi:name.`);
+  return { keys: [packageKey(kind, name)], version };
+}
+
+/** A repository as Git, npm, pip and uv write it: github:owner/name#v1, git+https://host/owner/name@v1#subdirectory=skills/foo. */
+function repositoryIn(text, path = '') {
+  const [whole, after = ''] = text.trim().replace(/^git\+/, '').split(/#(.*)/s);
+  const address = whole.replace(/^(github|gitlab|bitbucket):(?!\/\/)/, (_, site) => `https://${SITES[site]}/`);
+  const read = /^((?:(?:https?|ssh|git):\/\/(?:[^/@]*@)?|[^/@:\s]+@)[^/@\s]+[/:][^@?\s]+)(?:@([^?\s]*))?(?:\?\S*)?$/.exec(address);
+  const key = read ? gitKey(read[1]) : '';
+  const [, host = '', name = ''] = /^git:([^/]+)\/(.*)$/.exec(key) ?? [];
+  const page = /^[^/]+\/[^/]+\/(?:.+\/)?(?:-|tree|blob|raw)\//.test(name);
+  if (page || !/^[\w.~/-]+$/.test(name) || ARCHIVE.test(name) || AT_HOME.test(host.split(':')[0])) throw new Error('This does not look like the public address of a repository.');
+  const folder = path || decodeURIComponent(/(?:^|&)subdirectory=([^&]+)/.exec(after)?.[1] ?? '');
+  return { keys: [...(folder ? [gitKey(read[1], folder)] : []), key], version: read[2] || (/^[\w./-]+$/.test(after) ? after : '') };
+}
+
+/** A listing of a marketplace: clawhub:owner/name, with or without @version. */
+function listingIn(text) {
+  const read = /^([a-z0-9][a-z0-9.-]{1,40}):(@?[\w.-]+(?:\/[\w.-]+)*)(?:@([\w.+-]+))?$/i.exec(text.trim());
+  if (!read || (/^clawhub$/i.test(read[1]) && read[2].split('/').length !== 2)) throw new Error('Write the listing as clawhub:owner/name.');
+  return { keys: [marketplaceKey(read[1], read[2])], version: read[3] ?? '' };
+}
+
+/** A remote MCP server: its exact address, and everything else on the same host. */
+function addressIn(text) {
+  if (/[\s{}<>$]/.test(text.trim().split(/[?#]/)[0])) throw new Error('This address is not complete.');
+  const keys = [endpointKey(text.trim()), hostKey(text.trim())];
+  if (AT_HOME.test(keys[1].slice(5))) throw new Error('An address in your own network says nothing about the server. Choose its folder or its list of tools instead.');
+  return { keys, version: '' };
+}
+
+const PACKAGES = { npm: 'npm package', pypi: 'PyPI package', cargo: 'crates.io package' };
+
+/** What a key stands for, in words. It shows people how their text was read. */
+function labelOf(key) {
+  const [, kind, rest] = /^(\w+):(.*)$/s.exec(key);
+  const [first, ...more] = rest.split('/');
+  if (kind === 'pkg') return `${PACKAGES[first]} ${decodeURIComponent(more.join('/'))}`;
+  if (kind === 'market') return first === 'clawhub' ? `ClawHub listing ${more.join('/')}` : `listing ${rest}`;
+  if (kind === 'host') return `any address on ${rest}`;
+  if (kind === 'mcp') return `MCP server ${rest}`;
+  const [repository, folder] = rest.split('//');
+  return folder ? `directory ${decodeURIComponent(folder)} in ${repository}` : `repository ${repository}`;
+}
+
+/** Everything a pasted address or name can stand for: [{ label, key, version }]. */
 export function keysFor(text) {
-  const given = text.trim().replace(/^npm:\/\//, 'npm:');
+  const given = text.trim();
   if (!given) throw new Error('Paste an address or a name first.');
-  const prefixed = /^(npm|pypi|crates\.io|cargo|clawhub|mcp):(.+)$/i.exec(given);
-  if (prefixed) {
-    const [, kind, name] = prefixed;
-    if (/^clawhub$/i.test(kind)) return [{ label: `ClawHub listing ${name}`, key: marketplaceKey('clawhub', name) }];
-    if (/^mcp$/i.test(kind)) return [{ label: `MCP server ${name}`, key: endpointKey(name) }];
-    return [{ label: `${kind} package ${name}`, key: packageKey(kind, name) }];
+  if (COMMAND.test(given)) throw new Error('This is a command. Paste only the package or the address in it.');
+  let readings;
+  try {
+    readings = readingsOf(given);
+  } catch (error) {
+    throw error.constructor === Error ? error : new Error(NO_SOURCE); // the rest comes from the browser, in words nobody needs
   }
-  if (/^git@|^ssh:\/\//.test(given)) return [{ label: 'Repository', key: gitKey(given) }];
-  if (/^https?:\/\//i.test(given) || /^[\w-]+(\.[\w-]+)+\/\S+/.test(given)) {
-    return keysForAddress(new URL(/^https?:/i.test(given) ? given : `https://${given}`));
-  }
-  if (/^@[\w.-]+\/[\w.-]+$/.test(given)) return [{ label: `npm package ${given}`, key: packageKey('npm', given) }];
-  if (/^[\w.-]+\/[\w.-]+$/.test(given)) {
-    return [
-      { label: `GitHub repository ${given}`, key: gitKey(`https://github.com/${given}`) },
-      { label: `ClawHub listing ${given}`, key: marketplaceKey('clawhub', given) },
-    ];
-  }
-  if (/^[\w.-]+$/.test(given)) {
-    return ['npm', 'PyPI', 'crates.io'].map((name) => ({ label: `${name} package ${given}`, key: packageKey(name, given) }));
-  }
-  throw new Error('This does not look like an address or a package name.');
+  const rows = readings.flatMap(({ keys, version }) => keys.map((key) => ({ label: labelOf(key), key, version })));
+  return rows.filter((row, index) => rows.findIndex((other) => other.key === row.key) === index);
 }
 
-function keysForAddress(url) {
-  const host = url.hostname.replace(/^www\./, '');
+function readingsOf(given) {
+  if (/^(npm|pypi|crates\.io|cargo|pkg):/i.test(given)) return [packageIn(given)];
+  if (/^clawhub:/i.test(given)) return [listingIn(given)];
+  if (/^(git\+|ssh:|git@|git:\/\/|github:|gitlab:|bitbucket:)/i.test(given)) return [repositoryIn(given)];
+  if (/^mcp:/i.test(given)) return [addressIn(given.replace(/^mcp:(https?:\/\/)?/i, (_, scheme) => scheme ?? 'https://'))];
+  if (/^https?:\/\//i.test(given)) return readingsOfPage(new URL(given));
+  if (/^[\w-]+(\.[\w-]+)+(:\d+|(:\d+)?\/\S*)$/.test(given)) return readingsOfPage(new URL(`https://${given}`));
+  if (given.startsWith('@')) return [packageIn(given, 'npm')];
+  const short = /^([\w.-]+\/[\w.-]+?)(?:\.git)?(?:[@#](\S*))?$/.exec(given);
+  if (short) return [repositoryIn(`https://github.com/${short[1]}`), listingIn(`clawhub:${short[1]}`)].map((reading) => ({ ...reading, version: short[2] ?? '' }));
+  // A bare word is only a name. It may be a package anywhere, and with a dot in it also a host.
+  const found = ['npm', 'pypi', 'cargo'].map((ecosystem) => packageIn(given, ecosystem));
+  return /^[\w-]+(\.[\w-]+)+$/.test(given) ? [...found, { keys: [hostKey(`https://${given}`)], version: '' }] : found;
+}
+
+/** What a web page can stand for. Sites we know are read as the thing they show, and refused when they show none. */
+function readingsOfPage(url) {
+  let host = url.hostname.replace(/^www\.|\.$/g, '');
   const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
-  if (host === 'github.com' && parts.length >= 2) {
-    const repo = `https://github.com/${parts[0]}/${parts[1]}`;
-    const name = `${parts[0]}/${parts[1].replace(/\.git$/, '')}`;
-    const found = [{ label: `GitHub repository ${name}`, key: gitKey(repo) }];
-    if (['tree', 'blob'].includes(parts[2]) && parts.length > 4) {
-      let path = parts.slice(4);
-      if (parts[2] === 'blob') path = path.slice(0, -1);
-      if (path.length) found.unshift({ label: `Directory ${path.join('/')}`, key: gitKey(repo, path.join('/')) });
-    }
-    return found;
+  if (AT_HOME.test(host)) return [addressIn(url.href)];
+  const named = (kind, from, at = '') => {
+    const size = parts[from]?.startsWith('@') ? 2 : 1;
+    const version = at ? parts[from + size] === at && parts[from + size + 1] : parts[from + size];
+    if (!parts[from]) throw new Error(NO_ITEM);
+    return [packageIn(`${kind}:${parts.slice(from, from + size).join('/')}${/^\d/.test(version || '') ? `@${version}` : ''}`)];
+  };
+  if (host === 'npmjs.com') return named('npm', parts[0] === 'package' ? 1 : Infinity, 'v');
+  if (host === 'pypi.org') return named('pypi', parts[0] === 'project' ? 1 : Infinity);
+  if (host === 'crates.io') return named('cargo', parts[0] === 'crates' ? 1 : Infinity);
+  if (host === 'clawhub.ai' || host === 'clawhub.com') {
+    if (parts.length < 2) throw new Error(NO_ITEM);
+    return [listingIn(`clawhub:${parts.slice(-2).join('/')}`)];
   }
-  if (host === 'skills.sh' && parts.length >= 2) return keysForAddress(new URL(`https://github.com/${parts[0]}/${parts[1]}`));
-  if ((host === 'clawhub.ai' || host === 'clawhub.com') && parts.length >= 2) {
-    const name = parts.slice(-2).join('/');
-    return [{ label: `ClawHub listing ${name}`, key: marketplaceKey('clawhub', name) }];
+  if (host === 'raw.githubusercontent.com') {
+    host = 'github.com';
+    parts.splice(2, 0, 'raw');
   }
-  if (host === 'npmjs.com' && parts[0] === 'package') return keysFor(`npm:${parts.slice(1, parts[1]?.startsWith('@') ? 3 : 2).join('/')}`);
-  if (host === 'pypi.org' && parts[0] === 'project') return keysFor(`pypi:${parts[1]}`);
-  if (host === 'crates.io' && parts[0] === 'crates') return keysFor(`cargo:${parts[1]}`);
-  const found = [{ label: `MCP server ${url.host}${url.pathname}`, key: endpointKey(url.href) }];
-  if (parts.length >= 2) found.push({ label: `Repository ${url.host}${url.pathname}`, key: gitKey(url.href) });
-  return found;
+  if (host === 'github.com' || host === 'skills.sh') {
+    if (parts.length < 2) throw new Error(NO_ITEM);
+    return [folderOn('github.com', parts) ?? repositoryIn(`https://github.com/${parts[0]}/${parts[1]}`)];
+  }
+  // Any other address: a remote server, or a repository on a host of its own. Its page can lie deeper than the repository.
+  const whole = parts.join('/').split('/-/')[0];
+  const repositories = parts.length > 1 ? [...new Set([whole, parts.slice(0, 2).join('/')])].map((name) => attempt(() => repositoryIn(`https://${url.host}/${name}`))) : [];
+  return [addressIn(url.href), attempt(() => folderOn(url.host, parts)), ...repositories].filter(Boolean);
+}
+
+/** A directory or a file inside a repository, as GitHub, GitLab and similar sites show it. */
+function folderOn(host, parts) {
+  const page = /^([^/]+\/.+?)\/(?:-\/)?(tree|blob|raw|src(?:\/(?:branch|commit|tag))?)\/(?:refs\/(?:heads|tags)\/)?[^/]+\/(.+)$/.exec(parts.join('/'));
+  if (!page) return undefined;
+  const [, name, view, inside] = page;
+  const isFile = view === 'blob' || view === 'raw' || (view !== 'tree' && /\.\w+$/.test(inside));
+  return repositoryIn(`https://${host}/${name}`, isFile ? inside.split('/').slice(0, -1).join('/') : inside);
+}
+
+function attempt(task) {
+  try {
+    return task();
+  } catch {
+    return undefined;
+  }
+}
+
+/** For comparing names: Weather Helper, weather_helper and weather-helper are the same. */
+export const plainName = (name) => name.trim().toLowerCase().replace(/[-_.\s]+/g, '-');
+
+/** The bare name when the text is nothing more, as in mail-server@2.1.0 or Weather Helper. An address gives ''. */
+export function nameIn(text) {
+  const read = /^([a-z0-9][\w .-]{0,79}?)\s*(?:\[[\w\s,.-]*\])?\s*(?:[@=<>~!^(][\w\s.+!*^~<>=,|()-]*)?$/i.exec(text.trim());
+  return read && !COMMAND.test(text.trim()) ? read[1] : '';
+}
+
+/** The number of an entry somewhere in the text, also in lower case or without x_. */
+export function entryIn(text, prefix) {
+  const read = new RegExp(`(?<![\\w-])(?:x_)?${prefix.replace(/^x_/, '')}-(\\d{4}-\\d{4,})(?!\\d)`, 'i').exec(text);
+  return read ? `${prefix}-${read[1]}` : '';
 }
 
 // --- MCP servers ----------------------------------------------------------------
@@ -123,13 +243,35 @@ export function manifestDigest(tools, prompts = []) {
   return sha256(canonical({ prompts: sorted(prompts), tools: sorted(tools) }));
 }
 
-const NPM_RUNNERS = /^(npx|bunx|pnpx|npm|pnpm|yarn|bun)$/;
-const PYPI_RUNNERS = /^(uvx|uv|pipx)$/;
-const RUNNER_WORDS = new Set(['exec', 'dlx', 'x', 'tool', 'run']);
-const NAMES_PACKAGE = { npm: new Set(['-p', '--package']), pypi: new Set(['--from']) };
-const WITH_VALUE = new Set(['-p', '--package', '--from', '--with', '--python', '--index-url', '--registry', '--directory', '--project', '--prefix', '-C', '-c', '--call', '--cache']);
-const LOCAL = /^[./~]|^[a-z]:[\\/]|\.(py|js|ts|mjs|cjs)$/i;
+// Programs that fetch a package and run it: the ecosystem, and the words that have to come before the package.
+// With another word there, as in `npm start` or `uv run server`, they start a project that is already on the disk.
+const RUNNERS = {
+  npx: ['npm'], bunx: ['npm'], pnpx: ['npm'], npm: ['npm', /^(exec|x)$/], pnpm: ['npm', /^dlx$/], yarn: ['npm', /^dlx$/], bun: ['npm', /^x$/],
+  uvx: ['pypi'], pipx: ['pypi', /^run$/], uv: ['pypi', /^tool$/, /^run$/],
+};
+const PROGRAMS = new Set([...Object.keys(RUNNERS), 'node', 'python', 'python3', 'deno', 'docker', 'podman', 'bash', 'sh']);
+const NAMES_PACKAGE = { npm: ['-p', '--package'], pypi: ['--from', '--spec'] };
+const ADDS_PACKAGE = { npm: [], pypi: ['--with', '-w'] };
+const OTHER_REGISTRY = ['--registry', '--index-url', '-i', '--index', '--default-index', '--extra-index-url', '--find-links'];
+const OFFICIAL = /^(?:[\w-]+=)?https:\/\/(?:registry\.npmjs\.org|pypi\.org)(?:\/|$)/;
+const WITH_VALUE = new Set([
+  ...NAMES_PACKAGE.npm, ...NAMES_PACKAGE.pypi, ...ADDS_PACKAGE.pypi, ...OTHER_REGISTRY, '--python', '--directory', '--project', '--prefix', '--dir', '--cwd', '-C', '-c', '--call', '--cache', '--cache-dir',
+  '--workspace', '--userconfig', '--loglevel', '--node-options', '--with-editable', '--with-requirements', '--env-file', '--config-file', '--constraints', '--exclude-newer', '--pip-args',
+]);
+const SWITCH = /^(?:--?|-[a-zA-Z]|--(?:yes|quiet|silent|verbose|bun|isolated|offline|refresh|reinstall|upgrade|native-tls|managed-python|(?:no|prefer|ignore)(?:-[\w-]+)?))$/;
+const LOCAL = /^[./~]|^[a-z]:[\\/]|^file:|\.(py|js|ts|mjs|cjs)$/i;
+const SCRIPT = /\.(?:py|[cm]?[jt]sx?)(?::\w+)?$/i;
+
+// Why a server was not checked, or not all of it. The words follow the name of the server.
 const ON_DISK = 'runs a program from your disk; check its folder instead';
+const CONTAINER = 'runs a container image, which this registry does not cover';
+const ARCHIVED = 'installs an archive from an address; unpack it and check the folder';
+const OWN_NETWORK = 'runs at an address in your own network, which says nothing about it; check its folder or its list of tools';
+const FOREIGN = 'takes packages from another registry, where the same name can be something else';
+const STARTS_MORE = 'starts something else that its arguments name, and that was not checked';
+const UNREAD = 'has an address or a package name that cannot be read';
+const NO_PACKAGE = 'does not name a package';
+const NOTHING = 'has neither a command nor an address';
 
 /** JSON as people keep it in settings: comments and commas before a closing bracket are allowed. */
 export function parseSettings(text) {
@@ -138,65 +280,119 @@ export function parseSettings(text) {
   return JSON.parse(plain.replace(/("(?:[^"\\]|\\.)*")|,(?=\s*[}\]])/g, keep('')));
 }
 
-/** The servers in the settings of an MCP client: [{ name, asked: [{ label, key }], why }]. Nothing but names and addresses is read. */
+/**
+ * The servers in the settings of an MCP client: [{ name, asked: [{ label, key, version }], why }].
+ *
+ * `why` says that a server was not looked up, or not all of it; `asked` can still hold the part that was. Nothing but
+ * names and addresses is read, so secrets and other settings stay out of the result.
+ */
 export function serversIn(settings) {
-  const groups = [settings?.mcpServers, settings?.servers, settings?.mcp?.servers, settings?.mcp, settings?.context_servers, settings?.mcp_servers];
-  const servers = groups.find((group) => group && typeof group === 'object' && Object.values(group).some((item) => item && typeof item === 'object' && ('command' in item || 'url' in item || 'serverUrl' in item || 'httpUrl' in item)));
-  return servers ? Object.entries(servers).filter(([, server]) => server && typeof server === 'object').map(([name, server]) => ({ name, ...sourceOf(server) })) : [];
+  const found = new Map();
+  for (const [group, certain] of groupsIn(settings)) {
+    for (const [name, server] of Object.entries(group)) {
+      if (!isObject(server) || !(certain || ['command', 'url', 'serverUrl', 'httpUrl'].some((field) => field in server))) continue;
+      const row = { name, ...sourceOf(server) };
+      found.set(JSON.stringify(row), row);
+    }
+  }
+  return [...found.values()];
 }
 
+const isObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+
+/** Every place where a client keeps servers, and whether all it holds are servers. ~/.claude.json also has a place for each project. */
+function groupsIn(settings) {
+  const places = [settings, ...(isObject(settings?.projects) ? Object.values(settings.projects) : [])].filter(isObject);
+  return places.flatMap((place) => {
+    const nested = isObject(place.mcp) ? place.mcp : {};
+    return [[place.mcpServers, true], [place.servers, false], [nested.servers, true], [nested, false], [place.context_servers, true], [place.mcp_servers, true]];
+  }).filter(([group]) => isObject(group));
+}
+
+/** What to look up for one server, and why that is not all of it. */
 function sourceOf(server) {
-  const address = server.url ?? server.serverUrl ?? server.httpUrl;
-  if (typeof address === 'string') return found(() => [{ label: 'its address', key: endpointKey(address) }]);
-  let words = [...(Array.isArray(server.command) ? server.command : [server.command]), ...(Array.isArray(server.args) ? server.args : [])].filter((word) => typeof word === 'string');
-  if (/^(cmd|cmd\.exe)$/i.test(words[0]) && /^\/c$/i.test(words[1])) words = words.slice(2);
-  const command = (words[0] ?? '').split(/[\\/]/).pop().replace(/\.(exe|cmd)$/i, '');
-  if (command === 'docker' || command === 'podman') return { asked: [], why: 'runs a container image, which this registry does not cover' };
-  const ecosystem = NPM_RUNNERS.test(command) ? 'npm' : PYPI_RUNNERS.test(command) ? 'pypi' : '';
-  if (!ecosystem) return { asked: [], why: ON_DISK };
-  const { packages, rest } = packagesIn(words.slice(1), ecosystem);
-  if (!packages.length) return { asked: [], why: 'does not name a package' };
-  if (packages.some((name) => LOCAL.test(name))) return { asked: [], why: ON_DISK };
-  return found(() => [
-    ...packages.map((name) => packageOf(ecosystem, name)),
-    // mcp-remote and similar bridges take the address of the real server.
-    ...rest.filter((word) => /^https?:\/\//.test(word)).map((word) => ({ label: 'the address it connects to', key: endpointKey(word) })),
-  ]);
+  const found = [];
+  const reasons = [];
+  const take = (read, text, needed = true) => {
+    const reading = attempt(() => read(text));
+    if (reading) found.push(reading);
+    else if (needed) reasons.push(reasonFor(text));
+  };
+  const address = [server.url, server.serverUrl, server.httpUrl].find((value) => value && typeof value === 'string') ?? '';
+  const words = address ? [] : commandOf(server);
+  const program = programOf(words[0] ?? '');
+  if (address) take(addressIn, address);
+  else if (Object.hasOwn(RUNNERS, program)) {
+    const [ecosystem] = RUNNERS[program];
+    const { packages, guesses, rest, reason } = packagesIn(program, words.slice(1));
+    if (reason) reasons.push(reason);
+    for (const name of guesses) take((text) => packageOf(ecosystem, text), name, false);
+    for (const name of packages) take((text) => packageOf(ecosystem, text), name);
+    rest.forEach((word, index) => {
+      const own = index === 0 || !/^--?\w[^=]*$/.test(rest[index - 1]); // not the value of the flag before it
+      const link = /^(--?[\w-]+=)?(https?:\/\/\S+)$/.exec(word);
+      if (link) take(addressIn, link[2], own && !link[1]); // mcp-remote and similar bridges take the address of the real server
+      else if (own && SCRIPT.test(word)) reasons.push(ON_DISK);
+      else if (own && (/^@[\w.-]+\/[\w.-]+(?:@\S*)?$/.test(word) || PROGRAMS.has(programOf(word.split(' ')[0])))) reasons.push(STARTS_MORE);
+    });
+    if (!packages.length && !reasons.length) reasons.push(NO_PACKAGE);
+  } else reasons.push(['docker', 'podman'].includes(program) ? CONTAINER : words.length ? ON_DISK : NOTHING);
+  const rows = found.flatMap(({ keys, version }) => keys.map((key) => ({ label: key.startsWith('mcp:') ? `its address on ${key.slice(4).split('/')[0]}` : labelOf(key), key, version })));
+  return { asked: rows.filter((row, index) => rows.findIndex((other) => other.key === row.key) === index), ...(reasons.length ? { why: reasons[0] } : {}) };
 }
 
-/** Package names given to npx, uvx and similar programs, and the words after them. */
-function packagesIn(words, ecosystem) {
-  const named = [];
-  const extra = [];
+/** Why a package or an address of a server cannot be looked up. */
+function reasonFor(text) {
+  const host = /^\w+:\/\/(?:[^/@]*@)?(\[[^\]]*\]|[^/:?#]+)/.exec(text)?.[1].toLowerCase();
+  if (LOCAL.test(text)) return ON_DISK;
+  if (host && AT_HOME.test(host)) return OWN_NETWORK;
+  return ARCHIVE.test(text.split(/[?#]/)[0]) ? ARCHIVED : UNREAD;
+}
+
+const programOf = (word) => word.split(/[\\/]/).pop().replace(/\.(exe|cmd)$/i, '');
+
+/** The program and its arguments, in every shape that clients accept. */
+function commandOf(server) {
+  const { command, args } = isObject(server.command) ? { command: server.command.path, args: server.command.args } : server; // older settings of Zed
+  let words = [...(Array.isArray(command) ? command : [command]), ...(Array.isArray(args) ? args : [])].filter((word) => typeof word === 'string');
+  if (words.length > 2 && /^cmd$/i.test(programOf(words[0])) && /^\/[ck]$/i.test(words[1])) words = words.slice(2);
+  const first = (words[0] ?? '').split(/\s+/).filter(Boolean);
+  return first.length && Object.hasOwn(RUNNERS, programOf(first[0])) ? [...first, ...words.slice(1)] : words; // the whole command in one text
+}
+
+/** Packages that npx, uvx and similar programs are given, words that may be one, the words after them, and why that is not all. */
+function packagesIn(program, words) {
+  const [ecosystem, ...before] = RUNNERS[program];
+  const [named, extra, guesses] = [[], [], []];
+  let [reason, start, unsure] = ['', 0, false];
   for (let index = 0; index < words.length; index += 1) {
     const word = words[index];
     if (word.startsWith('-')) {
       const [flag, inline] = word.split(/=(.*)/s);
-      if (!WITH_VALUE.has(flag)) continue;
-      const value = inline ?? words[(index += 1)];
-      if (value && NAMES_PACKAGE[ecosystem].has(flag)) named.push(value);
-      else if (value && flag === '--with') extra.push(value);
-    } else if (named.length || !RUNNER_WORDS.has(word)) {
-      return { packages: [...(named.length ? named : [word]), ...extra], rest: words.slice(index + 1) };
-    }
+      const value = inline ?? (WITH_VALUE.has(flag) ? words[(index += 1)] : '') ?? '';
+      if (value && NAMES_PACKAGE[ecosystem].includes(flag)) named.push(value);
+      else if (value && ADDS_PACKAGE[ecosystem].includes(flag)) extra.push(value);
+      else if (OTHER_REGISTRY.includes(flag) && !OFFICIAL.test(value)) reason ||= FOREIGN;
+      unsure = inline === undefined && !WITH_VALUE.has(flag) && !SWITCH.test(flag);
+    } else if (before[0]?.test(word)) before.shift();
+    else if (before.length && program === 'uv' && word === 'run') {
+      before.length = 0;
+      reason = ON_DISK; // a local project, but it can add packages and is often named like one
+    } else if (before.length) return { packages: [], guesses: [], rest: [], reason: ON_DISK };
+    else if (unsure && !named.length) { // the value of a flag we do not know, or already the package: both are looked up
+      guesses.push(word);
+      start ||= index + 1;
+      unsure = false;
+    } else return { packages: [...(named.length ? named : [word]), ...extra], guesses, rest: words.slice(start || index + 1), reason };
   }
-  return { packages: named.length ? [...named, ...extra] : [], rest: [] };
+  const packages = named.length ? named : guesses.slice(-1);
+  return { packages: packages.length ? [...packages, ...extra] : [], guesses: guesses.slice(0, -1), rest: [], reason };
 }
 
-function packageOf(ecosystem, name) {
-  const repository = /^(?:git\+)?(https:\/\/[^@#]+|ssh:\/\/[^#]+)/.exec(name);
-  if (repository) return { label: 'its repository', key: gitKey(repository[1]) };
-  if (/^(github:)?[\w.-]+\/[\w.-]+(#.*)?$/.test(name) && ecosystem === 'npm') return { label: 'its repository', key: gitKey(`https://github.com/${name.replace(/^github:|#.*$/g, '')}`) };
-  const bare = ecosystem === 'npm' ? name.replace(/(?!^)@.*$/, '') : name.replace(/[[@=<>~!;\s].*$/, '');
-  return { label: `the ${ecosystem === 'npm' ? 'npm' : 'PyPI'} package ${bare}`, key: packageKey(ecosystem, bare) };
-}
-
-function found(task) {
-  try {
-    return { asked: task() };
-  } catch {
-    return { asked: [], why: 'has an address that cannot be read' };
-  }
+function packageOf(ecosystem, text) {
+  if (LOCAL.test(text)) throw new Error('This is a file or folder on the disk.');
+  const given = ecosystem === 'npm' && /^[\w.-]+\/[\w.-]+(#.*)?$/.test(text) ? `github:${text}` : text;
+  return /^(git\+|(?:https?|ssh|git):\/\/|git@|(?:github|gitlab|bitbucket|gist):)/.test(given) ? repositoryIn(given) : packageIn(given, ecosystem);
 }
 
 // --- content ------------------------------------------------------------------

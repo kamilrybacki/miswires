@@ -11,11 +11,12 @@ import json
 import os
 import re
 from pathlib import Path
-from urllib.parse import quote, urlsplit
+from urllib.parse import SplitResult, quote, unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 CASE_INSENSITIVE_HOSTS = {"github.com", "gitlab.com"}
 PURL_TYPES = {"npm": "npm", "PyPI": "pypi", "crates.io": "cargo"}
+ECOSYSTEMS = {"npm": "npm", "pypi": "PyPI", "crates.io": "crates.io", "cargo": "crates.io"}  # as people write them, in any case
 
 
 def load_json(path: Path):
@@ -64,6 +65,29 @@ def read_bundle(folder: Path) -> dict[str, bytes]:
                 continue
             files[path.relative_to(folder).as_posix()] = path.read_bytes()
     return files
+
+
+def links_out(folder: Path) -> list[str]:
+    """Links that lead out of the folder. read_bundle skips them, so a check has to say that they were not looked at."""
+    root = folder.resolve()
+    links = sorted(path for path in folder.rglob("*") if path.is_symlink() and not path.resolve().is_relative_to(root))
+    return [encode_path(path.relative_to(folder).as_posix()) for path in links]
+
+
+# What the system or Git adds to a folder. It is not part of a skill, but it changes the digest of the folder.
+SYSTEM_FILES = re.compile(r"(^|/)(\.git/|__MACOSX/|\.DS_Store$|Thumbs\.db$|desktop\.ini$)")
+
+
+def bundles_in(files: dict[str, bytes]) -> dict[str, dict[str, bytes]]:
+    """Everything in a folder that can be a skill: all of it, and each directory with a SKILL.md. Also without system files."""
+    found: dict[str, dict[str, bytes]] = {}
+    for root in sorted({"", *(path[: path.rfind("/") + 1] for path in files if re.search(r"(^|/)skills?\.md$", path, re.I))}):
+        name = encode_path(root) or "whole directory"
+        found[name] = {path.removeprefix(root): body for path, body in files.items() if path.startswith(root)}
+        clean = {path: body for path, body in found[name].items() if not SYSTEM_FILES.search(path)}
+        if clean and len(clean) < len(found[name]):
+            found[f"{name} without system files"] = clean
+    return found
 
 
 def _js_number(value: int | float) -> str:
@@ -149,30 +173,46 @@ def git_key(repo: str, encoded_path: str = "") -> str:
 
 
 def package_key(ecosystem: str, name: str) -> str:
-    if ecosystem not in PURL_TYPES:
-        raise ValueError(f"unknown ecosystem: {ecosystem!r}; use one of {sorted(PURL_TYPES)}")
-    if ecosystem == "npm":
+    """Key of a package by its bare name. package_in() reads names with a version, a prefix or extras."""
+    known = ECOSYSTEMS.get(ecosystem.lower())
+    if not known:
+        raise ValueError(f"unknown ecosystem: {ecosystem!r}; use npm, pypi or cargo")
+    if known == "npm":
         name = quote(name.lower(), safe="/")
-    elif ecosystem == "PyPI":
+    elif known == "PyPI":
         name = re.sub(r"[-_.]+", "-", name).lower()
-    return f"pkg:{PURL_TYPES[ecosystem]}/{name}"
+    return f"pkg:{PURL_TYPES[known]}/{name}"
 
 
 def marketplace_key(marketplace: str, name: str) -> str:
     return f"market:{marketplace.lower()}/{name.lower()}"
 
 
-def endpoint_key(address: str) -> str:
+def _web_address(address: str) -> tuple[SplitResult, str]:
+    """The parts of an http(s) address, and its host as a browser writes it. A host such as ${HOST} is none."""
     url = urlsplit(address)
-    if url.scheme not in ("http", "https") or not url.hostname:
+    host = url.hostname or ""
+    if not host.isascii():
+        host = host.encode("idna").decode("ascii")
+    if url.scheme not in ("http", "https") or not re.fullmatch(r"[a-z0-9._-]+|[0-9a-f:.]+", host):
         raise ValueError(f"not an http(s) address: {address!r}")
+    return url, host
+
+
+def endpoint_key(address: str) -> str:
+    url, host = _web_address(address)
     default = 443 if url.scheme == "https" else 80
     port = f":{url.port}" if url.port and url.port != default else ""
-    return f"mcp:{url.hostname}{port}{url.path.rstrip('/')}"
+    return f"mcp:{host}{port}{url.path.rstrip('/')}"
+
+
+def host_key(address: str) -> str:
+    """Everything on one host. A server that moves to another path or port keeps this key."""
+    return f"host:{_web_address(address)[1].rstrip('.')}"
 
 
 def source_keys(source: dict) -> list[tuple[str, str]]:
-    """Every (match type, key) under which an entry's source can be looked up."""
+    """Every (match type, key) under which an entry's source can be looked up. The first one is exact and identifies the source."""
     kind = source["type"]
     if kind == "git":
         repo = git_key(source["repo"])
@@ -182,22 +222,142 @@ def source_keys(source: dict) -> list[tuple[str, str]]:
         return [("source", package_key(source["ecosystem"], source["name"]))]
     if kind == "marketplace":
         return [("source", marketplace_key(source["marketplace"], source["name"]))]
-    return [("source", endpoint_key(source["url"]))]
+    return [("source", endpoint_key(source["url"])), ("host", host_key(source["url"]))]
 
 
 def key_hash(key: str) -> str:
     return sha256_hex(key.encode("utf-8"))
 
 
+# --- names -----------------------------------------------------------------------
+
+
+def entry_name(entry: dict) -> str:
+    """The name people know an entry by: the one the item gives itself, otherwise the last part of its source.
+
+    Whoever published it chose the name. An account in an address is left out, because entries are not about authors.
+    """
+    data = entry["database_specific"]
+    source = data["source"]
+    if source["type"] == "endpoint":
+        return data.get("display_name") or urlsplit(source["url"]).hostname or ""
+    whole = source.get("path") or source.get("repo") or source["name"]
+    return data.get("display_name") or whole.rstrip("/").rpartition("/")[2].removesuffix(".git")
+
+
+def plain_name(name: str) -> str:
+    """For comparing names: Weather Helper, weather_helper and weather-helper are the same."""
+    return re.sub(r"[-_.\s]+", "-", name.strip().lower())
+
+
+def entry_id(text: str, prefix: str) -> str:
+    """The number of an entry somewhere in the text, also in lower case or without x_. Empty when there is none."""
+    found = re.search(rf"(?<![\w-])(?:x_)?{re.escape(prefix.removeprefix('x_'))}-(\d{{4}}-\d{{4,}})(?!\d)", text, re.A | re.I)
+    return f"{prefix}-{found[1]}" if found else ""
+
+
+# --- questions -------------------------------------------------------------------
+#
+# What people type and what settings hold, as (keys, version). A key has no version, so the version is handed back
+# for the answer. Text that cannot be read raises ValueError: its key could not match anything, the lookup would end
+# as "not listed", and people take that for good news.
+
+_NAME = r"(?:[\w.-]|~(?!=))+"  # the characters the entry schema allows; ~= begins a version
+PACKAGE = re.compile(rf"(?=@?\w)(?P<name>(?:@{_NAME}/)?{_NAME})\s*(?:\[[\w\s,.-]*\])?\s*(?:;.*|@(?P<at>.*)|\(?\s*(?P<range>[=<>~!^][^;]*).*)?", re.A | re.S)
+VERSION = re.compile(r"[\w\s.+!*^~<>=,|-]{0,80}", re.A)
+ARCHIVE = re.compile(r"\.(?:tgz|tar|tar\.\w+|zip|whl)$", re.I)
+SITES = {"github": "github.com", "gitlab": "gitlab.com", "bitbucket": "bitbucket.org"}
+# Hosts that are another machine in every network, so an address there identifies nothing.
+AT_HOME = re.compile(
+    r"\[?(?:(?:.+\.)?(?:localhost|local|lan|internal|home\.arpa)|(?:127|10)\.[\d.]+|0\.0\.0\.0|192\.168\.[\d.]+|172\.(?:1[6-9]|2\d|3[01])\.[\d.]+|::1?|f[cde][0-9a-f]{2}:.*)\]?"
+)
+
+
+def package_in(text: str, ecosystem: str = "") -> tuple[list[str], str]:
+    """A package in any usual form: npm:@scope/name@1.0, pypi:name[extra]==1.0, npm://name, pkg:npm/%40scope/name@1.0."""
+    given = text.strip()
+    if purl := re.fullmatch(r"pkg:/{0,2}([\w.]+)/([^?#]+).*", given, re.I | re.S):
+        ecosystem, given = purl[1], unquote(purl[2])
+    elif prefixed := re.fullmatch(r"(npm|pypi|crates\.io|cargo):(?://)?(.+)", given, re.I | re.S):
+        ecosystem, given = prefixed[1], prefixed[2].strip()
+    read = PACKAGE.fullmatch(given) if ecosystem else None
+    origin = (read["at"] or "").partition(";")[0].strip() if read else ""
+    if origin.lower().startswith("npm:"):
+        return package_in(origin)  # an alias: npm installs the package behind it
+    if re.search(r"[:/]", origin):
+        return repository_in(origin)  # installed from an address, whatever the name says
+    version = origin or (re.sub(r"^={1,3}|\)\s*$", "", read["range"] or "").strip() if read else "")
+    if not read or not VERSION.fullmatch(version):
+        raise ValueError(f"cannot read {text!r} as a package; write it as npm:name, pypi:name or cargo:name")
+    return [package_key(ecosystem, read["name"])], version
+
+
+def repository_in(text: str, path: str = "") -> tuple[list[str], str]:
+    """A repository as Git, npm, pip and uv write it: github:owner/name#v1, git+https://host/owner/name@v1#subdirectory=skills/foo."""
+    address, _, after = text.strip().removeprefix("git+").partition("#")
+    address = re.sub(r"^(github|gitlab|bitbucket):(?!//)", lambda site: f"https://{SITES[site[1]]}/", address)
+    read = re.fullmatch(r"((?:(?:https?|ssh|git)://(?:[^/@]*@)?|[^/@:\s]+@)[^/@\s]+[/:][^@?\s]+)(?:@([^?\s]*))?(?:\?\S*)?", address)
+    whole = git_key(read[1]) if read else ""
+    host, _, name = whole.removeprefix("git:").partition("/")
+    page = re.match(r"[^/]+/[^/]+/(?:.+/)?(?:-|tree|blob|raw)/", name)
+    if page or not re.fullmatch(r"[\w.~/-]+", name, re.A) or ARCHIVE.search(name) or AT_HOME.fullmatch(host.partition(":")[0]):
+        raise ValueError(f"cannot read {text!r} as a repository; give its public address, and the directory separately")
+    folder = re.search(r"(?:^|&)subdirectory=([^&]+)", after)
+    path = encode_path(path or (unquote(folder[1]) if folder else ""))
+    version = read[2] or (after if re.fullmatch(r"[\w./-]+", after, re.A) else "")
+    return ([git_key(read[1], path), whole] if path else [whole]), version
+
+
+def listing_in(text: str) -> tuple[list[str], str]:
+    """A listing of a marketplace: clawhub:owner/name, with or without @version."""
+    read = re.fullmatch(r"([a-z0-9][a-z0-9.-]{1,40}):(@?[\w.-]+(?:/[\w.-]+)*)(?:@([\w.+-]+))?", text.strip(), re.A | re.I)
+    if not read or (read[1].lower() == "clawhub" and read[2].count("/") != 1):
+        raise ValueError(f"cannot read {text!r} as a listing; write it as clawhub:owner/name")
+    return [marketplace_key(read[1], read[2])], read[3] or ""
+
+
+def address_in(text: str) -> tuple[list[str], str]:
+    """A remote MCP server: its exact address, and everything else on the same host."""
+    given = text.strip()
+    if re.search(r"[\s{}<>$]", re.split(r"[?#]", given)[0]):
+        raise ValueError(f"not a complete address: {text!r}")
+    keys = [endpoint_key(given), host_key(given)]
+    if AT_HOME.fullmatch(keys[1].removeprefix("host:")):
+        raise ValueError("an address in your own network says nothing about the server; check its folder or its list of tools instead")
+    return keys, ""
+
+
 # --- settings of MCP clients ---------------------------------------------------
 
-NPM_RUNNERS = {"npx", "bunx", "pnpx", "npm", "pnpm", "yarn", "bun"}
-PYPI_RUNNERS = {"uvx", "uv", "pipx"}
-RUNNER_WORDS = {"exec", "dlx", "x", "tool", "run"}
-NAMES_PACKAGE = {"npm": {"-p", "--package"}, "PyPI": {"--from"}}
-WITH_VALUE = {"-p", "--package", "--from", "--with", "--python", "--index-url", "--registry", "--directory", "--project", "--prefix", "-C", "-c", "--call", "--cache"}
-LOCAL = re.compile(r"^[./~]|^[a-z]:[\\/]|\.(py|js|ts|mjs|cjs)$", re.I)
+# Programs that fetch a package and run it: the ecosystem, and the words that have to come before the package.
+# With another word there, as in `npm start` or `uv run server`, they start a project that is already on the disk.
+RUNNERS = {
+    "npx": ["npm"], "bunx": ["npm"], "pnpx": ["npm"], "npm": ["npm", {"exec", "x"}], "pnpm": ["npm", {"dlx"}], "yarn": ["npm", {"dlx"}], "bun": ["npm", {"x"}],
+    "uvx": ["PyPI"], "pipx": ["PyPI", {"run"}], "uv": ["PyPI", {"tool"}, {"run"}],
+}
+PROGRAMS = {*RUNNERS, "node", "python", "python3", "deno", "docker", "podman", "bash", "sh"}
+NAMES_PACKAGE = {"npm": {"-p", "--package"}, "PyPI": {"--from", "--spec"}}
+ADDS_PACKAGE = {"npm": set(), "PyPI": {"--with", "-w"}}
+OTHER_REGISTRY = {"--registry", "--index-url", "-i", "--index", "--default-index", "--extra-index-url", "--find-links"}
+OFFICIAL = re.compile(r"(?:[\w-]+=)?https://(?:registry\.npmjs\.org|pypi\.org)(?:/|$)")
+WITH_VALUE = {
+    *NAMES_PACKAGE["npm"], *NAMES_PACKAGE["PyPI"], *ADDS_PACKAGE["PyPI"], *OTHER_REGISTRY, "--python", "--directory", "--project", "--prefix", "--dir", "--cwd", "-C", "-c", "--call", "--cache", "--cache-dir",
+    "--workspace", "--userconfig", "--loglevel", "--node-options", "--with-editable", "--with-requirements", "--env-file", "--config-file", "--constraints", "--exclude-newer", "--pip-args",
+}
+SWITCH = re.compile(r"--?|-[a-zA-Z]|--(?:yes|quiet|silent|verbose|bun|isolated|offline|refresh|reinstall|upgrade|native-tls|managed-python|(?:no|prefer|ignore)(?:-[\w-]+)?)")
+LOCAL = re.compile(r"^[./~]|^[a-z]:[\\/]|^file:|\.(py|js|ts|mjs|cjs)$", re.I)
+SCRIPT = re.compile(r"\.(?:py|[cm]?[jt]sx?)(?::\w+)?$", re.I)
+
+# Why a server was not checked, or not all of it. The words follow the name of the server.
 ON_DISK = "runs a program from your disk; check its folder instead"
+CONTAINER = "runs a container image, which this registry does not cover"
+ARCHIVED = "installs an archive from an address; unpack it and check the folder"
+OWN_NETWORK = "runs at an address in your own network, which says nothing about it; check its folder or its list of tools"
+FOREIGN = "takes packages from another registry, where the same name can be something else"
+STARTS_MORE = "starts something else that its arguments name, and that was not checked"
+UNREAD = "has an address or a package name that cannot be read"
+NO_PACKAGE = "does not name a package"
+NOTHING = "has neither a command nor an address"
 
 
 def load_settings(path: Path) -> dict:
@@ -213,73 +373,141 @@ def load_settings(path: Path) -> dict:
 
 
 def servers_in(settings: dict) -> list[dict]:
-    """The servers in the settings of an MCP client: [{"name", "keys", "why"}].
+    """The servers in the settings of an MCP client: [{"name", "keys", "versions", "why"}].
 
-    Nothing but names and addresses is read, so keys and other settings stay out of the result.
+    `why` says that a server was not looked up, or not all of it; `keys` can still hold the part that was. Nothing but
+    names and addresses is read, so secrets and other settings stay out of the result.
     """
-    nested = settings.get("mcp") if isinstance(settings.get("mcp"), dict) else {}
-    for group in (settings.get("mcpServers"), settings.get("servers"), nested.get("servers"), nested, settings.get("context_servers"), settings.get("mcp_servers")):
-        if isinstance(group, dict) and any(isinstance(item, dict) and {"command", "url", "serverUrl", "httpUrl"} & set(item) for item in group.values()):
-            return [{"name": name, **_source_of(server)} for name, server in group.items() if isinstance(server, dict)]
-    return []
+    found: list[dict] = []
+    for group, certain in _groups(settings):
+        for name, server in group.items():
+            if isinstance(server, dict) and (certain or {"command", "url", "serverUrl", "httpUrl"} & set(server)):
+                row = {"name": name, **_source_of(server)}
+                if row not in found:
+                    found.append(row)
+    return found
+
+
+def _groups(settings: dict):
+    """Every place where a client keeps servers, and whether all it holds are servers. ~/.claude.json also has a place for each project."""
+    projects = settings.get("projects")
+    for place in (settings, *(projects.values() if isinstance(projects, dict) else ())):
+        if isinstance(place, dict):
+            nested = place["mcp"] if isinstance(place.get("mcp"), dict) else {}
+            groups = [(place.get("mcpServers"), True), (place.get("servers"), False), (nested.get("servers"), True), (nested, False), (place.get("context_servers"), True), (place.get("mcp_servers"), True)]
+            yield from ((group, certain) for group, certain in groups if isinstance(group, dict))
 
 
 def _source_of(server: dict) -> dict:
-    address = next((server[name] for name in ("url", "serverUrl", "httpUrl") if server.get(name) is not None), None)
-    try:
-        if isinstance(address, str):
-            return {"keys": [endpoint_key(address)]}
-        command, arguments = server.get("command"), server.get("args")
-        words = [*(command if isinstance(command, list) else [command]), *(arguments if isinstance(arguments, list) else [])]
-        words = [word for word in words if isinstance(word, str)]
-        if len(words) > 1 and re.fullmatch(r"cmd(\.exe)?", words[0], re.I) and words[1].lower() == "/c":
-            words = words[2:]
-        program = re.sub(r"\.(exe|cmd)$", "", re.split(r"[\\/]", words[0])[-1], flags=re.I) if words else ""
-        if program in ("docker", "podman"):
-            return {"keys": [], "why": "runs a container image, which this registry does not cover"}
-        ecosystem = "npm" if program in NPM_RUNNERS else "PyPI" if program in PYPI_RUNNERS else ""
-        if not ecosystem:
-            return {"keys": [], "why": ON_DISK}
-        packages, rest = _packages(words[1:], ecosystem)
-        if not packages:
-            return {"keys": [], "why": "does not name a package"}
-        if any(LOCAL.search(name) for name in packages):
-            return {"keys": [], "why": ON_DISK}
-        # mcp-remote and similar bridges take the address of the real server.
-        return {"keys": [_package_of(ecosystem, name) for name in packages] + [endpoint_key(word) for word in rest if re.match(r"https?://", word)]}
-    except ValueError:
-        return {"keys": [], "why": "has an address that cannot be read"}
+    """What to look up for one server, and why that is not all of it."""
+    found: list[tuple[list[str], str]] = []
+    reasons: list[str] = []
+
+    def take(read, text: str, needed: bool = True) -> None:
+        try:
+            found.append(read(text))
+        except ValueError:
+            if needed:
+                reasons.append(_reason(text))
+
+    address = next((server[name] for name in ("url", "serverUrl", "httpUrl") if isinstance(server.get(name), str)), "")
+    words = [] if address else _command_of(server)
+    program = _program(words[0]) if words else ""
+    if address:
+        take(address_in, address)
+    elif program in RUNNERS:
+        ecosystem = RUNNERS[program][0]
+        packages, guesses, rest, reason = _packages(program, words[1:])
+        reasons += [reason] if reason else []
+        for name in guesses:
+            take(lambda text: _package_of(ecosystem, text), name, needed=False)
+        for name in packages:
+            take(lambda text: _package_of(ecosystem, text), name)
+        for index, word in enumerate(rest):
+            own = index == 0 or not re.fullmatch(r"--?\w[^=]*", rest[index - 1])  # not the value of the flag before it
+            if link := re.fullmatch(r"(--?[\w-]+=)?(https?://\S+)", word):
+                take(address_in, link[2], needed=own and not link[1])  # mcp-remote and similar bridges take the address of the real server
+            elif own and SCRIPT.search(word):
+                reasons.append(ON_DISK)
+            elif own and (re.fullmatch(r"@[\w.-]+/[\w.-]+(?:@\S*)?", word, re.A) or _program(word.partition(" ")[0]) in PROGRAMS):
+                reasons.append(STARTS_MORE)
+        if not packages and not reasons:
+            reasons.append(NO_PACKAGE)
+    else:
+        reasons.append(CONTAINER if program in ("docker", "podman") else ON_DISK if words else NOTHING)
+    versions = {key: version for keys, version in found for key in keys if version}
+    return {
+        "keys": list(dict.fromkeys(key for keys, _ in found for key in keys)),
+        **({"versions": versions} if versions else {}), **({"why": reasons[0]} if reasons else {}),
+    }
 
 
-def _packages(words: list[str], ecosystem: str) -> tuple[list[str], list[str]]:
-    """Package names given to npx, uvx and similar programs, and the words after them."""
-    named: list[str] = []
-    extra: list[str] = []
-    position = 0
+def _reason(text: str) -> str:
+    """Why a package or an address of a server cannot be looked up."""
+    host = re.match(r"\w+://(?:[^/@]*@)?(\[[^\]]*\]|[^/:?#]+)", text)
+    if LOCAL.search(text):
+        return ON_DISK
+    if host and AT_HOME.fullmatch(host[1].lower()):
+        return OWN_NETWORK
+    return ARCHIVED if ARCHIVE.search(re.split(r"[?#]", text)[0]) else UNREAD
+
+
+def _program(word: str) -> str:
+    return re.sub(r"\.(exe|cmd)$", "", re.split(r"[\\/]", word)[-1], flags=re.I)
+
+
+def _command_of(server: dict) -> list[str]:
+    """The program and its arguments, in every shape that clients accept."""
+    command, arguments = server.get("command"), server.get("args")
+    if isinstance(command, dict):  # older settings of Zed
+        command, arguments = command.get("path"), command.get("args")
+    words = [*(command if isinstance(command, list) else [command]), *(arguments if isinstance(arguments, list) else [])]
+    words = [word for word in words if isinstance(word, str)]
+    if len(words) > 2 and _program(words[0]).lower() == "cmd" and words[1].lower() in ("/c", "/k"):
+        words = words[2:]
+    first = words[0].split() if words else []
+    return [*first, *words[1:]] if first and _program(first[0]) in RUNNERS else words  # the whole command in one text
+
+
+def _packages(program: str, words: list[str]) -> tuple[list[str], list[str], list[str], str]:
+    """Packages that npx, uvx and similar programs are given, words that may be one, the words after them, and why that is not all."""
+    ecosystem, *before = RUNNERS[program]
+    named, extra, guesses, reason = [], [], [], ""
+    position, start, unsure = 0, 0, False
     while position < len(words):
         word = words[position]
         position += 1
         if word.startswith("-"):
             flag, equals, value = word.partition("=")
-            if flag not in WITH_VALUE:
-                continue
-            if not equals:
+            if flag in WITH_VALUE and not equals:
                 value = words[position] if position < len(words) else ""
                 position += 1
             if value and flag in NAMES_PACKAGE[ecosystem]:
                 named.append(value)
-            elif value and flag == "--with":
+            elif value and flag in ADDS_PACKAGE[ecosystem]:
                 extra.append(value)
-        elif named or word not in RUNNER_WORDS:
-            return (named or [word]) + extra, words[position:]
-    return named + extra if named else [], []
+            elif flag in OTHER_REGISTRY and not OFFICIAL.match(value):
+                reason = reason or FOREIGN
+            unsure = not (equals or flag in WITH_VALUE or SWITCH.fullmatch(flag))
+        elif before and word in before[0]:
+            before.pop(0)
+        elif before and program == "uv" and word == "run":
+            before, reason = [], ON_DISK  # a local project, but it can add packages and is often named like one
+        elif before:
+            return [], [], [], ON_DISK
+        elif unsure and not named:  # the value of a flag we do not know, or already the package: both are looked up
+            guesses.append(word)
+            start, unsure = start or position, False
+        else:
+            return (named or [word]) + extra, guesses, words[start or position:], reason
+    return (named or guesses[-1:]) + (extra if named or guesses else []), guesses[:-1], [], reason
 
 
-def _package_of(ecosystem: str, name: str) -> str:
-    repository = re.match(r"(?:git\+)?(https://[^@#]+|ssh://[^#]+)", name)
-    if repository:
-        return git_key(repository.group(1))
-    if ecosystem == "npm" and re.fullmatch(r"(github:)?[\w.-]+/[\w.-]+(#.*)?", name):
-        return git_key("https://github.com/" + re.sub(r"^github:|#.*$", "", name))
-    bare = re.sub(r"(?<!^)@.*$", "", name) if ecosystem == "npm" else re.sub(r"[\[@=<>~!;\s].*$", "", name)
-    return package_key(ecosystem, bare)
+def _package_of(ecosystem: str, text: str) -> tuple[list[str], str]:
+    if LOCAL.search(text):
+        raise ValueError("a file or folder on the disk")
+    if ecosystem == "npm" and re.fullmatch(r"[\w.-]+/[\w.-]+(#.*)?", text, re.A):
+        text = f"github:{text}"
+    if re.match(r"git\+|(?:https?|ssh|git)://|git@|(?:github|gitlab|bitbucket|gist):", text):
+        return repository_in(text)
+    return package_in(text, ecosystem)

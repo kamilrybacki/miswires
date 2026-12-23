@@ -47,8 +47,15 @@ The lookup hash is the SHA-256 of the key as UTF-8 text.
 | Package | `pkg:npm/`, `pkg:pypi/` or `pkg:cargo/` + name. npm: lowercase, `@` becomes `%40`. PyPI: lowercase, runs of `-`, `_` and `.` become `-`. |
 | Marketplace | `market:` + marketplace + `/` + name, all lowercase |
 | Remote MCP | `mcp:` + host + path. Drop the scheme, default port, query, fragment and final slash. Lowercase the host only. |
+| Host of a remote MCP | `host:` + host. Drop everything else, the port too. Lowercase. Another subdomain is another host. |
 
-An entry for a directory is also listed under its repository, with match type `repo`.
+A key never has a version, a tag, a range or extras: `npm:@scope/server@1.2.0`, `@scope/server@latest` and `pkg:npm/%40scope/server@1.2.0`
+all become `pkg:npm/%40scope/server`, and `some_server[extra]==2.0` becomes `pkg:pypi/some-server`. Compare the version with the entry.
+
+Two kinds of entries have a second key, so that moving the content does not hide it:
+
+- An entry for a directory is also listed under its repository, with match type `repo`.
+- An entry for a remote MCP server is also listed under its host, with match type `host`.
 
 | Key | SHA-256 |
 | --- | --- |
@@ -58,6 +65,7 @@ An entry for a directory is also listed under its repository, with match type `r
 | `pkg:pypi/some-server-x` | `189039204d71dd178c77af33303250645e15162889c57f319bf22194ed02d10b` |
 | `market:clawhub/owner/skill` | `e713c1b611572711640288528870335fe1765f3575fad50becf1618bad947f47` |
 | `mcp:mcp.example/mcp` | `a6dd950c5a5d3db599e560573d45844af36582be32e7fb3233634a7fd9940180` |
+| `host:mcp.example` | `f54244f38d897b8e57b1f031a84ecf1305579a73f91151dad7015510537bb929` |
 
 ## The `affected` field
 
