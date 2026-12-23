@@ -1,0 +1,71 @@
+// The words of an answer, kept apart from the page so that tests/test_site.py can read every one of them.
+
+// From the surest match to the weakest. The last three are hints: what was asked about is not confirmed.
+const STRENGTH = ['bundle', 'manifest', 'file', 'path', 'source', 'repo', 'host', 'name'];
+const HINTS = new Set(['repo', 'host', 'name']);
+const SAYS = {
+  bundle: ['Listed: the content is identical', 'Do not install it. If it is already installed, remove it and replace every key and password it could read.'],
+  manifest: ['Listed: the tools are identical', 'Do not connect to it. If you already did, remove it and replace every key it could read.'],
+  file: ['Listed: one file is identical', 'Do not install it. The rest may be harmless, but this file is confirmed to be malicious.'],
+  path: ['This source is listed', 'The version may differ. Compare yours with the entry before you use it.'],
+  source: ['This source is listed', 'The version may differ. Compare yours with the entry before you use it.'],
+  repo: ['Something else in this repository is listed', 'What you asked about is not confirmed. Look at the entry before you decide.'],
+  host: ['Something else on this host is listed', 'The address you asked about is not confirmed. The same server can answer at another address, so look at the entry before you decide.'],
+  name: ['An entry has this name', 'A name is not an address, and different things can share one. Compare the source in the entry with yours.'],
+};
+const UNKNOWN_MATCH = ['Something close to this is listed', 'What you asked about is not confirmed. Look at the entry before you decide.'];
+
+const strength = (row) => (STRENGTH.includes(row.match) ? STRENGTH.indexOf(row.match) : STRENGTH.length);
+const isSure = (row) => STRENGTH.includes(row.match) && !HINTS.has(row.match);
+const unique = (values) => [...new Set(values.filter(Boolean))];
+
+/** "npm package x, PyPI package x and 3 more" */
+function list(items, most = 6) {
+  const shown = items.slice(0, most);
+  return items.length > most ? `${shown.join(', ')} and ${items.length - most} more` : shown.join(', ');
+}
+
+/**
+ * What to say: { state, title, text: [paragraph], rows: [{ id, label, summary }] }.
+ *
+ * asked    what was looked up: [{ label, version, server }]
+ * found    the rows that matched: [{ id, match, label, version, server }]
+ * skipped  what could not be looked up, or not all of it: [{ name, why }]
+ * what     what the question was about, for "Nobody has confirmed … as malicious here"
+ * name     the bare name, when the question was nothing more than that
+ * typed    whether to repeat how the text was read
+ *
+ * "Not listed" is said only when all of the question was understood and looked up.
+ */
+export function answerFor({ asked = [], found = [], skipped = [], what = 'this source', name = '', typed = false }) {
+  const readAs = typed && asked.length ? [`Checked as: ${list(asked.map((item) => item.label))}.`] : [];
+  if (found.length) {
+    const sorted = [...found].sort((one, two) => strength(one) - strength(two));
+    const [title, advice] = SAYS[sorted[0].match] ?? UNKNOWN_MATCH;
+    const sure = sorted.filter(isSure);
+    const servers = unique(sure.map((row) => row.server));
+    const versions = unique(sure.map((row) => row.version));
+    const compare = versions.length === 1 && ['path', 'source'].includes(sorted[0].match);
+    const rows = unique(sorted.map((row) => row.id)).map((id) => sorted.find((row) => row.id === id));
+    return {
+      state: sorted[0].match === 'name' ? 'near' : 'listed',
+      title: servers.length ? `Listed: ${list(servers)}` : title,
+      text: [compare ? `You gave version ${versions[0]}, and the check ignores versions. Compare it with the versions in the entry before you use it.` : advice, ...readAs],
+      rows: rows.map(({ id, label, match, summary }) => ({ id, summary, label: ['repo', 'host'].includes(match) ? `${label}, not confirmed` : label })),
+    };
+  }
+  const answer = (state, title, ...text) => ({ state, title, text: [...text, ...readAs], rows: [] });
+  if (!asked.length) return answer('failed', 'Not checked', 'None of this can be checked here.');
+  if (skipped.length) return answer('partly', 'Only partly checked', 'What could be checked is not listed. The rest is still unknown.');
+  if (name) return answer('partly', 'No entry has this name', 'That says little, because the same thing can have another name. Paste its address, or choose its folder or file.');
+  const versions = unique(asked.map((item) => item.version));
+  const every = versions.length === 1 ? ` You gave version ${versions[0]}, and no version of it is listed.` : '';
+  return answer('unknown', 'Not listed', `Nobody has confirmed ${what} as malicious here.${every} That does not make it safe: read what it does before you install it.`);
+}
+
+/** For the number of an entry. `row` is its line in the index, or undefined. */
+export function answerForEntry(id, row) {
+  if (!row) return { state: 'failed', title: 'There is no entry with this number', text: [`Nothing here is called ${id}. Look for a typing mistake.`], rows: [] };
+  if (row.state === 'withdrawn') return { state: 'unknown', title: 'This entry was withdrawn', text: ['It was a mistake or no longer applies, so it counts against nothing. The entry says why.'], rows: [{ id, summary: row.summary }] };
+  return { state: 'near', title: 'This is an entry', text: ['It describes one source. Compare that source and its versions with what you have.'], rows: [{ id, summary: row.summary }] };
+}

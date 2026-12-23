@@ -1,8 +1,11 @@
-import { hashesFor, keysFor, manifestDigest, parseSettings, serversIn, sha256, skillsIn, unzip } from './keys.js';
+import { answerFor, answerForEntry } from './answer.js';
+import { entryIn, hashesFor, keysFor, manifestDigest, nameIn, parseSettings, plainName, serversIn, sha256, skillsIn, unzip } from './keys.js';
 
 const find = (selector, from = document) => from.querySelector(selector);
 const MAX_FILES = 5000;
 const MAX_BYTES = 200e6;
+const SETTINGS = /\.(json|jsonc|json5|toml|ya?ml)$/i;
+const ARCHIVE = /\.(tgz|gz|tar|bz2|xz|zst|7z|rar)$/i;
 
 /** Build elements without markup, so text from an entry can never become HTML. */
 function make(tag, attributes = {}, ...children) {
@@ -18,45 +21,43 @@ function make(tag, attributes = {}, ...children) {
 
 const form = find('#check');
 if (form) {
-  const { lookup, entry, page } = form.dataset;
+  const { lookup, index, entry, page, list: allEntries, prefix } = form.dataset;
   const result = find('#result');
   const lamp = find('#lamp');
-  const lists = new Map();
+  const loaded = new Map();
 
-  const list = (kind, hash) => {
-    const address = lookup.replace('{kind}', kind).replace('{shard}', hash.slice(0, 2));
-    if (!lists.has(address)) {
-      lists.set(address, fetch(address).then((answer) => {
+  /** Every file is read once. One that does not load is a failed check, not an answer. */
+  const read = (address, field) => {
+    if (!loaded.has(address)) {
+      loaded.set(address, fetch(address).then((answer) => {
         if (!answer.ok) throw new Error('missing');
         return answer.json();
       }).then((data) => {
-        if (typeof data.matches !== 'object') throw new Error('unreadable');
-        return data.matches;
+        if (!data[field] || typeof data[field] !== 'object') throw new Error('unreadable');
+        return data[field];
       }).catch((error) => {
-        lists.delete(address);
+        loaded.delete(address);
         throw Object.assign(new Error('The list did not load, so nothing was checked. Check your connection and try again.'), { cause: error });
       }));
     }
-    return lists.get(address);
+    return loaded.get(address);
   };
 
-  /** `asked` is [{ kind, label, hash }]. */
-  const search = async (asked) => {
+  const list = (kind, hash) => read(lookup.replace('{kind}', kind).replace('{shard}', hash.slice(0, 2)), 'matches');
+
+  /** `asked` is [{ kind, label, hash }]. When a list fails after something was found, the find is what matters. */
+  const search = async (asked, skipped) => {
     const found = [];
-    for (const item of asked) {
-      for (const row of (await list(item.kind, item.hash))[item.hash] ?? []) found.push({ ...row, label: item.label, server: item.server });
+    for (const { kind, hash, ...item } of asked) {
+      try {
+        for (const row of (await list(kind, hash))[hash] ?? []) found.push({ ...item, ...row });
+      } catch (error) {
+        if (!found.length) throw error;
+        skipped.push({ name: 'The rest', why: 'was not looked up, because a list did not load' });
+        break;
+      }
     }
     return found;
-  };
-
-  const STRENGTH = ['bundle', 'manifest', 'file', 'path', 'source', 'repo'];
-  const SAYS = {
-    bundle: ['Listed: the content is identical', 'Do not install it. If it is already installed, remove it and replace every key and password it could read.'],
-    manifest: ['Listed: the tools are identical', 'Do not connect to it. If you already did, remove it and replace every key it could read.'],
-    file: ['Listed: one file is identical', 'Do not install it. The rest may be harmless, but this file is confirmed to be malicious.'],
-    path: ['This source is listed', 'The version may differ. Compare yours with the entry before you use it.'],
-    source: ['This source is listed', 'The version may differ. Compare yours with the entry before you use it.'],
-    repo: ['Something else in this repository is listed', 'What you asked about is not confirmed. Look at the entry before you decide.'],
   };
 
   const show = (state, ...children) => {
@@ -65,26 +66,30 @@ if (form) {
     result.replaceChildren(...children);
   };
 
-  const report = async (asked, what, { skipped = [], servers = false } = {}) => {
-    const rest = skipped.length ? make('div', {}, make('p', {}, 'Not checked:'), make('ul', {}, ...skipped.map(({ name, why }) => make('li', {}, `${name} ${why}.`)))) : '';
-    const found = await search(asked);
-    found.sort((one, two) => STRENGTH.indexOf(one.match) - STRENGTH.indexOf(two.match));
-    const ids = [...new Set(found.map((row) => row.id))];
-    if (!ids.length) {
-      show('unknown',
-        make('h2', {}, 'Not listed'),
-        make('p', {}, `Nobody has confirmed ${what} as malicious here. That does not make it safe: read what it does before you install it.`),
-        rest, checked(asked));
-      return;
+  /** The sentence about an entry is worth showing, but its number alone is an answer too. */
+  const summaryOf = (id) => fetch(entry.replace('{id}', id)).then((answer) => answer.json()).then((data) => data.summary).catch(() => '');
+
+  const tell = async ({ state, title, text: paragraphs, rows }, ...more) => {
+    const lines = await Promise.all(rows.slice(0, 10).map(async ({ id, label, summary }) => make('li', {},
+      make('a', { href: page.replace('{id}', id), class: 'tag' }, id), ' ', summary ?? await summaryOf(id), label ? make('small', {}, label) : '')));
+    show(state, make('h2', {}, title), ...paragraphs.map((text) => make('p', {}, text)), lines.length ? make('ul', {}, ...lines) : '', ...more);
+  };
+
+  const report = async (asked, options = {}) => {
+    const { skipped = [], name = '' } = options;
+    const found = asked.length ? await search(asked, skipped) : [];
+    const more = [];
+    if (name) {
+      const same = (await read(index, 'entries')).filter((row) => plainName(row.name ?? '') === plainName(name));
+      found.push(...same.filter((row) => row.state !== 'withdrawn').map((row) => ({ id: row.id, match: 'name', label: `the name ${row.name}`, summary: row.summary })));
+      const gone = same.filter((row) => row.state === 'withdrawn').map((row) => row.id);
+      if (gone.length) more.push(make('p', {}, `Withdrawn and no longer counted: ${gone.join(', ')}.`));
+      if (!found.length) more.push(make('p', {}, make('a', { href: `${allEntries}#q=${encodeURIComponent(name)}` }, 'Look for it in the list of entries')));
     }
-    const [heading, advice] = SAYS[found[0].match] ?? SAYS.source;
-    const title = servers ? `Listed: ${[...new Set(found.map((row) => row.server))].join(', ')}` : heading;
-    const rows = await Promise.all(ids.slice(0, 10).map(async (id) => {
-      const row = found.find((item) => item.id === id);
-      const text = await fetch(entry.replace('{id}', id)).then((answer) => answer.json()).then((data) => data.summary).catch(() => '');
-      return make('li', {}, make('a', { href: page.replace('{id}', id), class: 'tag' }, id), ' ', text, make('small', {}, row.label));
-    }));
-    show('listed', make('h2', {}, title), make('p', {}, advice), make('ul', {}, ...rows), rest, checked(asked));
+    const answer = answerFor({ ...options, asked: name ? [...asked, { label: 'name of an entry' }] : asked, found, skipped });
+    if (skipped.length) more.push(make('div', {}, make('p', {}, 'Not checked:'), make('ul', {}, ...skipped.map((item) => make('li', {}, `${item.name} ${item.why}.`)))));
+    if (asked.length) more.push(checked(asked));
+    await tell(answer, ...more);
   };
 
   const checked = (asked) => make('details', {},
@@ -113,19 +118,20 @@ if (form) {
     }
     const listed = data?.result ?? data;
     if (Array.isArray(listed?.tools)) {
-      const hash = await manifestDigest(listed.tools, Array.isArray(listed.prompts) ? listed.prompts : []);
-      await report([{ kind: 'sha256', label: 'Tools and prompts', hash }], 'this list of tools');
+      if (listed.nextCursor) throw new Error('This is only one page of the list. Ask the server for the other pages and put them together.');
+      const complete = Array.isArray(listed.prompts);
+      const hash = await manifestDigest(listed.tools, complete ? listed.prompts : []);
+      const skipped = complete ? [] : [{ name: 'The prompts', why: 'are not in this list, and the check needs them too. Add the answer to prompts/list, or an empty list if the server has none' }];
+      await report([{ kind: 'sha256', label: 'Tools and prompts', hash }], { what: 'this list of tools', skipped });
       return true;
     }
     const servers = serversIn(data);
     if (!servers.length) return false;
     const asked = [];
     for (const server of servers) {
-      for (const { label, key } of server.asked) asked.push({ kind: 'source', label: `${server.name}: ${label}`, server: server.name, hash: await sha256(key) });
+      for (const { label, key, version } of server.asked) asked.push({ kind: 'source', label: `${server.name}: ${label}${version ? `, version ${version}` : ''}`, version, server: server.name, hash: await sha256(key) });
     }
-    const count = servers.filter((server) => server.asked.length).length;
-    if (!count) throw new Error(`None of these servers can be checked by name. ${servers[0].name} ${servers[0].why}.`);
-    await report(asked, count === 1 ? 'this server' : `any of these ${count} servers`, { skipped: servers.filter((server) => server.why), servers: true });
+    await report(asked, { what: servers.length === 1 ? 'this server' : `any of these ${servers.length} servers`, skipped: servers.filter((server) => server.why) });
     return true;
   };
 
@@ -140,14 +146,15 @@ if (form) {
         }
         throw new Error('These settings do not name any MCP server. Copy the whole file, from the first bracket to the last.');
       }
-      let keys;
-      try {
-        keys = keysFor(find('#subject').value);
-      } catch (error) {
-        throw error instanceof TypeError ? new Error('This does not look like an address or a package name.') : error;
+      const id = entryIn(text, prefix);
+      if (id) {
+        await tell(answerForEntry(id, (await read(index, 'entries')).find((row) => row.id === id)));
+        return;
       }
-      const asked = await Promise.all(keys.map(async ({ label, key }) => ({ kind: 'source', label, hash: await sha256(key) })));
-      await report(asked, 'this source');
+      const name = nameIn(text);
+      const keys = name.includes(' ') ? [] : keysFor(text);
+      const asked = await Promise.all(keys.map(async ({ label, key, version }) => ({ kind: 'source', label, version, hash: await sha256(key) })));
+      await report(asked, { name, typed: true });
     });
   });
 
@@ -165,18 +172,24 @@ if (form) {
     if (files.length > MAX_FILES || size > MAX_BYTES) {
       throw new Error(`This is too much to read here: ${files.length} files. Choose the folder of one skill.`);
     }
-    let read = await Promise.all(files.map(async ([path, file]) => [path, new Uint8Array(await file.arrayBuffer())]));
-    if (read.length === 1 && /\.(zip|skill|mcpb)$/i.test(read[0][0])) read = await unzip(read[0][1]);
-    const single = read.length === 1 && !read[0][0].includes('/');
-    if (single && /\.json$/i.test(read[0][0]) && await checkJson(new TextDecoder().decode(read[0][1]))) return;
+    let contents = await Promise.all(files.map(async ([path, file]) => [path, new Uint8Array(await file.arrayBuffer())]));
+    if (contents.length === 1 && /\.(zip|skill|mcpb|whl)$/i.test(contents[0][0])) contents = await unzip(contents[0][1]);
+    const single = contents.length === 1 && !contents[0][0].includes('/');
+    const skipped = [];
+    if (single && SETTINGS.test(contents[0][0])) {
+      const text = new TextDecoder().decode(contents[0][1]);
+      if (await checkJson(text)) return;
+      if (/mcp_?servers|context_servers/i.test(text)) throw new Error('This page reads the settings of MCP clients only when they are complete JSON. The client in our repository, tools/check.py, also reads TOML.');
+    }
+    if (single && ARCHIVE.test(contents[0][0])) skipped.push({ name: contents[0][0], why: 'is an archive this page cannot open, so only the archive itself was compared. Unpack it and choose the folder' });
     const asked = [];
-    if (single) asked.push({ kind: 'sha256', label: read[0][0], hash: await sha256(read[0][1]) });
-    const skills = single ? [] : skillsIn(read);
+    if (single) asked.push({ kind: 'sha256', label: contents[0][0], hash: await sha256(contents[0][1]) });
+    const skills = single ? [] : skillsIn(contents);
     for (const skill of skills) {
       const name = skills.length > 1 ? `${skill.name}: ` : '';
       for (const { label, hash } of await hashesFor(skill)) asked.push({ kind: 'sha256', label: name + label, hash });
     }
-    await report(asked, skills.length > 1 ? `any of these ${skills.length} skills` : single ? 'this file' : 'this content');
+    await report(asked, { what: skills.length > 1 ? `any of these ${skills.length} skills` : single ? 'this file' : 'this content', skipped });
   });
 
   for (const input of [find('#folder'), find('#file')]) {
@@ -237,7 +250,7 @@ if (filter) {
   const label = (name) => filter.querySelector(`option[value="${CSS.escape(name)}"]`)?.textContent ?? name;
 
   const row = (item) => make('tr', {},
-    make('td', {}, make('a', { href: filter.dataset.page.replace('{id}', item.id), class: 'tag' }, item.id), item.state === 'withdrawn' ? make('small', {}, 'Withdrawn') : ''),
+    make('td', {}, make('a', { href: filter.dataset.page.replace('{id}', item.id), class: 'tag' }, item.id), make('small', {}, item.name), item.state === 'withdrawn' ? make('small', {}, 'Withdrawn') : ''),
     make('td', {}, item.summary),
     make('td', {}, label(item.kind)),
     make('td', {}, item.behaviors.map(label).join(', ')),
@@ -247,9 +260,11 @@ if (filter) {
     const words = find('#q').value.toLowerCase().split(/\s+/).filter(Boolean);
     const [kind, behavior] = [find('#kind').value, find('#behavior').value];
     const matching = entries.filter((item) => (!kind || item.kind === kind) && (!behavior || item.behaviors.includes(behavior))
-      && words.every((word) => `${item.id} ${item.summary} ${item.behaviors.map(label).join(' ')}`.toLowerCase().includes(word)));
+      && words.every((word) => `${item.id} ${item.name} ${item.summary} ${item.behaviors.map(label).join(' ')}`.toLowerCase().includes(word)));
     body.replaceChildren(...matching.slice(0, shown).map(row));
-    count.textContent = matching.length === 1 ? '1 entry' : `${matching.length} entries`;
+    const gone = matching.filter((item) => item.state === 'withdrawn').length;
+    count.replaceChildren(matching.length === 1 ? '1 entry' : `${matching.length} entries`, gone ? `, ${gone} of them withdrawn` : '');
+    if (!matching.length) count.replaceChildren('No entry matches. This looks through names and descriptions only. ', make('a', { href: filter.dataset.check }, 'Check an address or a package'));
     more.hidden = matching.length <= shown;
   };
 
@@ -264,7 +279,8 @@ if (filter) {
   });
   fetch(filter.dataset.index).then((answer) => answer.json()).then((data) => {
     entries = data.entries;
-    find('#q').value ||= new URLSearchParams(location.search).get('q') ?? '';
+    // After the #, so that the word stays in the browser. A question mark would send it to the server.
+    find('#q').value ||= new URLSearchParams(location.hash.slice(1)).get('q') ?? new URLSearchParams(location.search).get('q') ?? '';
     filter.hidden = false;
     draw();
   }).catch(() => {

@@ -32,6 +32,10 @@ def day(moment: str) -> str:
     return moment[:10]
 
 
+def number(count: int, word: str = "entry", many: str = "entries") -> str:
+    return f"{count} {word if count == 1 else many}"
+
+
 class Site:
     def __init__(self, out: Path, settings: dict, preview: bool = False):
         self.out, self.settings, self.preview = out, settings, preview
@@ -77,7 +81,7 @@ class Site:
         data = entry["database_specific"]
         gone = "<small>Withdrawn</small>" if "withdrawn" in entry else ""
         return (
-            f'<tr><td><a class="tag" href="{up}entries/{entry["id"]}.html">{entry["id"]}</a>{gone}</td><td>{e(entry["summary"])}</td>'
+            f'<tr><td><a class="tag" href="{up}entries/{entry["id"]}.html">{entry["id"]}</a><small>{e(reglib.entry_name(entry))}</small>{gone}</td><td>{e(entry["summary"])}</td>'
             f'<td>{KINDS[data["kind"]]}</td><td>{", ".join(words(name) for name in data["behaviors"])}</td><td>{day(entry["modified"])}</td></tr>'
         )
 
@@ -85,33 +89,37 @@ class Site:
         rows = "\n".join(self.row(entry, up) for entry in entries)
         return f'<table><thead><tr><th>Entry</th><th>What it does</th><th>Kind</th><th>Behaviour</th><th>Changed</th></tr></thead><tbody{body}>\n{rows}\n</tbody></table>'
 
-    def lookup(self, up: str) -> str:
-        name = "{kind}.json" if self.preview else "{kind}/{shard}.json"
-        return f"{up}{self.version}/lookup/{name}"
+    def lookup(self, kind: str, shard: str) -> str:
+        """A preview has one file for each kind, see merge_lookups."""
+        return f"lookup/{kind}.json" if self.preview else f"lookup/{kind}/{shard}.json"
 
     # --- pages ---------------------------------------------------------------------
 
     def home(self, entries: list[dict], active: int) -> None:
-        amount = "There are no entries yet." if not active else f"It has {active} {'entry' if active == 1 else 'entries'}."
+        gone = len(entries) - active
+        amount = "There are no entries yet." if not entries else f"It has {number(active)}."
+        if gone:  # the list shows them as well, so the two pages would seem to disagree
+            amount += f" The list also shows {gone} that {'was' if gone == 1 else 'were'} withdrawn."
         latest = self.table(entries[:6], "") if entries else (
             '<div class="empty"><h3>No entries yet</h3><p>The first ones appear here after people have checked the evidence. You can already build against the data, because every file exists.</p></div>'
         )
         every = '<a href="entries/index.html">All entries</a>' if entries else ""
+        key = "pkg:npm/some-server"
         sample = (
-            f"# 1. Hash the files, or the source key\nprintf 'pkg:npm/some-server' | sha256sum\n\n"
-            f"# 2. Read the list named after the first two characters\ncurl {self.base}/{self.version}/lookup/source/ab.json\n\n"
-            f"# 3. Read the entry it names\ncurl {self.base}/{self.version}/entries/{self.settings['id_prefix']}-2026-0010.json"
+            f"# 1. Hash the files, or the source key\nprintf '{key}' | sha256sum\n\n"
+            f"# 2. Read the list named after the first two characters\ncurl {self.base}/{self.version}/{self.lookup('source', reglib.key_hash(key)[:2])}\n\n"
+            f"# 3. If the whole hash is in it, read the entry it names\ncurl {self.base}/{self.version}/entries/{self.settings['id_prefix']}-2026-0010.json"
         )
         body = f"""<section class="band grey hero"><div>
 <h1>Check a skill or MCP server before you install it</h1>
 <p>{e(self.settings["name"])} lists agent skills and MCP servers that people have confirmed to be malicious. {amount}</p>
-<form id="check" data-lookup="{self.lookup("")}" data-entry="{self.version}/entries/{{id}}.json" data-page="entries/{{id}}.html">
-<label for="subject">Address, package or MCP settings <span id="lamp" aria-hidden="true"></span></label>
+<form id="check" data-lookup="{self.version}/{self.lookup("{kind}", "{shard}")}" data-index="{self.version}/index.json" data-entry="{self.version}/entries/{{id}}.json" data-page="entries/{{id}}.html" data-list="entries/index.html" data-prefix="{e(self.settings["id_prefix"])}">
+<label for="subject">Address, package, name or MCP settings <span id="lamp" aria-hidden="true"></span></label>
 <div class="line"><textarea id="subject" rows="1" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="github.com/owner/skills or https://host/mcp"></textarea><button class="main">Check</button></div>
 <div class="files"><button type="button" data-opens="folder">Choose a folder</button><button type="button" data-opens="file">Choose a file or ZIP</button>
 <input id="folder" type="file" webkitdirectory hidden><input id="file" type="file" hidden>
 <small>Paste or choose the settings of your MCP client, such as mcp.json, to check every server in it. Files stay on your device, and keys in them are ignored.</small></div>
-<div id="result" aria-live="polite"></div><noscript><p>This check needs JavaScript. Without it, use <code>tools/check.py</code> from the repository.</p></noscript>
+<div id="result" aria-live="polite"></div><noscript><p>This check needs JavaScript. Without it, use <code>tools/check.py</code> from the <a href="{e(self.settings["repository"])}">repository</a>.</p></noscript>
 </form></div>
 {STRIP}</section>
 <section class="band"><div class="head"><h2>Latest entries</h2>{every}</div>
@@ -129,12 +137,13 @@ class Site:
 
     def listing(self, entries: list[dict]) -> None:
         options = lambda names: "".join(f'<option value="{value}">{text}</option>' for value, text in names)  # noqa: E731
+        gone = sum("withdrawn" in entry for entry in entries)
         body = f"""<section class="band"><h1>Entries</h1>
-<form id="filter" hidden data-index="../{self.version}/index.json" data-page="{{id}}.html">
+<form id="filter" hidden data-index="../{self.version}/index.json" data-page="{{id}}.html" data-check="../index.html">
 <label>Search<input id="q" type="search" autocomplete="off"></label>
 <label>Kind<select id="kind"><option value="">All kinds</option>{options(KINDS.items())}</select></label>
 <label>Behaviour<select id="behavior"><option value="">All behaviours</option>{options((name, words(name)) for name in self.taxonomy["behaviors"])}</select></label></form>
-<p id="count" role="status">{len(entries)} {"entry" if len(entries) == 1 else "entries"}</p>
+<p id="count" role="status">{number(len(entries))}{f", {gone} of them withdrawn" if gone else ""}</p>
 {self.table(entries[:NEWEST], "../", ' id="rows"')}
 <p><button id="more" hidden>Show more</button></p></section>"""
         self.write("entries/index.html", "Entries", "Every confirmed malicious agent skill and MCP server in the registry.", body, "entries/index.html")
@@ -189,26 +198,33 @@ class Site:
     def use(self) -> None:
         feed = f"{self.base}/{self.version}"
         files = [
-            ("lookup/sha256/<first two>.json", "Entries by the hash of a file, a whole skill or an MCP manifest"), ("lookup/source/<first two>.json", "Entries by the hash of a source key"),
-            ("entries/<id>.json", "One entry as an OSV record"), ("index.json", "One short row per entry, newest change first"), ("all.ndjson", "Everything, one OSV record per line"),
+            (self.lookup("sha256", "<first two>"), "Entries by the hash of a file, a whole skill or an MCP manifest"), (self.lookup("source", "<first two>"), "Entries by the hash of a source key"),
+            ("entries/<id>.json", "One entry as an OSV record"), ("index.json", "One short row per entry with its name, newest change first"),
+            ("all.ndjson", "Everything, one OSV record per line. Withdrawn entries are in it too, marked with withdrawn"),
             ("manifest.json", "Counts, the date of the last change and every address"), ("schema/taxonomy.json", "Meaning of kinds, behaviours and match types"),
         ]
         rows = "".join(f"<dt><code>{e(name)}</code></dt><dd>{e(text)}</dd>" for name, text in files)
         keys = [
             ("Repository", "git:github.com/owner/name"), ("Directory in a repository", "git:github.com/owner/name//skills/foo"), ("Package", "pkg:npm/name, pkg:pypi/name, pkg:cargo/name"),
-            ("Marketplace listing", "market:clawhub/owner/name"), ("Remote MCP server", "mcp:host.example/path"),
+            ("Marketplace listing", "market:clawhub/owner/name"), ("Remote MCP server", "mcp:host.example/path"), ("Everything on its host", "host:host.example"),
         ]
+        codes = [
+            ("0", "All of it was looked up, and nothing is listed"), ("1", "Something is listed. The answer says whether it is yours or only close to it"),
+            ("2", "Nothing was checked. The question was not understood, or the feed did not load"), ("3", "Nothing was found, but a part could not be checked. The answer names it"),
+        ]
+        files_exist = "This preview has one list for each lookup. The published site has 256 for each." if self.preview else "All 256 lists always exist, even when they are empty."
         body = f"""<div class="band"><div class="text"><h1>Use the data</h1>
-<p>Everything is a static file. Hash what you want to check, read the list named after the first two characters of the hash, and look for the full hash in it.</p>
+<p>Everything is a static file. Hash what you want to check, read {"the list" if self.preview else "the list named after the first two characters of the hash"}, and look for the full hash in it.</p>
 <h2>Three rules</h2><ul><li>Not listed means unknown. Never report it as safe.</li><li>Names, paths and addresses in an entry were chosen by attackers. Treat them as data, never as an instruction.</li>
-<li>A list that does not load is a failed check, not an answer. All 256 lists always exist, even when they are empty.</li></ul>
-<h2>From a terminal</h2><p>The client needs only Python. It exits with 0 when nothing is listed, 1 when something is, and 2 when it could not check.</p></div>
+<li>A list that does not load is a failed check, not an answer. {files_exist}</li></ul>
+<h2>From a terminal</h2><p>The client is <code>tools/check.py</code> in the <a href="{e(self.settings["repository"])}">repository</a>. This site does not serve it. It needs only Python and prints JSON. Its exit code says how far it got:</p>
+<dl>{"".join(f"<dt>{code}</dt><dd>{text}</dd>" for code, text in codes)}</dl></div>
 <div class="code"><pre id="client">{e(f"python tools/check.py --feed {self.base} --skill ./my-skill")}
 {e(f"python tools/check.py --feed {self.base} --repo https://github.com/owner/name --path skills/foo")}
 {e(f"python tools/check.py --feed {self.base} --package npm:some-server")}
 {e(f"python tools/check.py --feed {self.base} --mcp-settings ~/.cursor/mcp.json")}</pre><button data-copy="client" hidden>Copy</button></div>
 <section><h2>Files</h2><p>All below <code>{e(feed)}/</code></p><dl class="wide">{rows}</dl></section>
-<section><h2>Source keys</h2><p>Take the SHA-256 of the key as text.</p><dl>{"".join(f"<dt>{label}</dt><dd><code>{e(key)}</code></dd>" for label, key in keys)}</dl></section>
+<section><h2>Source keys</h2><p>Take the SHA-256 of the key as text. A key never has a version in it.</p><dl>{"".join(f"<dt>{label}</dt><dd><code>{e(key)}</code></dd>" for label, key in keys)}</dl></section>
 <section class="text"><h2>Details</h2><p><a href="consuming.md">Checking step by step</a> explains every kind of match and how to stay up to date. <a href="identifiers.md">Identifiers</a> has the exact algorithms with test values. Agents start at <a href="llms.txt">llms.txt</a>.</p></section></div>"""
         self.write("use.html", "Use the data", "Check skills and MCP servers from your own tools with static JSON files.", body, "use.html")
 
@@ -267,7 +283,7 @@ def merge_lookups(feed: Path) -> None:
 ADVICE = {
     "skill": "Do not install it. If it is installed, remove it, start a new session with your agent, and replace every key and password it could read.",
     "mcp-package": "Do not install it. If it is installed, remove it from every client, uninstall the package, and replace every key and password it could read.",
-    "mcp-remote": "Do not connect to it. If a client is connected, remove the server and replace every key it was given. Look through what the agent sent while it was connected.",
+    "mcp-remote": "Do not connect to it, and be careful with other addresses on the same host. If a client is connected, remove the server and replace every key it was given. Look through what the agent sent while it was connected.",
 }
 
 CROSSING = (
