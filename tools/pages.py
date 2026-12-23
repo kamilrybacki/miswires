@@ -51,6 +51,11 @@ def number(count: int, word: str = "entry", many: str = "entries") -> str:
     return f"{count} {word if count == 1 else many}"
 
 
+def css(name: str) -> str:
+    """The class of an element, if it has one."""
+    return f' class="{name}"' if name else ""
+
+
 def attacker(name: str) -> str:
     """A name or an address that is not ours."""
     return f'<code class="attacker">{e(name)}</code>'
@@ -66,7 +71,7 @@ def table(heads: list[str], rows: list[list[str]], name: str = "stack") -> str:
 
 def facts(rows: list[tuple[str, str]], name: str = "") -> str:
     """Finished HTML beside its label. A fact without a value is left out."""
-    return f'<dl{f' class="{name}"' if name else ""}>{"".join(f"<div><dt>{label}</dt><dd>{value}</dd></div>" for label, value in rows if value)}</dl>'
+    return f'<dl{css(name)}>{"".join(f"<div><dt>{label}</dt><dd>{value}</dd></div>" for label, value in rows if value)}</dl>'
 
 
 def steps(items: list[str]) -> str:
@@ -88,8 +93,8 @@ class Site:
             up = f"{self.base}/"
         else:
             self.pages.append(path)
-        name = self.settings["name"]
-        links = "".join(f'<a href="{up}{target}"{" aria-current=page" if target == current else ""}>{label}</a>' for target, label in SHEETS)
+        name, current_page = self.settings["name"], ' aria-current="page"'
+        links = "".join(f'<a href="{up}{target}"{current_page if target == current else ""}>{label}</a>' for target, label in SHEETS)
         sheet = next((place for place, (target, _) in enumerate(SHEETS, 2) if target == current), 1)
         address = self.base + "/" + path.removesuffix("index.html")
         secure = "" if self.preview else f'<meta http-equiv="Content-Security-Policy" content="{POLICY}">'
@@ -132,7 +137,7 @@ class Site:
     def figure(self, number: int, kind: str, behavior: str, caption: str, name: str = "") -> str:
         way = drawings.FAULTS[behavior][0]
         return (
-            f'<figure{f' class="{name}"' if name else ""}><div class="frame">{drawings.schematic(kind, behavior, drawings.spoken(kind, behavior))}</div>'
+            f'<figure{css(name)}><div class="frame">{drawings.schematic(kind, behavior, drawings.spoken(kind, behavior))}</div>'
             f'<figcaption><span>FIG. {number} — {caption}</span><span>F1 · Miswire: {drawings.LEGENDS[way]}</span></figcaption></figure>'
         )
 

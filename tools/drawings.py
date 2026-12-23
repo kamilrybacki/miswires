@@ -29,12 +29,13 @@ LEGENDS = {"out": "net leaves the board", "in": "net comes from outside the boar
 OUTSIDE = {"out": "UNKNOWN HOST", "in": "UNKNOWN SOURCE"}
 
 
-def line(*parts: str, name: str = "") -> str:
-    return f'<path{f" class={name}" if name else ""} d="{" ".join(parts)}"/>'
+def line(*parts: str) -> str:
+    return f'<path d="{" ".join(parts)}"/>'
 
 
-def text(x: float, y: float, words: str, end: str = "start", name: str = "") -> str:
-    return f'<text x="{x}" y="{y}"{f" text-anchor={end}" if end != "start" else ""}{f" class={name}" if name else ""}>{html.escape(words)}</text>'
+def text(x: float, y: float, words: str, end: str = "start") -> str:
+    anchor = "" if end == "start" else f' text-anchor="{end}"'
+    return f'<text x="{x}" y="{y}"{anchor}>{html.escape(words)}</text>'
 
 
 def chip(x: int, title: str, pins: list[str], right: bool) -> str:
