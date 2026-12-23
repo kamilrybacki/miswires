@@ -33,6 +33,9 @@ When you write `summary`, `details` or `note`:
 - Describe the behaviour in your own words. Never quote the malicious text or code.
 - Write about the version, not the person: "This version sends .env files to a remote host."
 - Put addresses in `iocs`, defanged as `hxxps://host[.]example`.
+- Begin with what does it, such as "This version" or "The script". `validate.py` refuses a command, an address, an order to the
+  reader and a word about who made it.
+- Write a path or a name that reads like a sentence as `withheld-` and a hash. `validate.py` says which one.
 
 Never add an author, an account name as a subject, a score, or the name of a scanner, rule, model or prompt.
 Never put samples in this repository, not even in an issue or a commit message.

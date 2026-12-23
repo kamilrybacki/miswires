@@ -427,7 +427,7 @@ class Feed(unittest.TestCase):
         """R3: never "not listed", never exit code 0."""
         questions = [("--package", text) for text in (*Questions.TABLE["not_packages"], "mail-server", "x_MISWIRE-2026-0004", "@example-invented/mail-server", "https://mcp.example/mcp")]
         questions += [("--endpoint", text) for text in ("mail-server", "mcp.example/mcp", "x_MISWIRE-2026-0004", "http://localhost:3000/mcp", "https://${HOST}/mcp")]
-        questions += [("--repo", text) for text in ("weather-helper", "https://github.com/owner", "https://github.com/owner/name/tree/main/skills/foo", "https://gitlab.com/group/name/-/tree/main/foo")]
+        questions += [("--repo", text) for text in ("https://github.com/topics/mcp", "https://github.com/MCP/owner", "weather-helper", "https://github.com/owner", "https://github.com/owner/name/tree/main/skills/foo", "https://gitlab.com/group/name/-/tree/main/foo")]
         questions += [("--marketplace", text) for text in ("invoice-maker", "clawhub:skill", "x_MISWIRE-2026-0004")]
         for question in questions:
             with self.subTest(question):

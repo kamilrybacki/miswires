@@ -72,7 +72,10 @@ export function answerFor({ asked = [], found = [], skipped = [], what = 'this s
   if (name) return answer('partly', 'No entry has this name', 'That says little, because the same thing can have another name. Paste its address, or choose its folder or file.');
   const versions = unique(asked.map((item) => item.version));
   const every = versions.length === 1 ? ` You gave version ${versions[0]}, and no version of it is listed.` : '';
-  return answer('unknown', 'Not listed', `Nobody has confirmed ${what} as malicious here.${every} That does not make it safe: read what it does before you install it.`);
+  const answered = answer('unknown', 'Not listed', `Nobody has confirmed ${what} as malicious here.${every} That does not make it safe: read what it does before you install it.`);
+  // A page in a directory of servers reads like the address of a server, and only the person knows which of them it is.
+  if (typed && asked.some((item) => item.label?.startsWith('MCP server '))) answered.text.push('It was checked as the address of a server. If it is only a page about one, paste the address of its repository or package.');
+  return answered;
 }
 
 /** For the number of an entry. `row` is its line in the index, or undefined. */

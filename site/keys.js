@@ -110,6 +110,8 @@ const VERSION = /^[\w\s.+!*^~<>=,|-]{0,80}$/;
 const POSSIBLE = { npm: /./, pypi: /^[a-z\d](?:[\w.-]*[a-z\d])?$/i, cargo: /^[\w-]+$/ }; // other names cannot exist there, so nothing could match
 const ARCHIVE = /\.(?:tgz|tar|tar\.\w+|zip|whl)$/i;
 const SITES = { github: 'github.com', gitlab: 'gitlab.com', bitbucket: 'bitbucket.org' };
+// Pages of GitHub itself that look like owner/name.
+const GITHUB_PAGES = /^git:github\.com\/(?:about|apps|collections|enterprise|explore|features|login|marketplace|mcp|notifications|orgs|search|settings|sponsors|stars|topics|trending|users)\//;
 // Hosts that are another machine in every network, so an address there identifies nothing.
 const AT_HOME = /^\[?(?:(?:.+\.)?(?:localhost|local|lan|internal|home\.arpa)|(?:127|10)\.[\d.]+|0\.0\.0\.0|192\.168\.[\d.]+|172\.(?:1[6-9]|2\d|3[01])\.[\d.]+|::1?|f[cde][0-9a-f]{2}:.*)\]?$/;
 const COMMAND = /^(?:[$>]\s*)?(?:sudo\s+)?(?:npx|npm|pnpm|pnpx|yarn|bunx?|uvx?|pipx?3?|python3?|cargo|deno|docker|podman|git|curl|wget|claude|codex|gemini|code|cmd)\s+\S/i;
@@ -138,6 +140,7 @@ function repositoryIn(text, path = '') {
   const read = /^((?:(?:https?|ssh|git):\/\/(?:[^/@]*@)?|[^/@:\s]+@)[^/@\s]+[/:][^@?\s]+)(?:@([^?\s]*))?(?:\?\S*)?$/.exec(address);
   const key = read ? gitKey(read[1]) : '';
   const [, host = '', name = ''] = /^git:([^/]+)\/(.*)$/.exec(key) ?? [];
+  if (GITHUB_PAGES.test(key)) throw new Error(NO_ITEM);
   const page = /^[^/]+\/[^/]+\/(?:.+\/)?(?:-|tree|blob|raw)\//.test(name);
   if (page || !/^[\w.~/-]+$/.test(name) || ARCHIVE.test(name) || AT_HOME.test(host.split(':')[0])) throw new Error('This does not look like the public address of a repository.');
   const folder = path || decodeURIComponent(/(?:^|&)subdirectory=([^&]+)/.exec(after)?.[1] ?? '');

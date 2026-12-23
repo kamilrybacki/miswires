@@ -340,6 +340,7 @@ class BrowserCode(unittest.TestCase):
         texts = [
             "", "  ", "npx -y some-server", "$ pip install some-server==1.0", "npx skills add owner/repo", "git clone https://github.com/owner/repo", "https://github.com/owner", "github.com/owner", "https://github.com",
             "https://www.npmjs.com/~someone", "https://www.npmjs.com/search?q=mail", "https://pypi.org/user/someone/", "https://crates.io/", "https://skills.sh/owner", "https://clawhub.ai/owner", "clawhub:skill",
+            "https://github.com/topics/mcp", "https://github.com/mcp/owner/name", "https://github.com/orgs/owner/repositories", "github.com/marketplace/actions/x",
             "http://localhost:3000/mcp", "http://192.168.1.4:8080/owner/repo", "https://mcp.example/${TOKEN}", "https://", "https://exa mple/x", "https://git.example/%", "@scope", "gem:rails", "docker:mcp/time", "zażółć", "?",
         ]
         for text, answer in zip(texts, self.ask_js(texts, "keys.keysFor(text)")):
@@ -511,6 +512,16 @@ class BrowserCode(unittest.TestCase):
         self.assertIn("no version of it is listed", clean["text"][0])
         self.assertNotIn("version", plain["text"][0])
         self.assertEqual((clean["text"][1], plain["text"][1]), ("Checked as: npm and PyPI package x.", "Checked as: npm package x."))
+
+    def test_a_page_about_a_server_is_not_the_server(self):
+        """A page in a directory of servers reads like the address of one. The answer says so, because only the person knows."""
+        page, package, listed, settings = self.answers([
+            {"asked": [{"label": "MCP server directory.example/server/x"}, {"label": "any address on directory.example"}], "typed": True}, {"asked": [{"label": "npm package x"}], "typed": True},
+            {"asked": [{"label": "MCP server mcp.example/mcp"}], "typed": True, "found": [{"id": "x_MISWIRE-2026-0002", "match": "source", "label": "x"}]}, {"asked": [{"label": "MCP server x"}]},
+        ])
+        self.assertRegex(page["text"][-1], r"checked as the address of a server.*only a page about one.*repository or package")
+        for answer in (package, listed, settings):
+            self.assertNotIn("a page about", " ".join(answer["text"]))
 
     def test_a_name_that_only_a_withdrawn_entry_has(self):
         gone = [{"id": "x_MISWIRE-2026-0008", "summary": "One."}]

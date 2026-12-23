@@ -310,6 +310,8 @@ VERSION = re.compile(r"[\w\s.+!*^~<>=,|-]{0,80}", re.A)
 POSSIBLE = {"PyPI": re.compile(r"[^\W_](?:[\w.-]*[^\W_])?", re.A), "crates.io": re.compile(r"[\w-]+", re.A)}  # other names cannot exist there, so nothing could match
 ARCHIVE = re.compile(r"\.(?:tgz|tar|tar\.\w+|zip|whl)$", re.I)
 SITES = {"github": "github.com", "gitlab": "gitlab.com", "bitbucket": "bitbucket.org"}
+# Pages of GitHub itself that look like owner/name.
+GITHUB_PAGES = re.compile(r"git:github\.com/(?:about|apps|collections|enterprise|explore|features|login|marketplace|mcp|notifications|orgs|search|settings|sponsors|stars|topics|trending|users)/.*")
 # Hosts that are another machine in every network, so an address there identifies nothing.
 AT_HOME = re.compile(
     r"\[?(?:(?:.+\.)?(?:localhost|local|lan|internal|home\.arpa)|(?:127|10)\.[\d.]+|0\.0\.0\.0|192\.168\.[\d.]+|172\.(?:1[6-9]|2\d|3[01])\.[\d.]+|::1?|f[cde][0-9a-f]{2}:.*)\]?"
@@ -357,7 +359,7 @@ def repository_in(text: str, path: str = "") -> tuple[list[str], str]:
     folder = re.search(r"(?:^|&)subdirectory=([^&]+)", after)
     path = encode_path(path or (unquote(folder[1]) if folder else ""))
     odd = ".." in [*name.split("/"), *path.split("/")] or not re.fullmatch(r"[\w.~/-]+", name, re.A)
-    if page or odd or ARCHIVE.search(name) or AT_HOME.fullmatch(host.partition(":")[0]):
+    if page or odd or GITHUB_PAGES.match(whole) or ARCHIVE.search(name) or AT_HOME.fullmatch(host.partition(":")[0]):
         raise ValueError(f"cannot read {text!r} as a repository; give its public address, and the directory separately")
     version = read[2] or (after if re.fullmatch(r"[\w./-]+", after, re.A) else "")
     plain = whole.rstrip(".")  # a full stop can belong to the sentence around the address
