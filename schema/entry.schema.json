@@ -225,7 +225,7 @@
                 "maxItems": 2,
                 "items": { "type": "integer", "minimum": 1 }
               },
-              "tool": { "type": "string", "pattern": "^[A-Za-z0-9_.-]{1,128}$", "description": "MCP tool or prompt name." },
+              "tool": { "type": "string", "pattern": "^[A-Za-z0-9_.-]{1,128}$", "description": "Where in the answers of an MCP server: the name of a tool, prompt or resource, `instructions` for the instructions it gives to the model, or `server` for what it says about itself." },
               "note": { "type": "string", "minLength": 10, "maxLength": 300 }
             }
           }
