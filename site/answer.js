@@ -28,7 +28,7 @@ function list(items, most = 6) {
 /** How the text was read. A name that was tried in several registries is written once: "npm, PyPI and crates.io package x". */
 function readings(labels) {
   const groups = new Map();
-  for (const label of labels) {
+  for (const label of new Set(labels)) {
     const [, registry, name] = /^(\S+) package (.+)$/.exec(label) ?? [];
     groups.set(name ?? label, [...(groups.get(name ?? label) ?? []), registry]);
   }

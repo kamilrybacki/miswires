@@ -512,6 +512,8 @@ class BrowserCode(unittest.TestCase):
         labels = ["npm package a-b", "PyPI package a-b", "crates.io package a-b", "any address on a.b", "name of an entry"]
         [answer] = self.answers([{"asked": [{"label": label} for label in labels], "name": "a-b", "typed": True}])
         self.assertEqual(answer["text"][-1], "Checked as: npm, PyPI and crates.io package a-b, any address on a.b, name of an entry.")
+        [answer] = self.answers([{"asked": [{"label": "npm package a-b"}, {"label": "npm package a-b"}], "typed": True}])  # both forms of a name that can be withheld
+        self.assertEqual(answer["text"][-1], "Checked as: npm package a-b.")
 
     def test_the_number_of_an_entry(self):
         found = self.run_js("""console.log(JSON.stringify([undefined, { state: 'active', summary: 'One.' }, { state: 'withdrawn', summary: 'Two.' }].map((row) => words.answerForEntry('x_MISWIRE-2026-0001', row))))""")
