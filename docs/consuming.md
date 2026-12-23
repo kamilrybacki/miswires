@@ -24,6 +24,7 @@ Check both content and source when you can. Content finds copies under another n
 
 A key never has a version. `npm:@scope/name@2.1.0`, `@scope/name@latest` and `pkg:npm/%40scope/name@2.1.0` are all
 `pkg:npm/%40scope/name`, and `Some_Server[extra]==1.0` is `pkg:pypi/some-server`. A key with a version in it matches nothing.
+For a crate, look up `pkg:cargo/` with its name in lowercase and `-` in place of `_`.
 
 A name such as `withheld-c6b564b3b3c9` in an entry stands for one that reads like a sentence or an order. Such a source is found by
 its repository, its host or its content, not by its path. If the name of your package or listing reads like that, look it up in both

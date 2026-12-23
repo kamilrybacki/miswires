@@ -163,7 +163,7 @@ def git_key(repo: str, encoded_path: str = "") -> str:
     if scp:
         repo = f"ssh://{scp.group(1)}/{scp.group(2)}"
     url = urlsplit(repo)
-    host = (url.hostname or "").removeprefix("www.")
+    host = (url.hostname or "").removeprefix("www.").rstrip(".")
     path = url.path.strip("/").removesuffix(".git")
     if not host or not path:
         raise ValueError(f"not a repository address: {repo!r}")
@@ -187,14 +187,20 @@ def package_key(ecosystem: str, name: str) -> str:
     return f"pkg:{PURL_TYPES[known]}/{name}"
 
 
+def package_keys(ecosystem: str, name: str) -> list[str]:
+    """Every key of a package, the exact one first. crates.io serves a crate with - or _ and in any case, so it has a second key."""
+    exact = package_key(ecosystem, name)
+    return list(dict.fromkeys([exact, exact.lower().replace("_", "-") if exact.startswith("pkg:cargo/") else exact]))
+
+
 def marketplace_key(marketplace: str, name: str) -> str:
     return f"market:{marketplace.lower()}/{name.lower()}"
 
 
 def _web_address(address: str) -> tuple[SplitResult, str]:
-    """The parts of an http(s) address, and its host as a browser writes it. A host such as ${HOST} is none."""
+    """The parts of an http(s) address, and its host as a browser writes it, without a dot at the end. A host such as ${HOST} is none."""
     url = urlsplit(address)
-    host = url.hostname or ""
+    host = (url.hostname or "").rstrip(".")
     if not host.isascii():
         host = host.encode("idna").decode("ascii")
     if url.scheme not in ("http", "https") or not re.fullmatch(r"[a-z0-9._-]+|[0-9a-f:.]+", host):
@@ -211,7 +217,7 @@ def endpoint_key(address: str) -> str:
 
 def host_key(address: str) -> str:
     """Everything on one host. A server that moves to another path or port keeps this key."""
-    return f"host:{_web_address(address)[1].rstrip('.')}"
+    return f"host:{_web_address(address)[1]}"
 
 
 def source_keys(source: dict) -> list[tuple[str, str]]:
@@ -222,7 +228,7 @@ def source_keys(source: dict) -> list[tuple[str, str]]:
         path = source.get("path", "")
         return [("path", git_key(source["repo"], path)), ("repo", repo)] if path else [("path", repo)]
     if kind == "package":
-        return [("source", package_key(source["ecosystem"], source["name"]))]
+        return [("source", key) for key in package_keys(source["ecosystem"], source["name"])]
     if kind == "marketplace":
         return [("source", marketplace_key(source["marketplace"], source["name"]))]
     return [("source", endpoint_key(source["url"])), ("host", host_key(source["url"]))]
@@ -253,7 +259,7 @@ def entry_name(entry: dict) -> str:
 
 def plain_name(name: str) -> str:
     """For comparing names: Weather Helper, weather_helper and weather-helper are the same."""
-    return re.sub(r"[-_.\s]+", "-", name.strip().lower())
+    return re.sub(r"[-_.\s]+", "-", name.lower()).strip("-")
 
 
 def entry_id(text: str, prefix: str) -> str:
@@ -301,6 +307,7 @@ def _withheld(part: str) -> str:
 _NAME = r"(?:[\w.-]|~(?!=))+"  # the characters the entry schema allows; ~= begins a version
 PACKAGE = re.compile(rf"(?=@?\w)(?P<name>(?:@{_NAME}/)?{_NAME})\s*(?:\[[\w\s,.-]*\])?\s*(?:;.*|@(?P<at>.*)|\(?\s*(?P<range>[=<>~!^][^;]*).*)?", re.A | re.S)
 VERSION = re.compile(r"[\w\s.+!*^~<>=,|-]{0,80}", re.A)
+POSSIBLE = {"PyPI": re.compile(r"[^\W_](?:[\w.-]*[^\W_])?", re.A), "crates.io": re.compile(r"[\w-]+", re.A)}  # other names cannot exist there, so nothing could match
 ARCHIVE = re.compile(r"\.(?:tgz|tar|tar\.\w+|zip|whl)$", re.I)
 SITES = {"github": "github.com", "gitlab": "gitlab.com", "bitbucket": "bitbucket.org"}
 # Hosts that are another machine in every network, so an address there identifies nothing.
@@ -309,9 +316,10 @@ AT_HOME = re.compile(
 )
 
 
-def _in_both_forms(key, name: str) -> list[str]:
-    """Keys for a name. An entry can withhold one that reads like text, so that form is looked up as well."""
-    return list(dict.fromkeys([key(name), key(withheld(name))]))
+def _forms(name: str) -> list[str]:
+    """What to look up for a name: also without a full stop, which can belong to the sentence around it, and as an entry withholds it."""
+    plain = name.rstrip(".")
+    return list(dict.fromkeys([name, plain, withheld(plain)]))
 
 
 def package_in(text: str, ecosystem: str = "") -> tuple[list[str], str]:
@@ -330,23 +338,30 @@ def package_in(text: str, ecosystem: str = "") -> tuple[list[str], str]:
     version = origin or (re.sub(r"^={1,3}|\)\s*$", "", read["range"] or "").strip() if read else "")
     if not read or not VERSION.fullmatch(version):
         raise ValueError(f"cannot read {text!r} as a package; write it as npm:name, pypi:name or cargo:name")
-    return _in_both_forms(lambda name: package_key(ecosystem, name), read["name"]), version
+    possible = POSSIBLE.get(ECOSYSTEMS.get(ecosystem.lower()), PACKAGE)
+    names = [name for name in _forms(read["name"]) if possible.fullmatch(name)]
+    if not names:
+        raise ValueError(f"{read['name']!r} cannot be the name of a package there")
+    return list(dict.fromkeys(key for name in names for key in package_keys(ecosystem, name))), version
 
 
 def repository_in(text: str, path: str = "") -> tuple[list[str], str]:
     """A repository as Git, npm, pip and uv write it: github:owner/name#v1, git+https://host/owner/name@v1#subdirectory=skills/foo."""
     address, _, after = text.strip().removeprefix("git+").partition("#")
     address = re.sub(r"^(github|gitlab|bitbucket):(?!//)", lambda site: f"https://{SITES[site[1]]}/", address)
+    address = re.sub(r"(?<![:/])/(?:\.?/)+", "/", address)  # a server reads a//b and a/./b as a/b
     read = re.fullmatch(r"((?:(?:https?|ssh|git)://(?:[^/@]*@)?|[^/@:\s]+@)[^/@\s]+[/:][^@?\s]+)(?:@([^?\s]*))?(?:\?\S*)?", address)
     whole = git_key(read[1]) if read else ""
     host, _, name = whole.removeprefix("git:").partition("/")
     page = re.match(r"[^/]+/[^/]+/(?:.+/)?(?:-|tree|blob|raw)/", name)
-    if page or not re.fullmatch(r"[\w.~/-]+", name, re.A) or ARCHIVE.search(name) or AT_HOME.fullmatch(host.partition(":")[0]):
-        raise ValueError(f"cannot read {text!r} as a repository; give its public address, and the directory separately")
     folder = re.search(r"(?:^|&)subdirectory=([^&]+)", after)
     path = encode_path(path or (unquote(folder[1]) if folder else ""))
+    odd = ".." in [*name.split("/"), *path.split("/")] or not re.fullmatch(r"[\w.~/-]+", name, re.A)
+    if page or odd or ARCHIVE.search(name) or AT_HOME.fullmatch(host.partition(":")[0]):
+        raise ValueError(f"cannot read {text!r} as a repository; give its public address, and the directory separately")
     version = read[2] or (after if re.fullmatch(r"[\w./-]+", after, re.A) else "")
-    return ([git_key(read[1], path), whole] if path else [whole]), version
+    plain = whole.rstrip(".")  # a full stop can belong to the sentence around the address
+    return list(dict.fromkeys([*([git_key(read[1], path)] if path else []), whole, plain])), version
 
 
 def listing_in(text: str) -> tuple[list[str], str]:
@@ -354,7 +369,7 @@ def listing_in(text: str) -> tuple[list[str], str]:
     read = re.fullmatch(r"([a-z0-9][a-z0-9.-]{1,40}):(@?[\w.-]+(?:/[\w.-]+)*)(?:@([\w.+-]+))?", text.strip(), re.A | re.I)
     if not read or (read[1].lower() == "clawhub" and read[2].count("/") != 1):
         raise ValueError(f"cannot read {text!r} as a listing; write it as clawhub:owner/name")
-    return _in_both_forms(lambda name: marketplace_key(read[1], name), read[2]), read[3] or ""
+    return [marketplace_key(read[1], name) for name in _forms(read[2])], read[3] or ""
 
 
 def address_in(text: str) -> tuple[list[str], str]:

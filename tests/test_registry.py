@@ -56,7 +56,7 @@ class Identifiers(unittest.TestCase):
         manifest = reglib.load_json(FIXTURES / "remote-manifest.json")
         self.assertIn(reglib.manifest_digest(manifest["tools"], manifest["prompts"]), text)
         rows = re.findall(r"^\| `([^`]+)` \| `([0-9a-f]{64})` \|$", text, re.M)
-        self.assertEqual(len(rows), 7)
+        self.assertEqual(len(rows), 8)
         for key, digest in rows:
             self.assertEqual(reglib.key_hash(key), digest)
 
@@ -71,7 +71,7 @@ class Identifiers(unittest.TestCase):
             )
         }
         self.assertEqual(same, {"git:github.com/example-org/skills"})
-        self.assertEqual(reglib.git_key("https://git.example/A/B"), "git:git.example/A/B")
+        self.assertEqual({reglib.git_key(address) for address in ("https://git.example/A/B", "https://git.example./A/B", "git@git.example.:A/B")}, {"git:git.example/A/B"})
         self.assertEqual(reglib.package_key("npm", "@Scope/Server"), "pkg:npm/%40scope/server")
         self.assertEqual(reglib.package_key("PyPI", "Some_Server.x"), "pkg:pypi/some-server-x")
         self.assertEqual(reglib.endpoint_key("https://MCP.example:443/mcp/?a=1#b"), "mcp:mcp.example/mcp")
@@ -400,6 +400,29 @@ class Feed(unittest.TestCase):
         with feed_with(lambda entry: entry["database_specific"]["source"].update(name=reglib.withheld(f"someone/{ORDER}")), market) as feed:
             self.assertEqual(self.ask("--marketplace", f"market.example:someone/{ORDER}@1.0.0", feed=feed)[1]["result"], "listed-source")
 
+    def test_no_way_of_writing_a_listed_source_ends_as_not_listed(self):
+        """R2 and R3: a form that is not understood is an error, never good news."""
+        for option, texts in Questions.TABLE["ways_to_write_a_listed_source"].items():
+            for text in texts:
+                with self.subTest(option, text=text):
+                    self.assertIn(self.ask(option, text)[1]["result"], ("listed-source", "listed-nearby", "error"))
+        self.assertEqual(self.ask("--repo", "https://git.example/demo/skills", "--path", "skills/../skills/weather-helper")[1]["result"], "error")
+        for name in ("mail-server.", "_Weather Helper_"):
+            self.assertEqual(self.ask("--name", name)[1]["result"], "listed-nearby", name)
+
+    def test_a_crate_is_found_in_every_spelling(self):
+        """crates.io serves one crate as some_crate, some-crate and Some_Crate. The official spelling stays the first key."""
+        def crate(entry):
+            source = entry["database_specific"]["source"]
+            source.update(ecosystem="crates.io", name="Some_Crate-x")
+            entry["affected"] = validate.expected_affected(source)
+
+        self.assertEqual(reglib.source_keys({"type": "package", "ecosystem": "crates.io", "name": "Some_Crate-x"}), [("source", "pkg:cargo/Some_Crate-x"), ("source", "pkg:cargo/some-crate-x")])
+        self.assertEqual(reglib.source_keys({"type": "package", "ecosystem": "crates.io", "name": "some-crate"}), [("source", "pkg:cargo/some-crate")])
+        with feed_with(crate, PACKAGE) as feed:
+            for text in ("cargo:Some_Crate-x", "cargo:some-crate-x@1.0", "crates.io:some_crate_x", "pkg:cargo/SOME-CRATE-X@1.0"):
+                self.assertEqual(self.ask("--package", text, feed=feed)[1]["result"], "listed-source", text)
+
     def test_a_question_that_was_not_understood_is_an_error(self):
         """R3: never "not listed", never exit code 0."""
         questions = [("--package", text) for text in (*Questions.TABLE["not_packages"], "mail-server", "x_MISWIRE-2026-0004", "@example-invented/mail-server", "https://mcp.example/mcp")]
@@ -415,13 +438,14 @@ class Feed(unittest.TestCase):
 
     def test_another_address_on_a_listed_host(self):
         """R4: moving the server to another path, port or a root address does not hide it, and is not called the same source."""
-        for address in ("https://mcp.example/sse", "https://mcp.example", "https://mcp.example:8443/mcp", "http://MCP.example/other/path?x=1", "https://mcp.example./mcp"):
+        for address in ("https://mcp.example/sse", "https://mcp.example", "https://mcp.example:8443/mcp", "http://MCP.example/other/path?x=1"):
             with self.subTest(address):
                 code, answer = self.ask("--endpoint", address)
                 self.assertEqual((code, answer["result"], [row["match"] for row in answer["matches"]]), (1, "listed-nearby", ["host"]))
                 self.assertIn("not confirmed", answer["matches"][0]["means"])
         self.assertEqual(self.ask("--endpoint", "https://other.example/mcp")[1]["result"], "not-listed")
-        self.assertEqual(self.ask("--endpoint", "https://mcp.example/mcp")[1]["result"], "listed-source")
+        for address in ("https://mcp.example/mcp", "https://mcp.example./mcp"):  # a name can end with a dot, and it is the same host
+            self.assertEqual(self.ask("--endpoint", address)[1]["result"], "listed-source")
 
     def test_a_neighbour_in_the_repository_is_not_called_listed(self):
         self.assertEqual(self.ask("--repo", "https://git.example/demo/skills", "--path", "skills/other")[1]["result"], "listed-nearby")

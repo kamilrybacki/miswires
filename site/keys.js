@@ -24,7 +24,7 @@ export const encodePath = (path) =>
 export function gitKey(address, path = '') {
   const short = /^(?:[^@/\s]+@)?([^:/\s]+):(?!\/\/)(.+)$/.exec(address);
   const url = new URL(short ? `ssh://${short[1]}/${short[2]}` : address);
-  const host = url.hostname.toLowerCase().replace(/^www\./, '');
+  const host = url.hostname.toLowerCase().replace(/^www\.|\.+$/g, '');
   let repo = url.pathname.replace(/^\/+|\/+$/g, '').replace(/\.git$/, '');
   if (!host || !repo) throw new Error('This is not the address of a repository.');
   if (host === 'github.com' && repo.split('/').length !== 2) throw new Error('Give the repository as owner/name.');
@@ -40,11 +40,18 @@ export function packageKey(ecosystem, name) {
   return `pkg:${type}/${type === 'pypi' ? name.replace(/[-_.]+/g, '-').toLowerCase() : name}`;
 }
 
+/** Every key of a package, the exact one first. crates.io serves a crate with - or _ and in any case, so it has a second key. */
+function packageKeys(ecosystem, name) {
+  const exact = packageKey(ecosystem, name);
+  return exact.startsWith('pkg:cargo/') ? [...new Set([exact, exact.toLowerCase().replace(/_/g, '-')])] : [exact];
+}
+
 export const marketplaceKey = (market, name) => `market:${market.toLowerCase()}/${name.toLowerCase()}`;
 
-/** An http(s) address. A host such as ${HOST} is none. */
+/** An http(s) address, its host without a dot at the end. A host such as ${HOST} is none. */
 function webAddress(address) {
   const url = new URL(address);
+  url.hostname = url.hostname.replace(/\.+$/, '');
   if (!/^https?:$/.test(url.protocol) || !/^([a-z0-9._-]+|\[[0-9a-f:.]+\])$/.test(url.hostname)) throw new Error('This is not an http or https address.');
   return url;
 }
@@ -55,7 +62,7 @@ export function endpointKey(address) {
 }
 
 /** Everything on one host. A server that moves to another path or port keeps this key. */
-export const hostKey = (address) => `host:${webAddress(address).hostname.replace(/\.$/, '')}`;
+export const hostKey = (address) => `host:${webAddress(address).hostname}`;
 
 // --- names that read like text --------------------------------------------------
 //
@@ -85,8 +92,11 @@ export async function lookupsFor(rows) {
     const forms = [key, ...(withheld ? [await withheld()] : [])];
     return Promise.all(forms.map(async (form) => ({ kind: 'source', label, version, hash: await sha256(form) })));
   }));
-  return found.flat();
+  return found.flat().filter((row, index, all) => all.findIndex((other) => other.hash === row.hash) === index);
 }
+
+/** What to look up for a name: also without a full stop, which can belong to the sentence around it. */
+const spellings = (name) => [...new Set([name, name.replace(/\.+$/, '')])];
 
 // --- questions ------------------------------------------------------------------
 //
@@ -97,6 +107,7 @@ export async function lookupsFor(rows) {
 const NAME = '(?:[\\w.-]|~(?!=))+'; // the characters the entry schema allows; ~= begins a version
 const PACKAGE = new RegExp(`^(?=@?\\w)((?:@${NAME}/)?${NAME})\\s*(?:\\[[\\w\\s,.-]*\\])?\\s*(?:;.*|@(.*)|\\(?\\s*([=<>~!^][^;]*).*)?$`, 's');
 const VERSION = /^[\w\s.+!*^~<>=,|-]{0,80}$/;
+const POSSIBLE = { npm: /./, pypi: /^[a-z\d](?:[\w.-]*[a-z\d])?$/i, cargo: /^[\w-]+$/ }; // other names cannot exist there, so nothing could match
 const ARCHIVE = /\.(?:tgz|tar|tar\.\w+|zip|whl)$/i;
 const SITES = { github: 'github.com', gitlab: 'gitlab.com', bitbucket: 'bitbucket.org' };
 // Hosts that are another machine in every network, so an address there identifies nothing.
@@ -115,27 +126,31 @@ function packageIn(text, ecosystem = '') {
   if (/[:/]/.test(origin)) return repositoryIn(origin); // installed from an address, whatever the name says
   const version = origin || range.replace(/^={1,3}|\)\s*$/g, '').trim();
   if (read === undefined || !VERSION.test(version)) throw new Error(`${NO_SOURCE} Write a package as npm:name or pypi:name.`);
-  return { keys: [packageKey(kind, name)], version, withheld: withheldForm((form) => packageKey(kind, form), name) };
+  const names = spellings(name).filter((form) => (POSSIBLE[PURL[kind.toLowerCase()]] ?? /./).test(form));
+  if (!names.length) throw new Error('No package there can have this name.');
+  return { keys: names.flatMap((form) => packageKeys(kind, form)), version, withheld: withheldForm((form) => packageKey(kind, form), names.at(-1)) };
 }
 
 /** A repository as Git, npm, pip and uv write it: github:owner/name#v1, git+https://host/owner/name@v1#subdirectory=skills/foo. */
 function repositoryIn(text, path = '') {
   const [whole, after = ''] = text.trim().replace(/^git\+/, '').split(/#(.*)/s);
-  const address = whole.replace(/^(github|gitlab|bitbucket):(?!\/\/)/, (_, site) => `https://${SITES[site]}/`);
+  const address = whole.replace(/^(github|gitlab|bitbucket):(?!\/\/)/, (_, site) => `https://${SITES[site]}/`).replace(/(?<![:/])\/(?:\.?\/)+/g, '/'); // a server reads a//b as a/b
   const read = /^((?:(?:https?|ssh|git):\/\/(?:[^/@]*@)?|[^/@:\s]+@)[^/@\s]+[/:][^@?\s]+)(?:@([^?\s]*))?(?:\?\S*)?$/.exec(address);
   const key = read ? gitKey(read[1]) : '';
   const [, host = '', name = ''] = /^git:([^/]+)\/(.*)$/.exec(key) ?? [];
   const page = /^[^/]+\/[^/]+\/(?:.+\/)?(?:-|tree|blob|raw)\//.test(name);
   if (page || !/^[\w.~/-]+$/.test(name) || ARCHIVE.test(name) || AT_HOME.test(host.split(':')[0])) throw new Error('This does not look like the public address of a repository.');
   const folder = path || decodeURIComponent(/(?:^|&)subdirectory=([^&]+)/.exec(after)?.[1] ?? '');
-  return { keys: [...(folder ? [gitKey(read[1], folder)] : []), key], version: read[2] || (/^[\w./-]+$/.test(after) ? after : '') };
+  if (folder.split('/').includes('..')) throw new Error('This does not look like a directory in the repository.');
+  return { keys: [...(folder ? [gitKey(read[1], folder)] : []), ...spellings(key)], version: read[2] || (/^[\w./-]+$/.test(after) ? after : '') };
 }
 
 /** A listing of a marketplace: clawhub:owner/name, with or without @version. */
 function listingIn(text) {
   const read = /^([a-z0-9][a-z0-9.-]{1,40}):(@?[\w.-]+(?:\/[\w.-]+)*)(?:@([\w.+-]+))?$/i.exec(text.trim());
   if (!read || (/^clawhub$/i.test(read[1]) && read[2].split('/').length !== 2)) throw new Error('Write the listing as clawhub:owner/name.');
-  return { keys: [marketplaceKey(read[1], read[2])], version: read[3] ?? '', withheld: withheldForm((form) => marketplaceKey(read[1], form), read[2]) };
+  const names = spellings(read[2]);
+  return { keys: names.map((form) => marketplaceKey(read[1], form)), version: read[3] ?? '', withheld: withheldForm((form) => marketplaceKey(read[1], form), names.at(-1)) };
 }
 
 /** A remote MCP server: its exact address, and everything else on the same host. */
@@ -162,7 +177,7 @@ function labelOf(key) {
 
 /** Everything a pasted address or name can stand for: [{ label, key, version, withheld }], for lookupsFor(). */
 export function keysFor(text) {
-  const given = text.trim();
+  const given = text.trim().replace(/[,;]+$/, '');
   if (!given) throw new Error('Paste an address or a name first.');
   if (COMMAND.test(given)) throw new Error('This is a command. Paste only the package or the address in it.');
   let readings;
@@ -184,9 +199,13 @@ function readingsOf(given) {
   if (/^[\w-]+(\.[\w-]+)+(:\d+|(:\d+)?\/\S*)$/.test(given)) return readingsOfPage(new URL(`https://${given}`));
   if (given.startsWith('@')) return [packageIn(given, 'npm')];
   const short = /^([\w.-]+\/[\w.-]+?)(?:\.git)?(?:[@#](\S*))?$/.exec(given);
-  if (short) return [repositoryIn(`https://github.com/${short[1]}`), listingIn(`clawhub:${short[1]}`)].map((reading) => ({ ...reading, version: short[2] ?? '' }));
+  if (short) {
+    const registry = /^(?:npm|pypi|cargo)\//i.test(given) ? [packageIn(given.replace('/', ':'))] : [];
+    return [repositoryIn(`https://github.com/${short[1]}`), listingIn(`clawhub:${short[1]}`), ...registry].map((reading) => ({ ...reading, version: short[2] ?? '' }));
+  }
   // A bare word is only a name. It may be a package anywhere, and with a dot in it also a host.
-  const found = ['npm', 'pypi', 'cargo'].map((ecosystem) => packageIn(given, ecosystem));
+  const found = ['npm', 'pypi', 'cargo'].map((ecosystem) => attempt(() => packageIn(given, ecosystem))).filter(Boolean);
+  if (!found.length) throw new Error(`${NO_SOURCE} Write a package as npm:name or pypi:name.`);
   return /^[\w-]+(\.[\w-]+)+$/.test(given) ? [...found, { keys: [hostKey(`https://${given}`)], version: '' }] : found;
 }
 
@@ -240,7 +259,7 @@ function attempt(task) {
 }
 
 /** For comparing names: Weather Helper, weather_helper and weather-helper are the same. */
-export const plainName = (name) => name.trim().toLowerCase().replace(/[-_.\s]+/g, '-');
+export const plainName = (name) => name.toLowerCase().replace(/[-_.\s]+/g, '-').replace(/^-|-$/g, '');
 
 /** The bare name when the text is nothing more, as in mail-server@2.1.0 or Weather Helper. An address gives ''. */
 export function nameIn(text) {

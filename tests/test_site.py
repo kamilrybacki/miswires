@@ -239,10 +239,10 @@ class BrowserCode(unittest.TestCase):
         return json.loads(done.stdout)
 
     def test_source_keys(self):
-        addresses = ["https://github.com/Example-Org/Skills.git", "git@github.com:Example-Org/Skills.git", "ssh://git@git.example:2222/A/b/", "https://www.gitlab.com/Group/Sub/Repo", "https://git.example/A/B"]
+        addresses = ["https://github.com/Example-Org/Skills.git", "git@github.com:Example-Org/Skills.git", "ssh://git@git.example:2222/A/b/", "https://www.gitlab.com/Group/Sub/Repo", "https://git.example/A/B", "https://GitHub.com./Owner/Repo", "https://git.example./A/B"]
         paths = ["skills/foo", "a b/ć (1)/x+y@z", "./x//y/", "it's/100%"]
         packages = [("npm", "@Scope/Server"), ("npm", "plain.name"), ("PyPI", "Some_Server.x--y"), ("crates.io", "My-Crate")]
-        endpoints = ["https://MCP.example:443/mcp/?a=1#b", "http://mcp.example:8080/a/b//", "https://mcp.example"]
+        endpoints = ["https://MCP.example:443/mcp/?a=1#b", "http://mcp.example:8080/a/b//", "https://mcp.example", "https://mcp.example./mcp", "https://mcp.example.:8443/"]
         found = self.run_js(f"""console.log(JSON.stringify([
             {json.dumps(addresses)}.map((item) => keys.gitKey(item)), {json.dumps(paths)}.map(keys.encodePath),
             {json.dumps(packages)}.map(([kind, name]) => keys.packageKey(kind, name)), {json.dumps(endpoints)}.map(keys.endpointKey)]))""")
@@ -291,8 +291,10 @@ class BrowserCode(unittest.TestCase):
             "https://mcp.host.example/mcp": ["mcp:mcp.host.example/mcp", "host:mcp.host.example"],
             "mcp.host.example:8443/mcp": ["mcp:mcp.host.example:8443/mcp", "host:mcp.host.example"],
             "mcp:mcp.host.example/mcp": ["mcp:mcp.host.example/mcp", "host:mcp.host.example"],
-            "mcp.host.example": ["pkg:npm/mcp.host.example", "pkg:pypi/mcp-host-example", "pkg:cargo/mcp.host.example", "host:mcp.host.example"],
-            "pypi:Some.Server": ["pkg:pypi/some-server"],
+            "mcp.host.example": ["pkg:npm/mcp.host.example", "pkg:pypi/mcp-host-example", "host:mcp.host.example"],
+            "pypi:Some.Server": ["pkg:pypi/some-server"], "cargo:Some_Crate": ["pkg:cargo/Some_Crate", "pkg:cargo/some-crate"],
+            "pypi/some-server": ["git:github.com/pypi/some-server", "market:clawhub/pypi/some-server", "pkg:pypi/some-server"],
+            "npm:some-server.": ["pkg:npm/some-server.", "pkg:npm/some-server"], "https://git.example./a/b.": ["mcp:git.example/a/b.", "host:git.example", "git:git.example/a/b.", "git:git.example/a/b"],
         }
         self.assertEqual(dict(zip(cases, self.ask_js(list(cases), "keys.keysFor(text).map((row) => row.key)"))), cases)
 
@@ -303,6 +305,18 @@ class BrowserCode(unittest.TestCase):
         for text, answer in zip(table["not_packages"], self.ask_js(table["not_packages"], "keys.keysFor(text)")):
             with self.subTest(text):
                 self.assertIn("refused", answer)
+
+    def test_no_way_of_writing_a_listed_source_ends_as_not_listed(self):
+        """The same table as in test_registry.py. A bare name is never answered with "Not listed" either."""
+        listed = [reglib.key_hash(key) for number in ("0001", "0002", "0004", "0007") for _, key in reglib.source_keys(reglib.load_json(ROOT / "examples" / f"x_MISWIRE-2026-{number}.json")["database_specific"]["source"])]
+        texts = [text for texts in reglib.load_json(ROOT / "tests" / "fixtures" / "questions.json")["ways_to_write_a_listed_source"].values() for text in texts]
+        found = self.run_js(f"""const listed = new Set({json.dumps(listed)});
+            console.log(JSON.stringify(await Promise.all({json.dumps(texts)}.map(async (text) => {{ try {{
+                return keys.nameIn(text) !== '' || (await keys.lookupsFor(keys.keysFor(text))).some((row) => listed.has(row.hash)); }} catch (error) {{ return 'refused'; }} }}))))""")
+        for text, answer in zip(texts, found):
+            with self.subTest(text):
+                self.assertIn(answer, (True, "refused"))
+        self.assertGreater(found.count(True), 60)
 
     def test_a_withheld_name_is_looked_up_in_both_forms(self):
         """The same names as in Python, with the same hashes. The browser needs a moment for a hash, so the second key comes later."""
@@ -351,7 +365,7 @@ class BrowserCode(unittest.TestCase):
                    "x_MISWIRE-2026-4": "", "MAL-2026-0004": "", "mail-server": "", "notmiswire-2026-0004": ""}
         self.assertEqual(self.ask_js(list(numbers), "keys.entryIn(text, 'x_MISWIRE')"), list(numbers.values()))
         self.assertEqual([reglib.entry_id(text, "x_MISWIRE") for text in numbers], list(numbers.values()))
-        for name in ("Weather Helper", "weather_helper", "Weather.Helper--x", " a "):
+        for name in ("Weather Helper", "weather_helper", "Weather.Helper--x", " a ", "weather-helper.", "_x_"):
             self.assertEqual(self.ask_js([name], "keys.plainName(text)"), [reglib.plain_name(name)])
 
     def test_mcp_settings(self):
