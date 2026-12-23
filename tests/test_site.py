@@ -168,6 +168,8 @@ class Documentation(unittest.TestCase):
                 rows = json.loads(read(re.search(rf"- {kind}: (\S+)", text)[1].replace("{first_2_hex}", digest[:2])))["matches"][digest]
                 entry = json.loads(read(re.search(r"read (\S+/entries/\S+)", text)[1].replace("{id}", rows[0]["id"])))
                 self.assertEqual((entry["id"], len(reads)), (rows[0]["id"], 3))
+        text = (self.real / "llms.txt").read_text(encoding="utf-8")  # with one of the two keys alone, a moved server would seem unknown
+        self.assertRegex(text, r"look up both.*//skills/foo` and its repository.*`mcp:host\.example/path` and `host:host\.example`")
 
     def test_the_client_is_where_the_texts_say(self):
         repository = reglib.config()["repository"]
