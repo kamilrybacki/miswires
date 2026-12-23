@@ -14,7 +14,7 @@ import re
 import sys
 import unicodedata
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from jsonschema import Draft202012Validator
 
@@ -125,12 +125,26 @@ ORDER = re.compile(rf"""
 """, re.I | re.X)
 
 MADE = r"(?:wrote|made|built|created|published|released|uploaded|developed|programmed|coded)"
+PUT = r"(?:put|placed|added|planted|inserted|pushed|hid)"
+NO_NAME = r"(?:The|This|That|These|Those|An?|Its?|One|Two|Each|Every|Both|Some|Any|No|When|If|After|Before|Once|Later|Version|Node|Google|Claude|Visual|GitHub|Model|Windows)"  # a capital letter without a person
 MAKER = re.compile(rf"""
     \b(?:author|maintainer|publisher|creator|maker|uploader|contributor|programmer|seller|hacker|scammer|criminal|fraudster)s?\b | \bauthored\b | \bwhoever\b
   | \b(?:its|their)\s+(?:developer|owner)s?\b | \bdevelopers?\s+(?:of|behind|who|from|\w+ed)\b | \b(?:person|people|team|company|group|man|woman|student)\s+behind\b | \bbehind\s+this\b
   | \b(?:who|that)\s+(?:has\s+|had\s+)?{MADE}\s+(?:it|this|the|these)\b | \bwrote\s+it\b | \b{MADE}\s+(?:this|these|the\s+(?:skill|package|server|version)(?!\s+(?:file|folder|director|list|name)))\b
   | \b(?:written|{MADE}|owned|maintained|signed)\s+by\s+(?:(?:(?:an?|the|some)\s+)?(?:\w+\s+)?(?:person|people|team|company|group|man|woman|student)\b|(?!(?:the|an?|its?|this|that|another|any|one|each|every|them|itself|npm|pip|cron|git|default)\b)\w)
+  | \bbelongs?\s+to\s+(?:(?:an?|the)\s+)?(?:account|user|person|group|company|gang|team)\b | \b(?:employees?|staff|threat\s+(?:actors?|groups?))\b | \bAPT\s?-?\d+\b
+  | \b(?:group|gang|crew|collective|organi[sz]ation|company|firm|person|man|woman|student)\s+(?:called|named|known\s+as)\b
+  | (?-i:\b(?!{NO_NAME}\b)[A-Z][a-z]+\s+[A-Z][a-z]+)\s+(?:(?:from|of|at)\s+\w+\s+)?(?:{MADE}|{PUT})\b  # Jan Kowalski from Warsaw put …
   | (?-i:\b(?:Ltd|GmbH|Inc|LLC|LLP|PLC|Corp|SARL|SRL|Pty|Pvt|Oy|AG|ApS|Kft)\b|\b[A-Z][\w&.-]*\s+(?:Limited|Corporation)\b|\bS\.\s?A\.|\bB\.V\.|\bs\.r\.o\.|\bS\.r\.l\.|\b[Ss]p\.\s?(?:z\s?o\.?\s?o|k)\b)  # a company
+""", re.I | re.X)
+
+# How something was found is nobody's evidence, and it tells the next attacker what to test against.
+METHOD = re.compile(r"""
+    \b(?:risk|threat|danger|trust|malice|confidence)\s+(?:score|rating|level)s?\b | \bscores?\s+of\s+\d | \b\d+\s+detections?\b | \bhigh\s+confidence\b
+  | \bflag(?:s|ged)?\s+(?:this|the|it|these|by|as)\b | \b(?:is|was|were|are|been)\s+flagged\b
+  | \b(?:rule|signature|pattern|detector)s?\s+(?:(?:named|called)\s+)?[\w-]*\s*(?:found|matched|matches|fired|hit|caught|noticed)\b
+  | \b(?:found|caught|noticed|detected|matched)\s+by\s+(?:(?:an?|the|one|its)\s+)?(?:rule|signature|pattern|detector|scan|model|classifier)s?\b
+  | \b(?:AI|model|classifier|detector)\s+(?:called|rated|classified|labell?ed|considers?|considered|thinks)\b
 """, re.I | re.X)
 
 KINDS = [
@@ -140,6 +154,7 @@ KINDS = [
     ("text-directive", reglib.TO_READER, "reads like an instruction; describe what the content tries to do"),
     ("text-directive", ORDER, "speaks to the reader; begin with what does it, such as \"This version\" or \"The script\""),
     ("text-maker", MAKER, "says who made it; write about the version, not about people or companies"),
+    ("text-method", METHOD, "says how it was found; write what the content does and where that can be seen"),
 ]
 
 
@@ -162,6 +177,23 @@ def expected_affected(source: dict) -> list[dict] | None:
     if source["type"] == "package":
         return [{"package": {"ecosystem": source["ecosystem"], "name": source["name"]}, "versions": source["versions"]}]
     return None
+
+
+# Places that hand out content. A page there with the name of the listed thing is the thing itself and no report about it.
+SERVES = re.compile(
+    r"(?:^|\.)(?:github\.com|githubusercontent\.com|gitlab\.com|bitbucket\.org|codeberg\.org|npmjs\.com|npmjs\.org|unpkg\.com|jsdelivr\.net|esm\.sh|pypi\.org|pythonhosted\.org"
+    r"|crates\.io|clawhub\.ai|clawhub\.com|skills\.sh)$"
+)
+
+
+def leads_to_content(url: str, source: dict) -> bool:
+    plain = lambda text: re.sub(r"[-_.]+", "-", unquote(text).lower())  # noqa: E731
+    parts, home = urlsplit(url), (urlsplit(source.get("repo") or source.get("url") or "").hostname or "").lower()
+    host = (parts.hostname or "").lower().rstrip(".").removeprefix("www.")
+    if source["type"] == "endpoint":
+        return host == home or host.endswith(f".{home}") or home.endswith(f".{host}")
+    name = urlsplit(source["repo"]).path.strip("/").removesuffix(".git") if source["type"] == "git" else source["name"]
+    return host == f"{name.split('/')[0].lower()}.github.io" or ((host == home or bool(SERVES.search(host))) and plain(name) in plain(parts.path))
 
 
 def shape_problems(entry: dict):
@@ -229,10 +261,8 @@ def entry_problems(path: Path, entry: dict):
         yield "review", "content-only evidence needs two independent reviewers"
 
     blocked = {item["value"].split("://")[-1].split("/")[0].split(":")[0].lower() for item in data.get("iocs", [])}
-    own = {source[key].rstrip("/").lower() for key in ("repo", "url") if key in source}
     for item in entry.get("references", []):
-        host = urlsplit(item["url"]).hostname or ""
-        if defang(host) in blocked or any(item["url"].lower().startswith(address) for address in own):
+        if defang(urlsplit(item["url"]).hostname or "") in blocked or leads_to_content(item["url"], source):
             yield "reference-live", "a reference points at the listed content or at an indicator"
 
 

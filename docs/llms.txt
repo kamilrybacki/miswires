@@ -13,7 +13,7 @@ Rules for every reader:
 
 1. Take a SHA-256 in lowercase hex. {first_2_hex} below stands for its first two characters.
    - One file: hash its bytes. Do this for every file of a skill, because a copy can keep one file and change the rest.
-   - A whole skill: hash the compact JSON text `[["SKILL.md","sha256:<hex>"],["scripts/run.sh","sha256:<hex>"]]` with all files, sorted by path.
+   - A whole skill: hash the compact JSON text `[["SKILL.md","sha256:<hex>"],["scripts/run.sh","sha256:<hex>"]]` with all files, sorted by path. Letters outside ASCII stay as they are and are not written as `\u` escapes.
    - A source: hash its key. Leave the version out. Keys: `git:github.com/owner/name`, `pkg:npm/%40scope/name`, `pkg:pypi/name`, `market:clawhub/owner/name`.
    - Two sources have two keys, so look up both. A directory: `git:github.com/owner/name//skills/foo` and its repository. A remote server: `mcp:host.example/path` and `host:host.example`.
 2. Read one list and look for the whole hash in `matches`.

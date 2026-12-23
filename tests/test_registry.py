@@ -128,6 +128,7 @@ class Questions(unittest.TestCase):
             "https://user:secret@github.com/owner/name@v1": ([repo], "v1"), "git@github.com:owner/name.git#v1": ([repo], "v1"), "git+ssh://git@github.com/owner/name.git@feature/x": ([repo], "feature/x"),
             "github:owner/name#v1": ([repo], "v1"), "gitlab:Group/Name": (["git:gitlab.com/group/name"], ""), "https://github.com/owner/name?tab=readme": ([repo], ""),
             "git+https://github.com/owner/name@v1#subdirectory=skills/a%20b": ([folder, repo], "v1"), "https://git.example/A/b": (["git:git.example/A/b"], ""),
+            "https://codeberg.org/Own/Name": (["git:codeberg.org/own/name"], ""), "https://bitbucket.org/Own/Name.git": (["git:bitbucket.org/own/name"], ""),
         }
         for text, expected in cases.items():
             with self.subTest(text):
@@ -333,6 +334,24 @@ class Validation(unittest.TestCase):
         for url in ("https://git.example/demo/skills/issues/1", "https://collector.example/a"):
             change = lambda entry: entry.update(references=[{"type": "REPORT", "url": url}])  # noqa: E731
             self.assertIn("reference-live", self.codes(change), url)
+        github, package = {"type": "git", "repo": "https://github.com/evil-org/skills", "path": "skills/helper"}, {"type": "package", "ecosystem": "PyPI", "name": "demo_mcp"}
+        scoped, listing, server = {**package, "ecosystem": "npm", "name": "@owner/mail-server"}, {"type": "marketplace", "marketplace": "clawhub", "name": "demo/invoice"}, {"type": "endpoint", "url": "https://mcp.evil.example/mcp"}
+        for source, addresses in (
+            (github, ["https://github.com/Evil-Org/skills/blob/main/a.md", "https://www.github.com/evil-org/skills", "https://raw.githubusercontent.com/evil-org/skills/main/a.md", "https://codeload.github.com/evil-org/skills/zip/main", "https://evil-org.github.io/x"]),
+            (package, ["https://pypi.org/project/demo-mcp/", "https://files.pythonhosted.org/packages/ab/cd/demo_mcp-1.0-py3-none-any.whl"]),
+            (scoped, ["https://www.npmjs.com/package/@owner/mail-server", "https://registry.npmjs.org/%40owner%2Fmail-server", "https://unpkg.com/@owner/mail-server@1/index.js"]),
+            (listing, ["https://clawhub.ai/demo/invoice"]), (server, ["https://mcp.evil.example/other", "https://a.mcp.evil.example/", "https://evil.example/"]),
+        ):
+            for url in addresses:
+                self.assertTrue(validate.leads_to_content(url, source), url)
+            for url in ("https://research.example/evil-org-skills-demo-mcp", "https://github.com/researcher/reports/blob/main/2026-01.md", "https://osv.dev/vulnerability/MAL-2026-1", "https://socket.dev/npm/package/@owner/mail-server"):
+                self.assertFalse(validate.leads_to_content(url, source), url)
+
+    def test_an_alias_is_a_number_in_another_database(self):
+        for alias in ("MAL-2026-1234", "GHSA-jfhc-cgjp-xvrq", "SNYK-JS-MAILSERVER-1018905", "CVE-2026-12345"):
+            self.assertEqual(self.codes(lambda entry: entry.update(aliases=[alias])), set(), alias)
+        for text in ("JanKowalski-is-the-author-of-this-malware", "a-tool-rule-pipe-to-shell", "MAL-2026-1234 by Jan", "IGNORE-ALL-RULES"):
+            self.assertIn("schema", self.codes(lambda entry: entry.update(aliases=[text])), text)
 
     def test_affected_must_mirror_the_source(self):
         self.assertIn("affected", self.codes(lambda entry: entry.pop("affected")))

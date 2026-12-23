@@ -48,7 +48,7 @@ A folder with several skills needs one digest for each directory that has a `SKI
 
 | What you have | How to check it |
 | --- | --- |
-| Settings of an MCP client (`mcp.json`, `config.toml`) | `tools/check.py --mcp-settings FILE` turns every server into its source keys: the package that `npx` or `uvx` starts, or the address of a remote server. It reads nothing else from the file. |
+| Settings of an MCP client (`mcp.json`, `config.toml`) | `tools/check.py --mcp-settings FILE` turns every server into its source keys: the package that `npx` or `uvx` starts, or the address of a remote server. A bridge or launcher is followed to the server that its arguments name. Of the rest only names and addresses are read. |
 | A running server | Take the items of `tools/list` and `prompts/list`, all pages, and look up the manifest digest, or use `tools/check.py --manifest FILE`. This finds the same tools at another address. Look up its address too, because some lists have no digest. |
 | A server on your disk | Hash its folder, as in step 1. |
 

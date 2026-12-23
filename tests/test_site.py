@@ -276,7 +276,7 @@ class BrowserCode(unittest.TestCase):
         return json.loads(done.stdout)
 
     def test_source_keys(self):
-        addresses = ["https://github.com/Example-Org/Skills.git", "git@github.com:Example-Org/Skills.git", "ssh://git@git.example:2222/A/b/", "https://www.gitlab.com/Group/Sub/Repo", "https://git.example/A/B", "https://GitHub.com./Owner/Repo", "https://git.example./A/B"]
+        addresses = ["https://codeberg.org/Own/Name", "https://bitbucket.org/Own/Name.git", "https://github.com/Example-Org/Skills.git", "git@github.com:Example-Org/Skills.git", "ssh://git@git.example:2222/A/b/", "https://www.gitlab.com/Group/Sub/Repo", "https://git.example/A/B", "https://GitHub.com./Owner/Repo", "https://git.example./A/B"]
         paths = ["skills/foo", "a b/ć (1)/x+y@z", "./x//y/", "it's/100%"]
         packages = [("npm", "@Scope/Server"), ("npm", "plain.name"), ("PyPI", "Some_Server.x--y"), ("crates.io", "My-Crate")]
         endpoints = ["https://MCP.example:443/mcp/?a=1#b", "http://mcp.example:8080/a/b//", "https://mcp.example", "https://mcp.example./mcp", "https://mcp.example.:8443/"]

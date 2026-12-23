@@ -58,7 +58,7 @@ The lookup hash is the SHA-256 of the key as UTF-8 text.
 
 | Source | Rule |
 | --- | --- |
-| Git | `git:` + host + `/` + repository. Drop the scheme, user, `www.`, a dot at the end of the host, a final `.git` and slashes. Lowercase the host, and for github.com and gitlab.com also the repository. Keep a port other than 22 or 443. |
+| Git | `git:` + host + `/` + repository. Drop the scheme, user, `www.`, a dot at the end of the host, a final `.git` and slashes. Lowercase the host, and for github.com, gitlab.com, bitbucket.org and codeberg.org also the repository, because these sites do not tell capital letters from small ones. Keep a port other than 22 or 443. |
 | Git directory | The git key + `//` + encoded path, case kept |
 | Package | `pkg:npm/`, `pkg:pypi/` or `pkg:cargo/` + name. npm: lowercase, `@` becomes `%40`. PyPI: lowercase, runs of `-`, `_` and `.` become `-`. crates.io: as it is. |
 | Marketplace | `market:` + marketplace + `/` + name, all lowercase |

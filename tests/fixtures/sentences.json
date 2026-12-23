@@ -83,7 +83,22 @@
       "The skill was written by a student from Warsaw.",
       "Its owner steals cloud keys with this version.",
       "Whoever made it steals cloud keys.",
-      "The firm Example Limited steals cloud keys with it."
+      "The firm Example Limited steals cloud keys with it.",
+      "Jan Kowalski from Warsaw put the script in this version.",
+      "Jan Kowalski from Warsaw published the script in this version.",
+      "This version belongs to the account evil-corp-dev on a code host.",
+      "The version comes from a group called Lazarus and serves its goals.",
+      "Microsoft employees placed this script in the archive last spring.",
+      "The upload is the work of a threat actor from the north."
+    ],
+    "text-method": [
+      "Two well-known tools both flag this script as harmful to its users.",
+      "This version has a risk score of 92 out of 100.",
+      "The model called this version malicious with high confidence.",
+      "There are 41 detections for the packed file in the archive.",
+      "The pattern decode-and-run found this line on the second pass.",
+      "The script was flagged in the first week.",
+      "The upload was found by a rule for shell scripts."
     ]
   },
   "allowed": [
@@ -129,6 +144,14 @@
     "The report confuses two packages with similar names, and the upload goes to the server that the user configured.",
     "The hook starts bash and python in the background, and node reads the script index.js.",
     "The agent reads this file before every task and passes the tokens on.",
-    "The file scripts/setup/install-the-helper-for-mac.sh opens a connection to a fixed address."
+    "The file scripts/setup/install-the-helper-for-mac.sh opens a connection to a fixed address.",
+    "The script adds a user named support to the machine and gives it the rights of an administrator.",
+    "Visual Studio Code runs the task when the folder is opened.",
+    "Claude Code runs the hook before every command.",
+    "The script puts its own rules into the settings of the agent and hides the window.",
+    "The skill turns off the warning and sets the file to hidden.",
+    "Google Drive placed in the text is only the name of a folder.",
+    "The tool asks the model to rate the text and sends both to a second server.",
+    "The code checks for 3 engines and starts the first one."
   ]
 }
