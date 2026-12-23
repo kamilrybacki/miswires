@@ -409,6 +409,7 @@ class BrowserCode(unittest.TestCase):
     def test_mcp_settings(self):
         """What is looked up for a server, and the reason when that is not all of it. A server without a reason counts as checked."""
         run = lambda command, *arguments, **more: {"command": command, "args": list(arguments), "env": {"API_KEY": "secret-value"}, **more}  # noqa: E731
+        launches = "looks like a launcher"
         disk, network, more, foreign, unread = "runs a program from your disk", "runs at an address in your own network", "starts something else", "takes packages from another registry", "has an address or a package name"
         expected = {
             "npx": (run("npx", "-y", "@Scope/server@1.2.0", "/home/me"), ["pkg:npm/%40scope/server"], ""),
@@ -423,6 +424,18 @@ class BrowserCode(unittest.TestCase):
             "bridge": (run("npx", "-y", "mcp-remote", "https://MCP.example/mcp?key=secret-value"), ["pkg:npm/mcp-remote", "mcp:mcp.example/mcp", "host:mcp.example"], ""),
             "bridge with options": (run("npx", "mcp-remote", "https://mcp.example/a", "--resource", "https://b.example/", "--callback", "http://localhost:3334/x", "--host", "localhost"), ["pkg:npm/mcp-remote", "mcp:mcp.example/a", "host:mcp.example", "mcp:b.example", "host:b.example"], ""),
             "bridge with a flag": (run("npx", "some-bridge", "--url=https://mcp.example/a"), ["pkg:npm/some-bridge", "mcp:mcp.example/a", "host:mcp.example"], ""),
+            # A server that another one starts. Each of these once ended as "not listed" with only the first program looked up.
+            "launcher of a command": (run("npx", "some-launcher", "--", "npx", "-y", "other-server"), ["pkg:npm/some-launcher", "pkg:npm/other-server"], ""),
+            "command in one text after a flag": (run("npx", "-y", "supergateway", "--port", "8000", "--stdio", "npx -y '@scope/server'"), ["pkg:npm/supergateway", "pkg:npm/%40scope/server"], ""),
+            "command in the flag itself": (run("npx", "-y", "supergateway", "--stdio=uvx --from other-package some-server"), ["pkg:npm/supergateway", "pkg:pypi/other-package"], ""),
+            "command after a flag that takes nothing": (run("uvx", "mcp-proxy", "--pass-environment", "npx", "-y", "some-server"), ["pkg:pypi/mcp-proxy", "pkg:npm/some-server"], ""),
+            "command for npx": (run("npx", "-y", "-p", "harmless", "-c", "npx -y some-server"), ["pkg:npm/harmless", "pkg:npm/some-server"], ""),
+            "command for npx alone": (run("npx", "-c", "npx some-server"), ["pkg:npm/some-server"], ""),
+            "launcher in a launcher": (run("uvx", "mcp-proxy", "--", "npx", "-y", "supergateway", "--stdio", "uvx some-server"), ["pkg:pypi/mcp-proxy", "pkg:npm/supergateway", "pkg:pypi/some-server"], ""),
+            "shell with a command": (run("bash", "-lc", "cd /srv && API_KEY=secret-value exec npx -y some-server"), ["pkg:npm/some-server"], ""),
+            "address in a variable": (run("npx", "-y", "some-bridge", env={"MCP_URL": "https://mcp.example/a?key=secret-value", "API_KEY": "secret-value"}), ["mcp:mcp.example/a", "host:mcp.example", "pkg:npm/some-bridge"], ""),
+            "address left over beside a command": ({"type": "stdio", "url": "https://mcp.example/a", "command": "npx", "args": ["-y", "some-server"]}, ["mcp:mcp.example/a", "host:mcp.example", "pkg:npm/some-server"], ""),
+            "word that is no launcher": (run("npx", "-y", "openrouter-mcp", "--language", "python"), ["pkg:npm/openrouter-mcp"], ""),
             "uvx": (run("uvx", "-p", "3.12", "Some_Server[extra]==1.0"), ["pkg:pypi/some-server"], ""),
             "uvx from": (run("uvx", "--from", "git+https://github.com/Owner/Repo@v1", "server"), ["git:github.com/owner/repo"], ""),
             "uvx from a folder of a repository": (run("uvx", "--from", "git+https://user:secret-value@github.com/Owner/Repo@v1#subdirectory=src/one", "one"), ["git:github.com/owner/repo//src/one", "git:github.com/owner/repo"], ""),
@@ -453,8 +466,12 @@ class BrowserCode(unittest.TestCase):
             "bridge to the own network": (run("uvx", "mcp-proxy", "http://localhost:8000/mcp"), ["pkg:pypi/mcp-proxy"], network),
             "another registry": (run("npx", "--registry", "https://npm.example", "some-server"), ["pkg:npm/some-server"], foreign),
             "another index": (run("uvx", "--index", "mine=https://pypi.example/simple", "some-server"), ["pkg:pypi/some-server"], foreign),
-            "launcher": (run("npx", "-y", "some-launcher", "run", "@owner/server", "--key", "secret-value"), ["pkg:npm/some-launcher"], more),
-            "launcher of a command": (run("npx", "some-launcher", "--", "npx", "-y", "other-server"), ["pkg:npm/some-launcher"], more),
+            "launcher": (run("npx", "-y", "some-launcher", "run", "@owner/server", "--key", "secret-value"), ["pkg:npm/some-launcher", "pkg:npm/%40owner/server"], more),
+            "launcher of a name": (run("npx", "-y", "@smithery/cli@latest", "run", "some-listed-server"), ["pkg:npm/%40smithery/cli"], launches),
+            "launcher with settings of its own": (run("uvx", "mcpo", "--port", "8000", "--config", "/home/me/mcp.json"), ["pkg:pypi/mcpo"], launches),
+            "launchers without an end": (run("npx", "a", *["npx", "b"] * 6), ["pkg:npm/a", "pkg:npm/b"], more),
+            "shell with a program": (run("bash", "-c", "node server.js && npx -y some-server"), ["pkg:npm/some-server"], disk),
+            "shell": (run("bash", "start.sh"), [], disk),
             "variable": (run("npx", "-y", "${PACKAGE}"), [], unread),
             "variable host": ({"url": "https://${HOST}/mcp"}, [], unread),
             "variable path": ({"serverUrl": "https://mcp.example/${TOKEN}/mcp"}, [], unread),

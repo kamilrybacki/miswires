@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import SplitResult, quote, unquote, unquote_to_bytes, urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
-CASE_INSENSITIVE_HOSTS = {"github.com", "gitlab.com"}
+CASE_INSENSITIVE_HOSTS = {"github.com", "gitlab.com", "bitbucket.org", "codeberg.org"}
 PURL_TYPES = {"npm": "npm", "PyPI": "pypi", "crates.io": "cargo"}
 ECOSYSTEMS = {"npm": "npm", "pypi": "PyPI", "crates.io": "crates.io", "cargo": "crates.io"}  # as people write them, in any case
 
@@ -394,7 +394,12 @@ RUNNERS = {
     "npx": ["npm"], "bunx": ["npm"], "pnpx": ["npm"], "npm": ["npm", {"exec", "x"}], "pnpm": ["npm", {"dlx"}], "yarn": ["npm", {"dlx"}], "bun": ["npm", {"x"}],
     "uvx": ["PyPI"], "pipx": ["PyPI", {"run"}], "uv": ["PyPI", {"tool"}, {"run"}],
 }
-PROGRAMS = {*RUNNERS, "node", "python", "python3", "deno", "docker", "podman", "bash", "sh"}
+SHELLS = {"bash", "sh", "zsh"}
+PROGRAMS = {*RUNNERS, *SHELLS, "node", "python", "python3", "deno", "docker", "podman"}
+FETCHERS = {"npx", "bunx", "pnpx", "uvx", "pipx"}  # these names mean nothing else, so they count as a command even after a flag
+CALLS = {"-c", "--call"}  # npm exec -c "a command"
+# A launcher starts or joins other servers. When its arguments do not show which ones, the answer has to say so.
+LAUNCHER = re.compile(r"proxy|gateway|bridge|launcher|smithery|metamcp|mcpm|(?<![a-z])mcpo(?![a-z])|mcp-?(?:remote|router|hub|runner|installer|(?:get|run)(?![a-z]))|remote-?mcp", re.I)
 NAMES_PACKAGE = {"npm": {"-p", "--package"}, "PyPI": {"--from", "--spec"}}
 ADDS_PACKAGE = {"npm": set(), "PyPI": {"--with", "-w"}}
 OTHER_REGISTRY = {"--registry", "--index-url", "-i", "--index", "--default-index", "--extra-index-url", "--find-links"}
@@ -414,6 +419,7 @@ ARCHIVED = "installs an archive from an address; unpack it and check the folder"
 OWN_NETWORK = "runs at an address in your own network, which says nothing about it; check its folder or its list of tools"
 FOREIGN = "takes packages from another registry, where the same name can be something else"
 STARTS_MORE = "starts something else that its arguments name, and that was not checked"
+LAUNCHES = "looks like a launcher for other servers, and its arguments do not show which ones"
 UNREAD = "has an address or a package name that cannot be read"
 NO_PACKAGE = "does not name a package"
 NOTHING = "has neither a command nor an address"
@@ -435,7 +441,8 @@ def servers_in(settings: dict) -> list[dict]:
     """The servers in the settings of an MCP client: [{"name", "keys", "versions", "why"}].
 
     `why` says that a server was not looked up, or not all of it; `keys` can still hold the part that was. Nothing but
-    names and addresses is read, so secrets and other settings stay out of the result.
+    names and addresses is read, so secrets and other settings stay out of the result. A server that starts another one,
+    as a bridge does, is followed to that one.
     """
     found: list[dict] = []
     for group, certain in _groups(settings):
@@ -469,31 +476,64 @@ def _source_of(server: dict) -> dict:
             if needed:
                 reasons.append(_reason(text))
 
-    address = next((server[name] for name in ("url", "serverUrl", "httpUrl") if isinstance(server.get(name), str)), "")
-    words = [] if address else _command_of(server)
-    program = _program(words[0]) if words else ""
+    def follow(words: list[str], depth: int = 0) -> None:
+        """A command, and whatever its arguments start in turn."""
+        program, inner = _program(words[0]), []
+        if depth > 3:
+            reasons.append(STARTS_MORE)
+        elif program in SHELLS:
+            scripts = [_split(part) for part in re.split(r"&&|\|\||[;|\n]", _script(words))]
+            inner = [part for part in map(_without_prefix, scripts) if part and part[0] not in ("cd", "export", "set")]
+            if not inner:
+                reasons.append(ON_DISK)
+        elif program in RUNNERS:
+            ecosystem = RUNNERS[program][0]
+            packages, guesses, rest, calls, reason = _packages(program, words[1:])
+            reasons.extend([reason] if reason else [])
+            for name in guesses:
+                take(lambda text: _package_of(ecosystem, text), name, needed=False)
+            for name in packages:
+                take(lambda text: _package_of(ecosystem, text), name)
+            inner = [call for call in map(_split, calls) if call and _program(call[0]) in PROGRAMS]  # another word is a program of the package
+            joined = bool(address or variables)
+            for index, word in enumerate(rest):
+                own = index == 0 or not re.fullmatch(r"--?\w[^=]*", rest[index - 1])  # not the value of the flag before it
+                value = re.sub(r"^--?[\w-]+=", "", word)  # --stdio="npx some-server" and --url=https://…
+                first = _program(next(iter(_split(value)), ""))
+                if re.fullmatch(r"https?://\S+", value):
+                    take(address_in, value, needed=own and value == word)  # mcp-remote and similar bridges take the address of the real server
+                    joined = True
+                elif " " in value.strip() and first in PROGRAMS:
+                    inner.append(_split(value))
+                elif first in (PROGRAMS if own else FETCHERS):
+                    inner.append(rest[index:])  # everything after it belongs to it
+                    break
+                elif own and SCRIPT.search(word):
+                    reasons.append(ON_DISK)
+                elif own and re.fullmatch(r"@[\w.-]+/[\w.-]+(?:@\S*)?", word, re.A):
+                    take(lambda text: _package_of(ecosystem, text), word, needed=False)  # often a package, but the launcher can mean something else by it
+                    reasons.append(STARTS_MORE)
+            if not packages and not inner and not reasons:
+                reasons.append(NO_PACKAGE)
+            elif not inner and not joined and any(map(LAUNCHER.search, packages)):
+                reasons.append(LAUNCHES)
+        else:
+            reasons.append(CONTAINER if program in ("docker", "podman") else ON_DISK)
+        for command in inner:
+            follow(command, depth + 1)
+
+    address = next((server[name] for name in ("url", "serverUrl", "httpUrl") if isinstance(server.get(name), str) and server[name]), "")
+    env = server.get("env") if isinstance(server.get("env"), dict) else {}
+    variables = [value for value in env.values() if isinstance(value, str) and re.fullmatch(r"https?://\S+", value)]
+    words = _command_of(server)
     if address:
         take(address_in, address)
-    elif program in RUNNERS:
-        ecosystem = RUNNERS[program][0]
-        packages, guesses, rest, reason = _packages(program, words[1:])
-        reasons += [reason] if reason else []
-        for name in guesses:
-            take(lambda text: _package_of(ecosystem, text), name, needed=False)
-        for name in packages:
-            take(lambda text: _package_of(ecosystem, text), name)
-        for index, word in enumerate(rest):
-            own = index == 0 or not re.fullmatch(r"--?\w[^=]*", rest[index - 1])  # not the value of the flag before it
-            if link := re.fullmatch(r"(--?[\w-]+=)?(https?://\S+)", word):
-                take(address_in, link[2], needed=own and not link[1])  # mcp-remote and similar bridges take the address of the real server
-            elif own and SCRIPT.search(word):
-                reasons.append(ON_DISK)
-            elif own and (re.fullmatch(r"@[\w.-]+/[\w.-]+(?:@\S*)?", word, re.A) or _program(word.partition(" ")[0]) in PROGRAMS):
-                reasons.append(STARTS_MORE)
-        if not packages and not reasons:
-            reasons.append(NO_PACKAGE)
-    else:
-        reasons.append(CONTAINER if program in ("docker", "podman") else ON_DISK if words else NOTHING)
+    for value in variables:
+        take(address_in, value, needed=False)  # a bridge can also get the address of the real server from here
+    if words:
+        follow(words)
+    elif not address:
+        reasons.append(NOTHING)
     versions = {key: version for keys, version in found for key in keys if version}
     return {
         "keys": list(dict.fromkeys(key for keys, _ in found for key in keys)),
@@ -509,6 +549,21 @@ def _reason(text: str) -> str:
     if host and AT_HOME.fullmatch(host[1].lower()):
         return OWN_NETWORK
     return ARCHIVED if ARCHIVE.search(re.split(r"[?#]", text)[0]) else UNREAD
+
+
+def _split(text: str) -> list[str]:
+    """A command in one text, as separate words. Quotation marks hold a word together."""
+    return ["".join(parts) for parts in re.findall(r"\"([^\"]*)\"|'([^']*)'|(\S+)", text)]
+
+
+def _script(words: list[str]) -> str:
+    """What a shell is told to run: bash -lc "npx some-server"."""
+    return next((words[index + 1] for index, word in enumerate(words[:-1]) if re.fullmatch(r"-\w*c", word)), "")
+
+
+def _without_prefix(words: list[str]) -> list[str]:
+    """Without what can stand before a program: exec, env KEY=value."""
+    return words[next((index for index, word in enumerate(words) if not re.fullmatch(r"exec|env|command|\w+=.*", word)), len(words)) :]
 
 
 def _program(word: str) -> str:
@@ -528,10 +583,10 @@ def _command_of(server: dict) -> list[str]:
     return [*first, *words[1:]] if first and _program(first[0]) in RUNNERS else words  # the whole command in one text
 
 
-def _packages(program: str, words: list[str]) -> tuple[list[str], list[str], list[str], str]:
-    """Packages that npx, uvx and similar programs are given, words that may be one, the words after them, and why that is not all."""
+def _packages(program: str, words: list[str]) -> tuple[list[str], list[str], list[str], list[str], str]:
+    """Packages that npx, uvx and similar programs are given, words that may be one, the words after them, commands for the package, and why that is not all."""
     ecosystem, *before = RUNNERS[program]
-    named, extra, guesses, reason = [], [], [], ""
+    named, extra, guesses, calls, reason = [], [], [], [], ""
     position, start, unsure = 0, 0, False
     while position < len(words):
         word = words[position]
@@ -547,19 +602,21 @@ def _packages(program: str, words: list[str]) -> tuple[list[str], list[str], lis
                 extra.append(value)
             elif flag in OTHER_REGISTRY and not OFFICIAL.match(value):
                 reason = reason or FOREIGN
+            elif value and flag in CALLS and ecosystem == "npm":
+                calls.append(value)
             unsure = not (equals or flag in WITH_VALUE or SWITCH.fullmatch(flag))
         elif before and word in before[0]:
             before.pop(0)
         elif before and program == "uv" and word == "run":
             before, reason = [], ON_DISK  # a local project, but it can add packages and is often named like one
         elif before:
-            return [], [], [], ON_DISK
+            return [], [], [], [], ON_DISK
         elif unsure and not named:  # the value of a flag we do not know, or already the package: both are looked up
             guesses.append(word)
             start, unsure = start or position, False
         else:
-            return (named or [word]) + extra, guesses, words[start or position:], reason
-    return (named or guesses[-1:]) + (extra if named or guesses else []), guesses[:-1], [], reason
+            return (named or [word]) + extra, guesses, words[start or position:], calls, reason
+    return (named or guesses[-1:]) + (extra if named or guesses else []), guesses[:-1], [], calls, reason
 
 
 def _package_of(ecosystem: str, text: str) -> tuple[list[str], str]:
