@@ -12,11 +12,12 @@ A miswire looks like a normal connection but does something else. Each entry nam
 
 | You are | Start here |
 | --- | --- |
-| A person with a browser | The website: type a name or an address, or drop a skill folder, an MCP settings file or a tool list. Everything is compared on your device |
+| A person with a browser | The website: paste an address, a package, a name or the number of an entry, or drop a skill folder, an MCP settings file or a tool list. Everything is compared on your device |
 | An agent or a bot | `llms.txt` on the published site, or [docs/consuming.md](docs/consuming.md) |
 | A developer checking a skill | `python tools/check.py --feed <address> --skill ./my-skill` |
-| A developer checking MCP servers | `python tools/check.py --feed <address> --mcp-settings ~/.claude.json` checks every server in the file |
-| A tool that reads OSV | `v1/all.ndjson`; every line is a valid OSV record |
+| A developer checking MCP servers | `python tools/check.py --feed <address> --mcp-settings ~/.claude.json` checks every server in the file, and names those it cannot check |
+| A script | The same client. It exits with 0 not listed, 1 listed, 2 not checked, 3 only partly checked |
+| A tool that reads OSV | `v1/all.ndjson`; every line is a valid OSV record. Leave out those with `withdrawn` |
 | Someone whose project is listed | [POLICY.md](POLICY.md#appeals) |
 
 The feed is a set of static JSON files. There is no API key, no rate limit of our own and no query log.
@@ -45,7 +46,7 @@ to test their next version. You do not need to trust them: each entry must stand
 | `schema/` | Entry schema, taxonomy and a copy of the OSV schema |
 | `site/` | Styles, fonts and the script of the website; the pages are built from the entries |
 | `tools/` | Format check, build of feed and website, lookup client |
-| `docs/` | Lookup guide, identifier algorithms and `llms.txt`; the build fills in `{{base_url}}` |
+| `docs/` | Lookup guide, identifier algorithms and `llms.txt`; the build fills in `{{base_url}}` and `{{repository}}` |
 
 ## Work on it
 
@@ -56,6 +57,9 @@ python -m unittest discover -s tests
 python tools/build.py                                    # feed and website, into dist/
 python tools/build.py --preview --out /tmp/preview       # the same with the invented examples, to look at
 ```
+
+A preview has one file for each lookup in place of 256, because places that show previews limit the number of files. Its own
+documentation says so. Everything else is the same.
 
 To serve `llms.txt` and `robots.txt` from the root of the domain, publish from a repository named
 `<organisation>.github.io` or set a custom domain. Under a project path, agents will not find them on their own.
