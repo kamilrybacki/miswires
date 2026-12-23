@@ -182,6 +182,8 @@ class Site:
         related = "".join(f'<li><a class="tag" href="{name}.html">{name}</a></li>' for name in entry.get("related", []))
         people = data["review"]["reviewers"]
         advice = "Nothing. This entry was a mistake, and lookups no longer return it." if withdrawn else ADVICE[data["kind"]]
+        if not digests:  # only a remote server, see docs/identifiers.md
+            recognise += "<dt>Tools and prompts</dt><dd>Its list cannot be hashed, so a check finds this server by its address only.</dd>"
         details = "".join(f"<p>{e(part)}</p>" for part in entry.get("details", "").split("\n") if part.strip())
         body = f"""{withdrawn}<section class="band grey"><p><span class="tag">{entry["id"]}</span></p><h1>{e(entry["summary"])}</h1>
 <div class="says"><div><small>Calls itself</small><strong>{e(claims)}</strong></div>{CROSSING}<div><small>What it does</small><strong>{behaviors}</strong></div></div></section>

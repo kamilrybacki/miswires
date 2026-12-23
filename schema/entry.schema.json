@@ -163,10 +163,9 @@
           ]
         },
         "digests": {
-          "description": "How to recognise the content. The algorithms are in docs/identifiers.md.",
+          "description": "How to recognise the content. The algorithms are in docs/identifiers.md. Empty only for a remote server whose list of tools has no digest.",
           "type": "object",
           "additionalProperties": false,
-          "minProperties": 1,
           "properties": {
             "bundle": { "$ref": "#/$defs/sha256", "description": "Digest of the whole directory." },
             "manifest": { "$ref": "#/$defs/sha256", "description": "Digest of the MCP tools and prompts lists." },
@@ -302,7 +301,7 @@
           "database_specific": {
             "properties": {
               "source": { "properties": { "type": { "const": "endpoint" } } },
-              "digests": { "required": ["manifest"] }
+              "digests": { "anyOf": [{ "required": ["manifest"] }, { "maxProperties": 0 }] }
             }
           }
         }

@@ -92,7 +92,10 @@ def bundles_in(files: dict[str, bytes]) -> dict[str, dict[str, bytes]]:
 
 def _js_number(value: int | float) -> str:
     """Number formatting required by RFC 8785 (ECMAScript Number::toString)."""
-    value = float(value)
+    try:
+        value = float(value)
+    except OverflowError as error:  # a whole number with hundreds of digits, which JavaScript reads as Infinity
+        raise ValueError("non-finite number") from error
     if value != value or value in (float("inf"), float("-inf")):
         raise ValueError("non-finite number")
     if value == 0:
@@ -135,7 +138,7 @@ def canonical_json(value) -> str:
 
 
 def manifest_digest(tools: list[dict], prompts: list[dict]) -> str:
-    """Digest of an MCP manifest: tools/list and prompts/list, each sorted by name."""
+    """Digest of an MCP manifest: tools/list and prompts/list, each sorted by name. ValueError when there is none for it."""
 
     def by_name(items: list[dict]) -> list[dict]:
         names = [item["name"] for item in items]

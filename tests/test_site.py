@@ -526,6 +526,16 @@ class BrowserCode(unittest.TestCase):
         code = f"const data = {json.dumps(manifest)};\nconsole.log(JSON.stringify(await keys.manifestDigest(data.tools, data.prompts)))"
         self.assertEqual(f"sha256:{self.run_js(code)}", reglib.manifest_digest(manifest["tools"], manifest["prompts"]))
 
+    def test_a_list_without_a_digest_is_refused(self):
+        """JavaScript would write such a number as null, and the hash of that finds nothing."""
+        texts = reglib.load_json(ROOT / "tests" / "fixtures" / "questions.json")["lists_without_a_digest"]
+        found = self.run_js(f"""console.log(JSON.stringify(await Promise.all({json.dumps(list(texts.values()))}.map(async (text) => {{
+            const data = JSON.parse(text);
+            try {{ return await keys.manifestDigest(data.tools, data.prompts); }} catch (error) {{ return error.message; }} }}))))""")
+        for name, answer in zip(texts, found):
+            with self.subTest(name):
+                self.assertRegex(answer, r"^[A-Z].*so this list cannot be checked\. .*address of the server")
+
     def test_zip_archives_and_skills_inside_a_folder(self):
         import zipfile
 

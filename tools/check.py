@@ -97,7 +97,11 @@ class Questions:
             raise ValueError("this file has no list of tools")
         if listed.get("nextCursor"):
             raise ValueError("this is only one page of the list; ask the server for the other pages and put them together")
-        self.content(reglib.manifest_digest(listed["tools"], listed.get("prompts") or []), "tools and prompts")
+        try:
+            digest = reglib.manifest_digest(listed["tools"], listed.get("prompts") or [])
+        except ValueError as error:
+            raise ValueError(f"this list of tools has no digest ({error}); ask for the address of the server with --endpoint") from error
+        self.content(digest, "tools and prompts")
         self.looked_up.append("tools and prompts")
         if not isinstance(listed.get("prompts"), list):
             self.skipped.append({"asked": "prompts", "why": "are not in the file, and the hash covers them too; add the answer to prompts/list, or an empty list if the server has none"})

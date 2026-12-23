@@ -256,19 +256,23 @@ export function entryIn(text, prefix) {
 
 // --- MCP servers ----------------------------------------------------------------
 
-/** RFC 8785. JavaScript already writes strings and numbers the way it asks for. */
+const NO_DIGEST = 'so this list cannot be checked. Check the address of the server instead.';
+
+/** RFC 8785. JavaScript already writes strings and numbers the way it asks for, but it also writes some that have no form there. */
 function canonical(value) {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
   if (value && typeof value === 'object') {
-    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`).join(',')}}`;
+    return `{${Object.keys(value).sort().map((key) => `${canonical(key)}:${canonical(value[key])}`).join(',')}}`;
   }
+  const broken = typeof value === 'number' ? !Number.isFinite(value) : typeof value === 'string' && /\p{Cs}/u.test(value); // 1e999, or half of a pair
+  if (broken) throw new Error(`A number or a character in it has no form in JSON, ${NO_DIGEST}`);
   return JSON.stringify(value);
 }
 
 /** Digest of what a server shows: the items of tools/list and prompts/list. */
 export function manifestDigest(tools, prompts = []) {
   const sorted = (items) => {
-    if (new Set(items.map((item) => item.name)).size !== items.length) throw new Error('Two tools have the same name, so this list cannot be checked.');
+    if (new Set(items.map((item) => item.name)).size !== items.length) throw new Error(`Two tools have the same name, ${NO_DIGEST}`);
     return [...items].sort((one, two) => (one.name < two.name ? -1 : one.name > two.name ? 1 : 0));
   };
   return sha256(canonical({ prompts: sorted(prompts), tools: sorted(tools) }));

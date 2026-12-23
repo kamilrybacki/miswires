@@ -85,6 +85,12 @@ class Identifiers(unittest.TestCase):
         for value, text in cases.items():
             self.assertEqual(reglib.canonical_json(value), text)
 
+    def test_a_list_without_a_digest_is_a_plain_error(self):
+        for name, text in Questions.TABLE["lists_without_a_digest"].items():
+            with self.subTest(name), self.assertRaises(ValueError):
+                listed = json.loads(text)
+                reglib.manifest_digest(listed["tools"], listed["prompts"])
+
     def test_symbolic_links_are_skipped(self):
         with tempfile.TemporaryDirectory() as folder:
             (Path(folder) / "SKILL.md").write_text("x")
@@ -286,6 +292,21 @@ class Validation(unittest.TestCase):
     def test_hash_of_an_empty_file_is_rejected(self):
         change = lambda entry: entry["database_specific"]["digests"]["files"][0].update(sha256=validate.EMPTY_FILE)  # noqa: E731
         self.assertIn("digest-empty", self.codes(change))
+
+    def test_only_a_remote_server_can_do_without_a_digest(self):
+        def problems(digests, source):
+            entry = copy.deepcopy(reglib.load_json(source))
+            entry["database_specific"]["digests"] = digests
+            return list(validate.entry_problems(source, entry))
+
+        self.assertEqual(problems({}, REMOTE), [])
+        bundle = {"bundle": reglib.load_json(SKILL)["database_specific"]["digests"]["bundle"]}
+        manifest = reglib.load_json(REMOTE)["database_specific"]["digests"]
+        for digests, source, words in (({}, SKILL, "of the directory"), ({}, PACKAGE, "of the directory"), (manifest, SKILL, "of the directory"), (bundle, REMOTE, "list of tools")):
+            with self.subTest(source.stem, digests=list(digests)):
+                [(code, message)] = problems(digests, source)
+                self.assertEqual(code, "digest-missing")
+                self.assertIn(words, message)
 
     def test_references_never_point_at_the_content(self):
         for url in ("https://git.example/demo/skills/issues/1", "https://collector.example/a"):
@@ -509,6 +530,19 @@ class Feed(unittest.TestCase):
         self.assertEqual(self.ask_about("--manifest", {"tools": tools, "prompts": [], "nextCursor": "2"})[0], 2)
         listed = reglib.load_json(FIXTURES / "remote-manifest.json")["tools"]
         self.assertEqual(self.ask_about("--manifest", {"tools": listed})[1]["result"], "listed-content")
+
+    def test_a_server_whose_list_has_no_digest_is_found_by_its_address(self):
+        """A server must not escape the registry by sending a list that cannot be hashed."""
+        with feed_with(lambda entry: entry["database_specific"].update(digests={}), REMOTE) as feed:
+            self.assertEqual(self.ask("--endpoint", "https://mcp.example/mcp", feed=feed)[1]["result"], "listed-source")
+            self.assertEqual(self.ask("--endpoint", "https://mcp.example/other", feed=feed)[1]["result"], "listed-nearby")
+            self.assertIn("by its address only", (feed / "entries" / f"{REMOTE.stem}.html").read_text(encoding="utf-8"))
+        self.assertNotIn("by its address only", (self.dist / "entries" / f"{REMOTE.stem}.html").read_text(encoding="utf-8"))
+        for name, text in Questions.TABLE["lists_without_a_digest"].items():
+            with self.subTest(name):
+                code, answer = self.ask_about("--manifest", json.loads(text))
+                self.assertEqual((code, answer["result"]), (2, "error"))
+                self.assertIn("--endpoint", answer["message"])
 
     def test_whatever_goes_wrong_is_no_answer(self):
         """Python leaves with exit code 1 after an error nobody expected, and 1 means listed."""

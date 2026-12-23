@@ -28,6 +28,9 @@ Identifies what an MCP server shows to clients:
 3. Write `{"prompts": [...], "tools": [...]}` as canonical JSON (RFC 8785).
 4. Take the SHA-256 of the UTF-8 bytes.
 
+Some lists have no digest: those with the same name twice, half of a surrogate pair or a number too large for JSON. An entry for such a
+server has empty `digests` and is found by its address and its host.
+
 Test value: `tests/fixtures/remote-manifest.json` gives
 `sha256:8903bfce75791dbb30204e9d7e45fd248f6017f45bf5035a7458515f15760a58`.
 

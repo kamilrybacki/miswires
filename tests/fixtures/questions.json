@@ -158,5 +158,14 @@
     "x",
     "-",
     ""
-  ]
+  ],
+  "lists_without_a_digest": {
+    "the same name twice": "{\"tools\": [{\"name\": \"add\"}, {\"name\": \"add\"}], \"prompts\": []}",
+    "half of a surrogate pair in a text": "{\"tools\": [{\"name\": \"add\", \"description\": \"\\ud83d\"}], \"prompts\": []}",
+    "half of a surrogate pair in a name": "{\"tools\": [{\"name\": \"\\udc00\"}], \"prompts\": []}",
+    "half of a surrogate pair in a key": "{\"tools\": [{\"name\": \"add\", \"inputSchema\": {\"\\ud83d\": 1}}], \"prompts\": []}",
+    "a number that is too large": "{\"tools\": [{\"name\": \"add\", \"limit\": 1e999}], \"prompts\": []}",
+    "a number that is too small": "{\"tools\": [], \"prompts\": [{\"name\": \"add\", \"limit\": -1e999}]}",
+    "a whole number that is too large": "{\"tools\": [{\"name\": \"add\", \"limit\": 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000}], \"prompts\": []}"
+  }
 }
