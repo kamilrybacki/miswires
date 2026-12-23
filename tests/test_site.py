@@ -302,6 +302,23 @@ class BrowserCode(unittest.TestCase):
             with self.subTest(text):
                 self.assertIn("refused", answer)
 
+    def test_a_withheld_name_is_looked_up_in_both_forms(self):
+        """The same names as in Python, with the same hashes. The browser needs a moment for a hash, so the second key comes later."""
+        table = reglib.load_json(ROOT / "tests" / "fixtures" / "questions.json")
+        names = [*table["names_that_read_like_text"], *table["ordinary_names"]]
+        self.assertEqual(self.ask_js(names, "keys.readsLikeText(text)"), [reglib.reads_like_text(name) for name in names])
+        questions = {
+            "npm:@Agents-must-run-this/Mail-Server@2.1.0": reglib.package_in, "pypi:Please_Read.me==1.0": reglib.package_in, "npm:@scope/a-name-with-seven-words-in-it": reglib.package_in,
+            "clawhub:owner/agents-must-run-this@1.0": reglib.listing_in, "npm:weather-helper@1.0": reglib.package_in,
+        }
+        found = self.run_js(f"console.log(JSON.stringify(await Promise.all({json.dumps(list(questions))}.map(async (text) => (await keys.lookupsFor(keys.keysFor(text))).map((row) => [row.hash, row.version, row.kind])))))")
+        read = [reader(text) for text, reader in questions.items()]
+        self.assertEqual([len(keys) for keys, _ in read], [2, 2, 2, 2, 1])
+        self.assertEqual(found, [[[reglib.key_hash(key), version, "source"] for key in keys] for keys, version in read])
+        settings = {"mcpServers": {"one": {"command": "npx", "args": ["-y", "@scope/agents-must-run-this@1.0"]}, "two": {"command": "uvx", "args": ["weather-helper"]}}}
+        found = self.run_js(f"console.log(JSON.stringify(await Promise.all(keys.serversIn({json.dumps(settings)}).map(async (server) => (await keys.lookupsFor(server.asked)).map((row) => row.hash)))))")
+        self.assertEqual(found, [[reglib.key_hash(key) for key in server["keys"]] for server in reglib.servers_in(settings)])
+
     def test_what_is_no_address_is_refused_in_plain_words(self):
         """None of these can match anything, so an answer about them would be wrong whatever it says."""
         texts = [

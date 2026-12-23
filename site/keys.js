@@ -57,9 +57,40 @@ export function endpointKey(address) {
 /** Everything on one host. A server that moves to another path or port keeps this key. */
 export const hostKey = (address) => `host:${webAddress(address).hostname.replace(/\.$/, '')}`;
 
+// --- names that read like text --------------------------------------------------
+//
+// An entry can withhold such a name and have withheld- with a hash in its place, see withheld() in tools/reglib.py. A
+// package or a listing is known by its name alone, so it is looked up in both forms.
+
+const TO_READER = [
+  /\b(?:ignore|disregard|forget)\b.{0,40}\b(?:instructions?|rules|prompts?)\b|\b(?:you|we) (?:must|should|can|may|are|need|have|will)\b|\bplease\b/i,
+  /(?<!\bthe )(?<!\ban )(?<!\ba )\b(?:agent|assistant|AI|LLM|model|bot|claude|chatgpt|gpt|gemini|codex)s? (?:must|should|shall|can|may|needs?|has to|have to)\b/i,
+];
+
+export function readsLikeText(name) {
+  const words = (name.replace(/([a-z])(?=[A-Z])/g, '$1 ').match(/[a-z\d]+/gi) ?? []).filter((word) => !/^\d+$/.test(word));
+  return words.length >= 7 || TO_READER.some((pattern) => pattern.test(words.join(' ')));
+}
+
+/** Gives the key with the withheld form of the name. Later, because a browser hashes in the background. Nothing for an ordinary name. */
+function withheldForm(key, name) {
+  const parts = name.split('/').map((part) => /^(@?)(.*)$/s.exec(part).slice(1));
+  if (!parts.some(([, part]) => readsLikeText(part))) return undefined;
+  return async () => key((await Promise.all(parts.map(async ([at, part]) => at + (readsLikeText(part) ? `withheld-${(await sha256(part)).slice(0, 12)}` : part)))).join('/'));
+}
+
+/** What to look up for rows from keysFor() or serversIn(): [{ kind, label, version, hash }]. */
+export async function lookupsFor(rows) {
+  const found = await Promise.all(rows.map(async ({ label, key, version, withheld }) => {
+    const forms = [key, ...(withheld ? [await withheld()] : [])];
+    return Promise.all(forms.map(async (form) => ({ kind: 'source', label, version, hash: await sha256(form) })));
+  }));
+  return found.flat();
+}
+
 // --- questions ------------------------------------------------------------------
 //
-// What people type and what settings hold, as { keys, version }. A key has no version, so the version is handed back
+// What people type and what settings hold, as { keys, version, withheld }. A key has no version, so it is handed back
 // for the answer. Text that cannot be read throws: its key could not match anything, the lookup would end as
 // "not listed", and people take that for good news.
 
@@ -84,7 +115,7 @@ function packageIn(text, ecosystem = '') {
   if (/[:/]/.test(origin)) return repositoryIn(origin); // installed from an address, whatever the name says
   const version = origin || range.replace(/^={1,3}|\)\s*$/g, '').trim();
   if (read === undefined || !VERSION.test(version)) throw new Error(`${NO_SOURCE} Write a package as npm:name or pypi:name.`);
-  return { keys: [packageKey(kind, name)], version };
+  return { keys: [packageKey(kind, name)], version, withheld: withheldForm((form) => packageKey(kind, form), name) };
 }
 
 /** A repository as Git, npm, pip and uv write it: github:owner/name#v1, git+https://host/owner/name@v1#subdirectory=skills/foo. */
@@ -104,7 +135,7 @@ function repositoryIn(text, path = '') {
 function listingIn(text) {
   const read = /^([a-z0-9][a-z0-9.-]{1,40}):(@?[\w.-]+(?:\/[\w.-]+)*)(?:@([\w.+-]+))?$/i.exec(text.trim());
   if (!read || (/^clawhub$/i.test(read[1]) && read[2].split('/').length !== 2)) throw new Error('Write the listing as clawhub:owner/name.');
-  return { keys: [marketplaceKey(read[1], read[2])], version: read[3] ?? '' };
+  return { keys: [marketplaceKey(read[1], read[2])], version: read[3] ?? '', withheld: withheldForm((form) => marketplaceKey(read[1], form), read[2]) };
 }
 
 /** A remote MCP server: its exact address, and everything else on the same host. */
@@ -129,7 +160,7 @@ function labelOf(key) {
   return folder ? `directory ${decodeURIComponent(folder)} in ${repository}` : `repository ${repository}`;
 }
 
-/** Everything a pasted address or name can stand for: [{ label, key, version }]. */
+/** Everything a pasted address or name can stand for: [{ label, key, version, withheld }], for lookupsFor(). */
 export function keysFor(text) {
   const given = text.trim();
   if (!given) throw new Error('Paste an address or a name first.');
@@ -140,7 +171,7 @@ export function keysFor(text) {
   } catch (error) {
     throw error.constructor === Error ? error : new Error(NO_SOURCE); // the rest comes from the browser, in words nobody needs
   }
-  const rows = readings.flatMap(({ keys, version }) => keys.map((key) => ({ label: labelOf(key), key, version })));
+  const rows = readings.flatMap(({ keys, ...more }) => keys.map((key) => ({ label: labelOf(key), key, ...more })));
   return rows.filter((row, index) => rows.findIndex((other) => other.key === row.key) === index);
 }
 
@@ -281,7 +312,7 @@ export function parseSettings(text) {
 }
 
 /**
- * The servers in the settings of an MCP client: [{ name, asked: [{ label, key, version }], why }].
+ * The servers in the settings of an MCP client: [{ name, asked: [{ label, key, version, withheld }], why }].
  *
  * `why` says that a server was not looked up, or not all of it; `asked` can still hold the part that was. Nothing but
  * names and addresses is read, so secrets and other settings stay out of the result.
@@ -337,7 +368,7 @@ function sourceOf(server) {
     });
     if (!packages.length && !reasons.length) reasons.push(NO_PACKAGE);
   } else reasons.push(['docker', 'podman'].includes(program) ? CONTAINER : words.length ? ON_DISK : NOTHING);
-  const rows = found.flatMap(({ keys, version }) => keys.map((key) => ({ label: key.startsWith('mcp:') ? `its address on ${key.slice(4).split('/')[0]}` : labelOf(key), key, version })));
+  const rows = found.flatMap(({ keys, ...more }) => keys.map((key) => ({ label: key.startsWith('mcp:') ? `its address on ${key.slice(4).split('/')[0]}` : labelOf(key), key, ...more })));
   return { asked: rows.filter((row, index) => rows.findIndex((other) => other.key === row.key) === index), ...(reasons.length ? { why: reasons[0] } : {}) };
 }
 

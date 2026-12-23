@@ -1,5 +1,5 @@
 import { answerFor, answerForEntry } from './answer.js';
-import { entryIn, hashesFor, keysFor, manifestDigest, nameIn, parseSettings, plainName, serversIn, sha256, skillsIn, unzip } from './keys.js';
+import { entryIn, hashesFor, keysFor, lookupsFor, manifestDigest, nameIn, parseSettings, plainName, serversIn, sha256, skillsIn, unzip } from './keys.js';
 
 const find = (selector, from = document) => from.querySelector(selector);
 const MAX_FILES = 5000;
@@ -126,7 +126,7 @@ if (form) {
     if (!servers.length) return false;
     const asked = [];
     for (const server of servers) {
-      for (const { label, key, version } of server.asked) asked.push({ kind: 'source', label: `${server.name}: ${label}${version ? `, version ${version}` : ''}`, version, server: server.name, hash: await sha256(key) });
+      for (const item of await lookupsFor(server.asked)) asked.push({ ...item, label: `${server.name}: ${item.label}${item.version ? `, version ${item.version}` : ''}`, server: server.name });
     }
     await report(asked, { what: servers.length === 1 ? 'this server' : `any of these ${servers.length} servers`, skipped: servers.filter((server) => server.why) });
     return true;
@@ -149,8 +149,7 @@ if (form) {
         return;
       }
       const name = nameIn(text);
-      const keys = name.includes(' ') ? [] : keysFor(text);
-      const asked = await Promise.all(keys.map(async ({ label, key, version }) => ({ kind: 'source', label, version, hash: await sha256(key) })));
+      const asked = await lookupsFor(name.includes(' ') ? [] : keysFor(text));
       await report(asked, { name, typed: true });
     });
   });
