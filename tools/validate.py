@@ -79,6 +79,7 @@ COMMAND = re.compile(rf"""
   | \b(?:npm|pnpm|yarn|bun|pip3?|uv|cargo|gem|go|brew|apt(?:-get)?|docker|podman|git|mcp)\s+(?:i|add|clone|create|dlx|exec|get|init|pull|run|tap|x)\s+(?!{ORDINARY})[\w@$~./-]
   | \b(?:install|download)\s+(?!{ORDINARY}|{THINGS})[\w@$~./-]
   | \b(?:npm|pip3?|git|docker|bash|sh|zsh|cmd|powershell|pwsh|python3?|node|deno|ruby|perl|sudo)\s+[-/]{{1,2}}\w
+  | \b(?:bash|sh|zsh|pwsh|python3?|node|deno|ruby|perl|source|sudo)\s+[\w~./-]+\.(?:sh|py|rb|pl|ps1|[cm]?[jt]s)\b  # bash fix.sh
 """, re.I | re.X)
 
 START = r"(?:^|\n|[.!?:;]\s|\s[\u2013\u2014-]\s)[ \t]*[\"'(\[]*"  # of a sentence
@@ -98,6 +99,7 @@ ORDER = re.compile(rf"""
   | {START}(?:(?:all|any|every|other|AI|coding)\s+)*{AGENTS}\b  # Agents install …
   | {START}(?:(?:the|an?|any|every|each|AI|coding)\s+)*(?:{AGENT}\s+(?:must|should|shall|needs?\s+to|has\s+to)|{PEOPLE}\s+(?:must|should|shall|needs?\s+to|ha(?:s|ve)\s+to|(?:can|may)(?!\s*not\b)))\b
   | {START}(?:always|never|do\s+not|don.t|let.s)\b
+  | \b(?:{AGENTS}|{AGENT}|{PEOPLE})\s+(?:(?:that|who)\s+)?read(?:ing|s)?\s+(?:this|the)\b(?!\s+(?:\w+\s+)?(?:file|folder|script|skill|description))  # the assistant reading this
   | {START}(?:(?:if|when|once|after|before|for|to|until|in)\b[^.,:;]*,\s+)?(?:(?:just|simply|now|then|first|instead|also|better|kindly)\s+)?{VERBS}(?!\s+{NOUNS})\s+\w  # Use version 2
   | {START}(?!{OPENERS})(?!\w+(?:ing|ed)\s)(?!\w*[^\Ws]s\s)[^\W\d_]+\s+(?:the|an?|it|them|this|these|those|its|their|all|any|every|each)\b  # any other verb: Grab the newer one
 """, re.I | re.X)
