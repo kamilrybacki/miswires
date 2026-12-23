@@ -19,10 +19,20 @@ const strength = (row) => (STRENGTH.includes(row.match) ? STRENGTH.indexOf(row.m
 const isSure = (row) => STRENGTH.includes(row.match) && !HINTS.has(row.match);
 const unique = (values) => [...new Set(values.filter(Boolean))];
 
-/** "npm package x, PyPI package x and 3 more" */
+/** "one, two and 3 more" */
 function list(items, most = 6) {
   const shown = items.slice(0, most);
   return items.length > most ? `${shown.join(', ')} and ${items.length - most} more` : shown.join(', ');
+}
+
+/** How the text was read. A name that was tried in several registries is written once: "npm, PyPI and crates.io package x". */
+function readings(labels) {
+  const groups = new Map();
+  for (const label of labels) {
+    const [, registry, name] = /^(\S+) package (.+)$/.exec(label) ?? [];
+    groups.set(name ?? label, [...(groups.get(name ?? label) ?? []), registry]);
+  }
+  return list([...groups].map(([name, registries]) => (registries[0] ? `${registries.join(', ').replace(/, ([^,]*)$/, ' and $1')} package ${name}` : name)));
 }
 
 /**
@@ -33,12 +43,13 @@ function list(items, most = 6) {
  * skipped  what could not be looked up, or not all of it: [{ name, why }]
  * what     what the question was about, for "Nobody has confirmed … as malicious here"
  * name     the bare name, when the question was nothing more than that
+ * withdrawn  entries with this name that no longer count: [{ id, summary }]
  * typed    whether to repeat how the text was read
  *
  * "Not listed" is said only when all of the question was understood and looked up.
  */
-export function answerFor({ asked = [], found = [], skipped = [], what = 'this source', name = '', typed = false }) {
-  const readAs = typed && asked.length ? [`Checked as: ${list(asked.map((item) => item.label))}.`] : [];
+export function answerFor({ asked = [], found = [], skipped = [], what = 'this source', name = '', withdrawn = [], typed = false }) {
+  const readAs = typed && asked.length ? [`Checked as: ${readings(asked.map((item) => item.label))}.`] : [];
   if (found.length) {
     const sorted = [...found].sort((one, two) => strength(one) - strength(two));
     const [title, advice] = SAYS[sorted[0].match] ?? UNKNOWN_MATCH;
@@ -55,8 +66,9 @@ export function answerFor({ asked = [], found = [], skipped = [], what = 'this s
     };
   }
   const answer = (state, title, ...text) => ({ state, title, text: [...text, ...readAs], rows: [] });
-  if (!asked.length) return answer('failed', 'Not checked', 'None of this can be checked here.');
+  if (!asked.length) return answer('failed', 'Not checked', 'None of this can be checked here:');
   if (skipped.length) return answer('partly', 'Only partly checked', 'What could be checked is not listed. The rest is still unknown.');
+  if (name && withdrawn.length) return { ...answer('partly', 'Only a withdrawn entry has this name', 'It was a mistake or no longer applies, so it counts against nothing. For a real check, paste the address, or choose the folder or file.'), rows: withdrawn };
   if (name) return answer('partly', 'No entry has this name', 'That says little, because the same thing can have another name. Paste its address, or choose its folder or file.');
   const versions = unique(asked.map((item) => item.version));
   const every = versions.length === 1 ? ` You gave version ${versions[0]}, and no version of it is listed.` : '';

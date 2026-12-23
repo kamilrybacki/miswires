@@ -78,18 +78,15 @@ if (form) {
   const report = async (asked, options = {}) => {
     const { skipped = [], name = '' } = options;
     const found = asked.length ? await search(asked, skipped) : [];
-    const more = [];
-    if (name) {
-      const same = (await read(index, 'entries')).filter((row) => plainName(row.name ?? '') === plainName(name));
-      found.push(...same.filter((row) => row.state !== 'withdrawn').map((row) => ({ id: row.id, match: 'name', label: `the name ${row.name}`, summary: row.summary })));
-      const gone = same.filter((row) => row.state === 'withdrawn').map((row) => row.id);
-      if (gone.length) more.push(make('p', {}, `Withdrawn and no longer counted: ${gone.join(', ')}.`));
-      if (!found.length) more.push(make('p', {}, make('a', { href: `${allEntries}#q=${encodeURIComponent(name)}` }, 'Look for it in the list of entries')));
-    }
-    const answer = answerFor({ ...options, asked: name ? [...asked, { label: 'name of an entry' }] : asked, found, skipped });
-    if (skipped.length) more.push(make('div', {}, make('p', {}, 'Not checked:'), make('ul', {}, ...skipped.map((item) => make('li', {}, `${item.name} ${item.why}.`)))));
-    if (asked.length) more.push(checked(asked));
-    await tell(answer, ...more);
+    const same = name ? (await read(index, 'entries')).filter((row) => plainName(row.name ?? '') === plainName(name)) : [];
+    const withdrawn = same.filter((row) => row.state === 'withdrawn');
+    found.push(...same.filter((row) => row.state !== 'withdrawn').map((row) => ({ id: row.id, match: 'name', label: `the name ${row.name}`, summary: row.summary })));
+    const answer = answerFor({ ...options, asked: name ? [...asked, { label: 'name of an entry' }] : asked, found, skipped, withdrawn });
+    const open = make('ul', {}, ...skipped.map((item) => make('li', {}, `${item.name} ${item.why}.`)));
+    await tell(answer,
+      name && !answer.rows.length ? make('p', {}, make('a', { href: `${allEntries}#q=${encodeURIComponent(name)}` }, 'Look for it in the list of entries')) : '',
+      skipped.length && asked.length ? make('p', {}, 'Not checked:') : '', skipped.length ? open : '',
+      asked.length ? checked(asked) : '');
   };
 
   const checked = (asked) => make('details', {},

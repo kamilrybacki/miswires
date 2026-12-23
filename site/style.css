@@ -47,7 +47,7 @@ input, select, textarea { font: inherit; color: inherit; background: var(--groun
 button { font: inherit; font-weight: 700; min-height: 46px; padding: 8px 18px; border-radius: 6px; border: 1px solid var(--ink); background: transparent; color: var(--ink); cursor: pointer; }
 button:hover { border-color: var(--pink); color: var(--pink); } button.main { background: var(--ink); color: var(--ground); } button.main:hover { background: var(--pink); color: var(--on-pink); }
 .files { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; } .files button { font-weight: 400; } .files small { flex: 1 1 100%; }
-#result { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; } #result:empty { display: none; }
+#result { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; overflow-wrap: anywhere; } #result:empty { display: none; }
 #result h2 { font-size: 1.2rem; } #result p { margin: .4rem 0; } #result[data-state=listed] h2 { color: var(--pink); }
 #result ul { list-style: none; padding: 0; margin: 12px 0; } #result li { padding: 8px 0; } #result details { margin-top: 10px; color: var(--quiet); font-size: .9rem; } #result details code { display: block; }
 

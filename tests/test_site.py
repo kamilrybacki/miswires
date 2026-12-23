@@ -1,4 +1,7 @@
 import copy
+import hashlib
+import html
+import itertools
 import json
 import re
 import shutil
@@ -14,6 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 import build  # noqa: E402
+import check  # noqa: E402
 import pages  # noqa: E402
 import reglib  # noqa: E402
 
@@ -98,10 +102,127 @@ class Site(unittest.TestCase):
         self.assertIn("No entries yet", (empty / "index.html").read_text(encoding="utf-8"))
         self.assertEqual(len(list((empty / "v1" / "lookup" / "source").glob("*.json"))), 256)
 
+    def test_the_numbers_of_entries_explain_each_other(self):
+        """The front page counts what is active, the list shows withdrawn entries as well. Both say so."""
+        front, full = ((self.out / name).read_text(encoding="utf-8") for name in ("index.html", "entries/index.html"))
+        self.assertIn("It has 7 entries. The list also shows 1 that was withdrawn.", front)
+        self.assertIn(">8 entries, 1 of them withdrawn<", full)
+        self.assertEqual(full.count("<tr><td>"), 8)
+        entries = [reglib.load_json(path) for path in sorted((ROOT / "examples").glob("*.json"))]
+        active, gone = [entry for entry in entries if "withdrawn" not in entry], [entry for entry in entries if "withdrawn" in entry]
+        cases = [([], "There are no entries yet."), (active[:1], "It has 1 entry.</p>"), (active, "It has 7 entries.</p>"), (gone, "It has 0 entries. The list also shows 1 that was withdrawn."), (active + gone * 2, "The list also shows 2 that were withdrawn.")]
+        for shown, sentence in cases:
+            with self.subTest(sentence), mock.patch.object(pages.Site, "write", lambda self, path, title, description, body, current="": setattr(self, "body", body)):
+                site = pages.Site(self.folder, reglib.config())
+                site.home(shown, sum("withdrawn" not in entry for entry in shown))
+                self.assertIn(sentence, site.body)
+
+    def test_the_list_shows_the_names_it_is_searched_by(self):
+        full = (self.out / "entries" / "index.html").read_text(encoding="utf-8")
+        for row in reglib.load_json(self.out / "v1" / "index.json")["entries"]:
+            self.assertRegex(full, rf'{row["id"]}</a><small>{re.escape(row["name"])}</small>')
+
+    def test_the_sample_on_the_front_page_is_true(self):
+        front = html.unescape((self.out / "index.html").read_text(encoding="utf-8"))
+        key, shard = re.search(r"printf '([^']+)' \| sha256sum", front)[1], re.search(r"/v1/lookup/source/(..)\.json", front)[1]
+        self.assertEqual(reglib.key_hash(key)[:2], shard)
+
     def test_withdrawn_entries_say_so(self):
         page = (self.out / "entries" / "x_MISWIRE-2026-0008.html").read_text(encoding="utf-8")
         self.assertIn("Withdrawn on 2026-02-02", page)
         self.assertNotIn("Do not install it", page)
+
+
+class Documentation(unittest.TestCase):
+    """What the site tells agents and developers has to be true for the build it is in."""
+
+    TEXTS = ("llms.txt", "consuming.md", "identifiers.md")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = Path(cls.enterClassContext(tempfile.TemporaryDirectory()))
+        cls.real, cls.preview = cls.folder / "real", cls.folder / "preview"
+        build.build(cls.real, include_examples=True)
+        build.build(cls.preview, preview=True)
+
+    def test_an_agent_that_knows_only_llms_txt_needs_three_reads(self):
+        """R1: llms.txt, one list, one entry. The recipe comes from the text, so the test fails when the text is no longer enough."""
+        fixture = ROOT / "tests" / "fixtures" / "weather-helper"
+        files = {path.relative_to(fixture).as_posix(): path.read_bytes() for path in fixture.rglob("*") if path.is_file()}
+        hashed = sorted([name, f"sha256:{hashlib.sha256(body).hexdigest()}"] for name, body in files.items())
+        whole = hashlib.sha256(json.dumps(hashed, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
+        questions = {
+            "Files and skills": [whole, hashlib.sha256(files["scripts/sync.sh"]).hexdigest()],
+            "Sources": [hashlib.sha256(key.encode()).hexdigest() for key in ("pkg:npm/%40example-invented/mail-server", "mcp:mcp.example/mcp", "host:mcp.example", "git:git.example/demo/skills//skills/weather-helper")],
+        }
+        base = reglib.config()["base_url"]
+        for kind, digests in questions.items():
+            for digest in digests:
+                reads = []
+
+                def read(address: str) -> str:
+                    reads.append(address)
+                    return (self.real / address.removeprefix(base).lstrip("/")).read_text(encoding="utf-8")
+
+                text = read(f"{base}/llms.txt")
+                rows = json.loads(read(re.search(rf"- {kind}: (\S+)", text)[1].replace("{first_2_hex}", digest[:2])))["matches"][digest]
+                entry = json.loads(read(re.search(r"read (\S+/entries/\S+)", text)[1].replace("{id}", rows[0]["id"])))
+                self.assertEqual((entry["id"], len(reads)), (rows[0]["id"], 3))
+
+    def test_the_client_is_where_the_texts_say(self):
+        repository = reglib.config()["repository"]
+        self.assertFalse(list(self.real.rglob("check.py")))
+        for name in ("llms.txt", "consuming.md", "use.html"):
+            text = (self.real / name).read_text(encoding="utf-8")
+            with self.subTest(name):
+                self.assertIn("tools/check.py", text)
+                self.assertIn(repository, text)
+                self.assertRegex(text, r"This site does\s+not\s+serve it")
+        everything = "".join(path.read_text(encoding="utf-8") for path in self.real.rglob("*") if path.suffix in (".html", ".md", ".txt"))
+        self.assertNotRegex(everything, r"registry\.example/(?:tools/|check\.py)|(?:curl|wget)[^\n]*\|\s*(?:python|sh|bash)|\{\{")
+
+    def test_every_result_and_exit_code_is_described(self):
+        guide = (self.real / "consuming.md").read_text(encoding="utf-8")
+        use = (self.real / "use.html").read_text(encoding="utf-8")
+        for result, code in check.CODES.items():
+            with self.subTest(result):
+                self.assertRegex(check.__doc__, rf"(?m)^  {code}  {result} ")
+                self.assertIn(f"| `{result}` | {code} |", guide)
+                self.assertIn(f"<dt>Exit code {code}</dt>", use)
+        for field in ("looked_up", "matches", "not_checked", "message"):
+            self.assertIn(f"`{field}`", guide)
+
+    def test_every_kind_of_match_is_described(self):
+        guide = (self.real / "consuming.md").read_text(encoding="utf-8")
+        for name in reglib.load_json(ROOT / "schema" / "taxonomy.json")["match"]:
+            self.assertRegex(guide, rf"(?m)^\| (?:`\w+`, )*`{name}`")
+
+    def test_withdrawn_entries_are_announced_where_they_are(self):
+        records = [json.loads(line) for line in (self.real / "v1" / "all.ndjson").read_text().splitlines()]
+        self.assertEqual([record["id"] for record in records if "withdrawn" in record], ["x_MISWIRE-2026-0008"])
+        for name in ("llms.txt", "consuming.md", "v1/manifest.json"):
+            self.assertRegex((self.real / name).read_text(encoding="utf-8"), r"(?s)withdrawn.*[Nn]ever report it as malicious")
+        self.assertRegex((self.real / "consuming.md").read_text(encoding="utf-8"), r"(?s)all\.ndjson.*entries/<id>\.json.*withdrawal_reason")
+
+    def test_a_preview_describes_its_own_files(self):
+        self.assertEqual(sorted(path.name for path in (self.preview / "v1" / "lookup").iterdir()), ["sha256.json", "source.json"])
+        self.assertEqual(sum(path.is_file() for path in (self.real / "v1" / "lookup").rglob("*")), 512)
+        for name in self.TEXTS:
+            real, preview = ((folder / name).read_text(encoding="utf-8") for folder in (self.real, self.preview))
+            with self.subTest(name):
+                self.assertNotIn("preview", real)
+                self.assertIn("`/v1/lookup/sha256.json` and `/v1/lookup/source.json`", preview.split("\n\n")[2])
+                self.assertEqual(preview.replace(f"{build.PREVIEW}\n\n", ""), real)
+        endpoints = [reglib.load_json(folder / "v1" / "manifest.json")["endpoints"] for folder in (self.real, self.preview)]
+        self.assertEqual([item["lookup_source"].rpartition("/v1/")[2] for item in endpoints], ["lookup/source/{first_2_hex}.json", "lookup/source.json"])
+        base = reglib.config()["base_url"]
+        for address in endpoints[1].values():
+            self.assertTrue((self.preview / address.removeprefix(base).lstrip("/").replace("{id}", "x_MISWIRE-2026-0001")).is_file(), address)
+        use = [html.unescape((folder / "use.html").read_text(encoding="utf-8")) for folder in (self.real, self.preview)]
+        self.assertIn("lookup/source/<first two>.json", use[0])
+        self.assertIn("All 256 lists always exist", use[0])
+        self.assertNotIn("<first two>", use[1])
+        self.assertIn("This preview has one list for each lookup", use[1])
 
 
 @unittest.skipUnless(shutil.which("node"), "needs Node.js")
@@ -109,7 +230,8 @@ class BrowserCode(unittest.TestCase):
     """site/keys.js has to give the same identifiers as tools/reglib.py."""
 
     def run_js(self, code: str):
-        script = f'import * as keys from {json.dumps((ROOT / "site" / "keys.js").as_uri())};\nimport fs from "node:fs";\n{code}'
+        modules = "".join(f'import * as {name} from {json.dumps((ROOT / "site" / f"{file}.js").as_uri())};\n' for name, file in (("keys", "keys"), ("words", "answer")))
+        script = f'{modules}import fs from "node:fs";\n{code}'
         done = subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True, timeout=60)
         self.assertEqual(done.returncode, 0, done.stderr)
         return json.loads(done.stdout)
@@ -300,6 +422,74 @@ class BrowserCode(unittest.TestCase):
         settings = {"mcpServers": {"a": one}, "servers": {"b": two}, "mcp": {"c": two, "servers": {"d": one}}, "projects": {"/x": {"mcpServers": {"e": two, "a": one}}}}
         self.assertEqual(sorted(server["name"] for server in reglib.servers_in(settings)), ["a", "b", "c", "d", "e"])
         self.assertEqual(sorted(server["name"] for server in self.run_js(f"console.log(JSON.stringify(keys.serversIn({json.dumps(settings)})))")), ["a", "b", "c", "d", "e"])
+
+    def answers(self, questions: list[dict]) -> list[dict]:
+        return self.run_js(f"console.log(JSON.stringify({json.dumps(questions)}.map(words.answerFor)))")
+
+    def test_not_listed_is_said_only_about_a_complete_check(self):
+        """R3, for every combination: something asked, something skipped, a bare name, something found."""
+        matches = [None, *reglib.load_json(ROOT / "schema" / "taxonomy.json")["match"], "name", "a kind of match from the future"]
+        questions = [
+            {"asked": [{"label": "MCP server x"}] if asked else [], "skipped": [{"name": "clock", "why": "is odd"}] if skipped else [], "name": name, "found": [{"id": "x_MISWIRE-2026-0001", "match": match, "label": "x"}] if match else []}
+            for asked, skipped, name, match in itertools.product((True, False), (True, False), ("", "word"), matches)
+        ]
+        for question, answer in zip(questions, self.answers(questions)):
+            complete = bool(question["asked"]) and not (question["skipped"] or question["name"] or question["found"])
+            with self.subTest(question):
+                self.assertEqual(answer["title"] == "Not listed", complete)
+                self.assertEqual(answer["state"] == "unknown", complete)
+                self.assertEqual([row["id"] for row in answer["rows"]], [row["id"] for row in question["found"]])
+                self.assertNotIn("undefined", json.dumps(answer))
+
+    def test_hints_are_not_called_listed(self):
+        ask = lambda match, **more: {"asked": [{"label": "x"}], "found": [{"id": "x_MISWIRE-2026-0001", "match": match, "label": "x", **more}]}  # noqa: E731
+        repo, host, name, future, source = self.answers([ask("repo"), ask("host"), ask("name"), ask("future"), ask("source")])
+        for answer, words in ((repo, "Something else in this repository is listed"), (host, "Something else on this host is listed"), (name, "An entry has this name"), (future, "Something close to this is listed")):
+            self.assertEqual(answer["title"], words)
+        for answer in (repo, host, future):
+            self.assertIn("not confirmed", answer["text"][0])
+        self.assertEqual((repo["rows"][0]["label"], host["rows"][0]["label"], source["rows"][0]["label"]), ("x, not confirmed", "x, not confirmed", "x"))
+        self.assertEqual((source["title"], source["state"], name["state"]), ("This source is listed", "listed", "near"))
+
+    def test_the_surest_match_speaks_and_servers_are_named(self):
+        row = lambda number, match, server: {"id": f"x_MISWIRE-2026-000{number}", "match": match, "label": f"{server}: x", "server": server}  # noqa: E731
+        mixed, near = self.answers([
+            {"asked": [{"label": "x"}], "found": [row(2, "host", "weather"), row(4, "source", "mail"), row(4, "source", "mail"), row(1, "source", "notes")]},
+            {"asked": [{"label": "x"}], "found": [row(2, "host", "weather")]},
+        ])
+        self.assertEqual((mixed["title"], [item["id"][-1] for item in mixed["rows"]]), ("Listed: mail, notes", ["4", "1", "2"]))
+        self.assertEqual((near["title"], near["rows"][0]["label"]), ("Something else on this host is listed", "weather: x, not confirmed"))
+
+    def test_a_given_version_is_repeated(self):
+        asked = [{"label": "npm package x", "version": "2.1.0"}, {"label": "PyPI package x", "version": "2.1.0"}]
+        listed, clean, plain = self.answers([
+            {"asked": asked, "typed": True, "found": [{"id": "x_MISWIRE-2026-0004", "match": "source", "label": "npm package x", "version": "2.1.0"}]}, {"asked": asked, "typed": True}, {"asked": [{"label": "npm package x", "version": ""}], "typed": True},
+        ])
+        self.assertIn("You gave version 2.1.0", listed["text"][0])
+        self.assertIn("Compare it with the versions in the entry", listed["text"][0])
+        self.assertIn("no version of it is listed", clean["text"][0])
+        self.assertNotIn("version", plain["text"][0])
+        self.assertEqual((clean["text"][1], plain["text"][1]), ("Checked as: npm and PyPI package x.", "Checked as: npm package x."))
+
+    def test_a_name_that_only_a_withdrawn_entry_has(self):
+        gone = [{"id": "x_MISWIRE-2026-0008", "summary": "One."}]
+        alone, beside = self.answers([
+            {"asked": [{"label": "npm package x"}], "name": "x", "withdrawn": gone},
+            {"asked": [{"label": "npm package x"}], "name": "x", "withdrawn": gone, "found": [{"id": "x_MISWIRE-2026-0001", "match": "name", "label": "the name x"}]},
+        ])
+        self.assertEqual((alone["state"], alone["title"], [row["id"] for row in alone["rows"]]), ("partly", "Only a withdrawn entry has this name", ["x_MISWIRE-2026-0008"]))
+        self.assertIn("counts against nothing", alone["text"][0])
+        self.assertEqual((beside["title"], [row["id"] for row in beside["rows"]]), ("An entry has this name", ["x_MISWIRE-2026-0001"]))
+
+    def test_one_name_is_not_repeated_for_every_registry(self):
+        labels = ["npm package a-b", "PyPI package a-b", "crates.io package a-b", "any address on a.b", "name of an entry"]
+        [answer] = self.answers([{"asked": [{"label": label} for label in labels], "name": "a-b", "typed": True}])
+        self.assertEqual(answer["text"][-1], "Checked as: npm, PyPI and crates.io package a-b, any address on a.b, name of an entry.")
+
+    def test_the_number_of_an_entry(self):
+        found = self.run_js("""console.log(JSON.stringify([undefined, { state: 'active', summary: 'One.' }, { state: 'withdrawn', summary: 'Two.' }].map((row) => words.answerForEntry('x_MISWIRE-2026-0001', row))))""")
+        self.assertEqual([(answer["state"], answer["title"]) for answer in found], [("failed", "There is no entry with this number"), ("near", "This is an entry"), ("unknown", "This entry was withdrawn")])
+        self.assertEqual([[row["summary"] for row in answer["rows"]] for answer in found], [[], ["One."], ["Two."]])
 
     def test_settings_with_comments(self):
         text = '{ // a "comment"\n "a": "http://x // not a comment", /* , } */ "b": [1, 2,], "c": "\\\\\\",}", }'
