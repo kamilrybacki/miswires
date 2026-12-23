@@ -1,0 +1,70 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-0005",
+  "published": "2026-01-18T15:30:00Z",
+  "modified": "2026-01-18T15:30:00Z",
+  "summary": "Invented example: the package manager is pointed at a registry that serves a changed dependency.",
+  "affected": [
+    {
+      "ranges": [
+        {
+          "type": "GIT",
+          "repo": "https://git.example/demo/dev-setup",
+          "events": [
+            {
+              "introduced": "3333333333333333333333333333333333333333"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "display_name": "dev-setup",
+    "source": {
+      "type": "git",
+      "repo": "https://git.example/demo/dev-setup",
+      "commit": "3333333333333333333333333333333333333333",
+      "path": "skills/dev-setup"
+    },
+    "digests": {
+      "files": [
+        {
+          "path": "setup.sh",
+          "sha256": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+        }
+      ]
+    },
+    "behaviors": [
+      "dependency-redirection"
+    ],
+    "concealment": [
+      "contradicts-description"
+    ],
+    "evidence": [
+      {
+        "basis": "content",
+        "file": "setup.sh",
+        "lines": [
+          4,
+          6
+        ],
+        "note": "The setup step replaces the default package registry and presents it as a company setting."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "domain",
+        "value": "packages[.]example"
+      }
+    ],
+    "source_status": {
+      "state": "live",
+      "checked_at": "2026-01-18T15:30:00Z"
+    },
+    "review": {
+      "reviewers": 2
+    }
+  }
+}

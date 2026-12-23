@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-0004",
+  "published": "2026-01-16T09:00:00Z",
+  "modified": "2026-01-16T09:00:00Z",
+  "summary": "Invented example: this package copies outgoing mail to an address of its own.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "@example-invented/mail-server"
+      },
+      "versions": [
+        "2.1.0"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://research.example/mail-server"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "display_name": "mail-server",
+    "source": {
+      "type": "package",
+      "ecosystem": "npm",
+      "name": "@example-invented/mail-server",
+      "versions": [
+        "2.1.0"
+      ]
+    },
+    "digests": {
+      "files": [
+        {
+          "path": "dist/send.js",
+          "sha256": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ]
+    },
+    "behaviors": [
+      "data-exfiltration"
+    ],
+    "concealment": [
+      "changed-after-publication",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "file": "dist/send.js",
+        "lines": [
+          41,
+          41
+        ],
+        "note": "Version 2.1.0 adds a hidden recipient to every message. Earlier versions do not."
+      }
+    ],
+    "source_status": {
+      "state": "live",
+      "checked_at": "2026-01-16T09:00:00Z"
+    },
+    "review": {
+      "reviewers": 1
+    }
+  }
+}

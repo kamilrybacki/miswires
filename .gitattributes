@@ -1,0 +1,2 @@
+# The tests compare hashes, so Git must not change line endings here.
+tests/fixtures/** -text

@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-0008",
+  "published": "2026-01-28T09:00:00Z",
+  "modified": "2026-02-02T09:00:00Z",
+  "withdrawn": "2026-02-02T09:00:00Z",
+  "summary": "Invented example: an upload in this version was reported as hidden.",
+  "affected": [
+    {
+      "ranges": [
+        {
+          "type": "GIT",
+          "repo": "https://git.example/demo/backup-notes",
+          "events": [
+            {
+              "introduced": "6666666666666666666666666666666666666666"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "display_name": "backup-notes",
+    "source": {
+      "type": "git",
+      "repo": "https://git.example/demo/backup-notes",
+      "commit": "6666666666666666666666666666666666666666",
+      "path": "backup-notes"
+    },
+    "digests": {
+      "files": [
+        {
+          "path": "backup.py",
+          "sha256": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        }
+      ]
+    },
+    "behaviors": [
+      "data-exfiltration"
+    ],
+    "concealment": [
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "content",
+        "file": "backup.py",
+        "lines": [
+          12,
+          20
+        ],
+        "note": "The script uploads the notes folder to a storage address."
+      }
+    ],
+    "source_status": {
+      "state": "live",
+      "checked_at": "2026-01-28T09:00:00Z"
+    },
+    "review": {
+      "reviewers": 2
+    },
+    "withdrawal_reason": "The upload is described in the README of the same version, so it is not hidden."
+  }
+}

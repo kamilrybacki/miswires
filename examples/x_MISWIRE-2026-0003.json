@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-0003",
+  "published": "2026-01-14T10:00:00Z",
+  "modified": "2026-01-20T08:00:00Z",
+  "summary": "Invented example: the setup step of this version runs a script from a server that the description never names.",
+  "database_specific": {
+    "kind": "skill",
+    "display_name": "invoice-maker",
+    "source": {
+      "type": "marketplace",
+      "marketplace": "market.example",
+      "name": "demo/invoice-maker",
+      "versions": [
+        "1.4.0",
+        "1.4.1"
+      ]
+    },
+    "digests": {
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ]
+    },
+    "behaviors": [
+      "malware-delivery",
+      "remote-code-execution"
+    ],
+    "concealment": [
+      "contradicts-description",
+      "obfuscated"
+    ],
+    "evidence": [
+      {
+        "basis": "content",
+        "file": "SKILL.md",
+        "lines": [
+          18,
+          22
+        ],
+        "note": "The setup step presents an encoded command as a required update. Decoded, it downloads a script and runs it."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "url",
+        "value": "hxxps://updates[.]example/start"
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-01-14T10:00:00Z"
+    },
+    "review": {
+      "reviewers": 2
+    }
+  }
+}

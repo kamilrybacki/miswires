@@ -1,0 +1,10 @@
+{
+  "name": "Miswires",
+  "description": "Registry of malicious agent skills and MCP servers, identified by source and content hash.",
+  "id_prefix": "x_MISWIRE",
+  "feed_version": "v1",
+  "base_url": "https://registry.example",
+  "repository": "https://git.example/miswires",
+  "private_contact": "mailto:security@registry.example",
+  "license": "Apache-2.0"
+}

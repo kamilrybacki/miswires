@@ -1,0 +1,9 @@
+# Replace the placeholder addresses before the repository goes public.
+blank_issues_enabled: false
+contact_links:
+  - name: Report a malicious skill or MCP server
+    url: https://registry.example/report
+    about: Private. Never report suspicions in a public issue.
+  - name: Appeal an entry
+    url: https://registry.example/appeal
+    about: Private. Include the entry ID and what is wrong.

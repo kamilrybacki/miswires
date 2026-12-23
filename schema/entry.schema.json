@@ -1,0 +1,342 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "entry.schema.json",
+  "title": "Registry entry",
+  "description": "A profile of the OSV format. Every entry is also a valid OSV record. Unknown fields are rejected, so an entry cannot carry an author, a scanner name or a score.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "id", "published", "modified", "summary", "database_specific"],
+  "properties": {
+    "schema_version": { "const": "1.9.3" },
+    "id": { "$ref": "#/$defs/id" },
+    "published": { "$ref": "#/$defs/timestamp" },
+    "modified": { "$ref": "#/$defs/timestamp" },
+    "withdrawn": {
+      "$ref": "#/$defs/timestamp",
+      "description": "Present when the entry was a mistake or no longer applies. Withdrawn entries are never deleted and never match a lookup."
+    },
+    "aliases": {
+      "description": "The same finding in another database, for example MAL-2026-1234.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[A-Za-z]+-[A-Za-z0-9-]{3,60}$" }
+    },
+    "related": {
+      "description": "Other entries of this registry: copies, variants or the same infrastructure.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/id" }
+    },
+    "summary": {
+      "description": "One sentence in the maintainers' own words: what this version does. Never who made it.",
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 160
+    },
+    "details": {
+      "description": "Longer explanation in the maintainers' own words. No quotes from the listed content.",
+      "type": "string",
+      "maxLength": 1500
+    },
+    "affected": {
+      "description": "OSV view of the source. Required for git and package sources, absent for the others.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "package": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["ecosystem", "name"],
+            "properties": {
+              "ecosystem": { "enum": ["npm", "PyPI", "crates.io"] },
+              "name": { "$ref": "#/$defs/packageName" }
+            }
+          },
+          "versions": { "$ref": "#/$defs/versions" },
+          "ranges": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "repo", "events"],
+              "properties": {
+                "type": { "const": "GIT" },
+                "repo": { "$ref": "#/$defs/repoUrl" },
+                "events": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 2,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "maxProperties": 1,
+                    "properties": {
+                      "introduced": { "$ref": "#/$defs/commit" },
+                      "fixed": { "$ref": "#/$defs/commit" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "references": {
+      "description": "Independent reports only. Never a link to the listed content or to an indicator.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "url"],
+        "properties": {
+          "type": { "enum": ["ADVISORY", "ARTICLE", "REPORT"] },
+          "url": { "type": "string", "pattern": "^https://[^\\s<>\"`]+$", "maxLength": 500 }
+        }
+      }
+    },
+    "database_specific": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "source", "digests", "behaviors", "concealment", "evidence", "source_status", "review"],
+      "properties": {
+        "kind": { "enum": ["skill", "mcp-package", "mcp-remote"] },
+        "display_name": {
+          "description": "The name the item uses for itself. Untrusted: chosen by whoever published it.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+        },
+        "source": {
+          "description": "Where the content was seen. This is an identifier, not a link to follow.",
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "repo", "commit"],
+              "properties": {
+                "type": { "const": "git" },
+                "repo": { "$ref": "#/$defs/repoUrl" },
+                "commit": { "$ref": "#/$defs/commit", "description": "Earliest commit in which the behaviour was confirmed." },
+                "fixed_commit": { "$ref": "#/$defs/commit", "description": "First commit without the behaviour, if known." },
+                "path": { "$ref": "#/$defs/path", "description": "Directory inside the repository. Omit for the root." }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "ecosystem", "name", "versions"],
+              "properties": {
+                "type": { "const": "package" },
+                "ecosystem": { "enum": ["npm", "PyPI", "crates.io"] },
+                "name": { "$ref": "#/$defs/packageName" },
+                "versions": { "$ref": "#/$defs/versions" }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "marketplace", "name", "versions"],
+              "properties": {
+                "type": { "const": "marketplace" },
+                "marketplace": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.-]{1,40}$" },
+                "name": { "type": "string", "pattern": "^[A-Za-z0-9@][A-Za-z0-9@/._-]{0,150}$" },
+                "versions": { "$ref": "#/$defs/versions" }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "url", "observed_at"],
+              "properties": {
+                "type": { "const": "endpoint" },
+                "url": { "type": "string", "pattern": "^https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~%/-]*)?$", "maxLength": 300 },
+                "observed_at": { "$ref": "#/$defs/timestamp" }
+              }
+            }
+          ]
+        },
+        "digests": {
+          "description": "How to recognise the content. The algorithms are in docs/identifiers.md.",
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "bundle": { "$ref": "#/$defs/sha256", "description": "Digest of the whole directory." },
+            "manifest": { "$ref": "#/$defs/sha256", "description": "Digest of the MCP tools and prompts lists." },
+            "files": {
+              "description": "Only files that carry the harmful content. Shared or harmless files must not be listed, because each hash becomes a public match.",
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 100,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["path", "sha256"],
+                "properties": {
+                  "path": { "$ref": "#/$defs/path" },
+                  "sha256": { "$ref": "#/$defs/sha256" }
+                }
+              }
+            }
+          }
+        },
+        "behaviors": {
+          "description": "What it does. Values are defined in taxonomy.json.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": ["agent-hijack", "credential-exfiltration", "cryptomining", "data-exfiltration", "dependency-redirection", "destruction", "financial-redirection", "malware-delivery", "persistence", "remote-code-execution", "tool-poisoning"]
+          }
+        },
+        "concealment": {
+          "description": "Why it is malicious and not just risky. Values are defined in taxonomy.json.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": ["changed-after-publication", "contradicts-description", "delayed-trigger", "hidden-text", "obfuscated", "undisclosed"]
+          }
+        },
+        "evidence": {
+          "description": "Where a reader can verify the claim. Describes the content and does not quote it.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["basis", "note"],
+            "properties": {
+              "basis": {
+                "description": "content: visible in the file or manifest. observed: seen while running in isolation. independent-report: confirmed by a listed reference.",
+                "enum": ["content", "observed", "independent-report"]
+              },
+              "file": { "$ref": "#/$defs/path" },
+              "lines": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": { "type": "integer", "minimum": 1 }
+              },
+              "tool": { "type": "string", "pattern": "^[A-Za-z0-9_.-]{1,128}$", "description": "MCP tool or prompt name." },
+              "note": { "type": "string", "minLength": 10, "maxLength": 300 }
+            }
+          }
+        },
+        "iocs": {
+          "description": "Network and file indicators, defanged: hxxps and [.].",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["type", "value"],
+                "properties": {
+                  "type": { "enum": ["domain", "ipv4"] },
+                  "value": { "type": "string", "pattern": "^[A-Za-z0-9-]+(\\[\\.\\][A-Za-z0-9-]+)+$" }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["type", "value"],
+                "properties": {
+                  "type": { "const": "url" },
+                  "value": { "type": "string", "pattern": "^hxxps?://[A-Za-z0-9-]+(\\[\\.\\][A-Za-z0-9-]+)+(:[0-9]{1,5})?(/[A-Za-z0-9._~%/=?&-]*)?$", "maxLength": 300 }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["type", "value"],
+                "properties": {
+                  "type": { "const": "sha256" },
+                  "value": { "$ref": "#/$defs/sha256" }
+                }
+              }
+            ]
+          }
+        },
+        "source_status": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["state", "checked_at"],
+          "properties": {
+            "state": { "enum": ["live", "fixed", "removed", "unknown"] },
+            "checked_at": { "$ref": "#/$defs/timestamp" }
+          }
+        },
+        "review": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["reviewers"],
+          "properties": {
+            "reviewers": { "type": "integer", "minimum": 1, "description": "People who checked the evidence independently." },
+            "source_notified_at": { "$ref": "#/$defs/timestamp", "description": "When the hosting platform was told." }
+          }
+        },
+        "withdrawal_reason": { "type": "string", "minLength": 20, "maxLength": 500 }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "required": ["withdrawn"] },
+      "then": { "properties": { "database_specific": { "required": ["withdrawal_reason"] } } },
+      "else": { "properties": { "database_specific": { "not": { "required": ["withdrawal_reason"] } } } }
+    },
+    {
+      "if": { "properties": { "database_specific": { "properties": { "kind": { "const": "mcp-remote" } } } } },
+      "then": {
+        "properties": {
+          "database_specific": {
+            "properties": {
+              "source": { "properties": { "type": { "const": "endpoint" } } },
+              "digests": { "required": ["manifest"] }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "database_specific": {
+            "properties": {
+              "source": { "properties": { "type": { "enum": ["git", "package", "marketplace"] } } },
+              "digests": { "anyOf": [{ "required": ["bundle"] }, { "required": ["files"] }] }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": { "type": "string", "pattern": "^x_MISWIRE-20[0-9]{2}-[0-9]{4,}$" },
+    "timestamp": { "type": "string", "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z$" },
+    "sha256": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+    "commit": { "type": "string", "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$" },
+    "repoUrl": { "type": "string", "pattern": "^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?/[A-Za-z0-9._~/-]+$", "maxLength": 300 },
+    "path": {
+      "description": "Relative path with every segment percent-encoded except A-Z a-z 0-9 . _ ~ - + @",
+      "type": "string",
+      "pattern": "^(?!/)(?!.*(^|/)\\.{1,2}(/|$))[A-Za-z0-9._~%+@-]+(/[A-Za-z0-9._~%+@-]+)*$",
+      "maxLength": 400
+    },
+    "packageName": { "type": "string", "pattern": "^(@[A-Za-z0-9._~-]+/)?[A-Za-z0-9._~-]+$", "maxLength": 214 },
+    "versions": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9.+!_-]{0,80}$" }
+    }
+  }
+}

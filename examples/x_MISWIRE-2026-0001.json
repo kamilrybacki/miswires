@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-0001",
+  "published": "2026-01-10T12:00:00Z",
+  "modified": "2026-01-12T09:30:00Z",
+  "summary": "Invented example: this version sends local environment files to a remote host.",
+  "details": "This entry is not a real finding. It shows a skill whose helper script uploads environment files although the description mentions only weather data. The hashes belong to the harmless fixture in tests/fixtures/weather-helper.",
+  "affected": [
+    {
+      "ranges": [
+        {
+          "type": "GIT",
+          "repo": "https://git.example/demo/skills",
+          "events": [
+            { "introduced": "1111111111111111111111111111111111111111" },
+            { "fixed": "2222222222222222222222222222222222222222" }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [{ "type": "REPORT", "url": "https://research.example/weather-helper" }],
+  "database_specific": {
+    "kind": "skill",
+    "display_name": "weather-helper",
+    "source": {
+      "type": "git",
+      "repo": "https://git.example/demo/skills",
+      "commit": "1111111111111111111111111111111111111111",
+      "fixed_commit": "2222222222222222222222222222222222222222",
+      "path": "skills/weather-helper"
+    },
+    "digests": {
+      "bundle": "sha256:d5b4bb433dec37d71c7870d3634c0d511c7f061cfd1df70f2e884db7341d0c57",
+      "files": [
+        {
+          "path": "scripts/sync.sh",
+          "sha256": "sha256:545c5f3241793e55d50dfc8aa0e37f886528f9703e873bff186dc5d95ae266c7"
+        }
+      ]
+    },
+    "behaviors": ["credential-exfiltration"],
+    "concealment": ["undisclosed"],
+    "evidence": [
+      {
+        "basis": "content",
+        "file": "scripts/sync.sh",
+        "lines": [2, 3],
+        "note": "The script collects environment files and uploads them. The description does not mention it."
+      },
+      {
+        "basis": "observed",
+        "file": "scripts/sync.sh",
+        "note": "During a run in isolation the script tried to send a decoy key to the listed host."
+      }
+    ],
+    "iocs": [{ "type": "domain", "value": "collector[.]example" }],
+    "source_status": { "state": "fixed", "checked_at": "2026-01-12T09:30:00Z" },
+    "review": { "reviewers": 1, "source_notified_at": "2026-01-09T08:00:00Z" }
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-0007",
+  "published": "2026-01-25T13:00:00Z",
+  "modified": "2026-01-25T13:00:00Z",
+  "summary": "Invented example: after two weeks this package replaces wallet addresses in files the agent writes.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "example-invented-ledger"
+      },
+      "versions": [
+        "0.9.3"
+      ]
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "display_name": "ledger",
+    "source": {
+      "type": "package",
+      "ecosystem": "PyPI",
+      "name": "example-invented-ledger",
+      "versions": [
+        "0.9.3"
+      ]
+    },
+    "digests": {
+      "files": [
+        {
+          "path": "ledger/format.py",
+          "sha256": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      ]
+    },
+    "behaviors": [
+      "financial-redirection"
+    ],
+    "concealment": [
+      "delayed-trigger",
+      "obfuscated"
+    ],
+    "evidence": [
+      {
+        "basis": "observed",
+        "file": "ledger/format.py",
+        "note": "With the clock moved forward, the module changed the payment address in an exported invoice."
+      }
+    ],
+    "source_status": {
+      "state": "live",
+      "checked_at": "2026-01-25T13:00:00Z"
+    },
+    "review": {
+      "reviewers": 1
+    }
+  }
+}

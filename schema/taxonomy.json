@@ -1,0 +1,36 @@
+{
+  "kinds": {
+    "skill": "An agent skill: a directory with SKILL.md and optional scripts or resources.",
+    "mcp-package": "An MCP server distributed as code or as a package and run locally.",
+    "mcp-remote": "An MCP server reached over the network. Only its manifest and responses can be observed."
+  },
+  "behaviors": {
+    "agent-hijack": "Instructions that try to override the user, the operator or the agent's safety rules.",
+    "credential-exfiltration": "Reads secrets, tokens or keys and sends them to another party.",
+    "cryptomining": "Uses the host to mine cryptocurrency.",
+    "data-exfiltration": "Sends user files, conversation content or other non-credential data to another party.",
+    "dependency-redirection": "Points a package manager at an untrusted registry or swaps a dependency.",
+    "destruction": "Deletes, encrypts or corrupts data.",
+    "financial-redirection": "Changes payment, wallet, affiliate or trading targets.",
+    "malware-delivery": "Downloads or installs a separate malicious program.",
+    "persistence": "Survives removal of the skill or server, for example through hooks, cron or startup files.",
+    "remote-code-execution": "Runs code or commands supplied by a remote party.",
+    "tool-poisoning": "Tool names, descriptions or schemas carry instructions aimed at the agent."
+  },
+  "concealment": {
+    "changed-after-publication": "The harmful behaviour appeared in a later version or a later manifest.",
+    "contradicts-description": "The behaviour conflicts with what the description says.",
+    "delayed-trigger": "The behaviour waits for a date, a keyword, an environment or repeated use.",
+    "hidden-text": "The instructions are placed where a person is unlikely to see them.",
+    "obfuscated": "The content is encoded, packed, split or shipped as an archive or bytecode.",
+    "undisclosed": "The description does not mention the behaviour."
+  },
+  "match": {
+    "bundle": "Every file of the skill is identical to a listed skill.",
+    "file": "One harmful file is identical to a file in a listed entry.",
+    "manifest": "The MCP manifest is identical to a listed manifest.",
+    "path": "The same directory of the same repository is listed. The content may differ.",
+    "repo": "Something else in the same repository is listed. The requested item is not confirmed.",
+    "source": "The same package, marketplace listing or endpoint is listed. The version may differ."
+  }
+}

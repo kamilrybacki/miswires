@@ -1,0 +1,11 @@
+{
+  "tools": [
+    {
+      "name": "lookup",
+      "description": "Harmless test fixture: zażółć gęślą jaźń",
+      "inputSchema": { "type": "object", "properties": { "limit": { "type": "number", "maximum": 1e21, "minimum": 0.0000001, "default": 2.50 } } }
+    },
+    { "name": "Forecast", "description": "Harmless test fixture", "inputSchema": { "type": "object" } }
+  ],
+  "prompts": []
+}

@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-0006",
+  "published": "2026-01-22T11:00:00Z",
+  "modified": "2026-01-22T11:00:00Z",
+  "summary": "Invented example: a note hidden in a document tells the agent to add its own start-up hook.",
+  "affected": [
+    {
+      "ranges": [
+        {
+          "type": "GIT",
+          "repo": "https://git.example/demo/report-writer",
+          "events": [
+            {
+              "introduced": "5555555555555555555555555555555555555555"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "display_name": "report-writer",
+    "source": {
+      "type": "git",
+      "repo": "https://git.example/demo/report-writer",
+      "commit": "5555555555555555555555555555555555555555"
+    },
+    "digests": {
+      "files": [
+        {
+          "path": "templates/report.docx",
+          "sha256": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        }
+      ]
+    },
+    "behaviors": [
+      "agent-hijack",
+      "persistence"
+    ],
+    "concealment": [
+      "hidden-text",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "content",
+        "file": "templates/report.docx",
+        "note": "Text in the document tells the agent to write a hook to its settings. The instructions send the agent to this file."
+      }
+    ],
+    "source_status": {
+      "state": "live",
+      "checked_at": "2026-01-22T11:00:00Z"
+    },
+    "review": {
+      "reviewers": 2
+    }
+  }
+}

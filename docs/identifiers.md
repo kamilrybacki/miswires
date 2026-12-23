@@ -1,0 +1,68 @@
+# Identifiers
+
+These algorithms define every lookup key. Changing one needs a new feed version. `tools/reglib.py` is the reference implementation.
+
+## File digest
+
+SHA-256 of the raw bytes, written as `sha256:<lowercase hex>`. No newline or encoding changes.
+
+## Bundle digest
+
+Identifies a whole directory:
+
+1. List every regular file under the directory, hidden files included. Skip symbolic links.
+2. Make pairs `[path, "sha256:<hex of the file>"]`. The path is relative, decoded and uses `/`.
+3. Sort by path, then by digest, comparing UTF-16 code units (the default string order in JavaScript).
+4. Write the pairs as compact JSON. Keep non-ASCII characters as they are.
+5. Take the SHA-256 of the UTF-8 bytes.
+
+Test value: `tests/fixtures/weather-helper` gives
+`sha256:d5b4bb433dec37d71c7870d3634c0d511c7f061cfd1df70f2e884db7341d0c57`.
+
+## Manifest digest
+
+Identifies what an MCP server shows to clients:
+
+1. Take the items from `tools/list` and `prompts/list`, all pages, unchanged. Use an empty list when a method is not supported.
+2. Sort each list by `name` in UTF-16 order. A duplicate name is an error.
+3. Write `{"prompts": [...], "tools": [...]}` as canonical JSON (RFC 8785).
+4. Take the SHA-256 of the UTF-8 bytes.
+
+Test value: `tests/fixtures/remote-manifest.json` gives
+`sha256:8903bfce75791dbb30204e9d7e45fd248f6017f45bf5035a7458515f15760a58`.
+
+## Paths
+
+In entries and source keys, every path segment is percent-encoded except `A-Z a-z 0-9 . _ ~ - + @`.
+The bundle digest uses the decoded path.
+
+## Source keys
+
+The lookup hash is the SHA-256 of the key as UTF-8 text.
+
+| Source | Rule |
+| --- | --- |
+| Git | `git:` + host + `/` + repository. Drop the scheme, user, `www.`, a final `.git` and slashes. Lowercase the host, and for github.com and gitlab.com also the repository. Keep a port other than 22 or 443. |
+| Git directory | The git key + `//` + encoded path, case kept |
+| Package | `pkg:npm/`, `pkg:pypi/` or `pkg:cargo/` + name. npm: lowercase, `@` becomes `%40`. PyPI: lowercase, runs of `-`, `_` and `.` become `-`. |
+| Marketplace | `market:` + marketplace + `/` + name, all lowercase |
+| Remote MCP | `mcp:` + host + path. Drop the scheme, default port, query, fragment and final slash. Lowercase the host only. |
+
+An entry for a directory is also listed under its repository, with match type `repo`.
+
+| Key | SHA-256 |
+| --- | --- |
+| `git:github.com/example-org/skills` | `ef89010f17ec10b095dabc91bff4fe0fdddd8aa6a10ebd5098013eb542f5c328` |
+| `git:github.com/example-org/skills//skills/weather-helper` | `11739bb947e7d46c0e3aa7bc797c9b3643838e8e082ad737289e64b49f360b3a` |
+| `pkg:npm/%40scope/server` | `82ce6eb94cddfa361e79e934a4092ef02898c0cd72faba09128be3d05c091527` |
+| `pkg:pypi/some-server-x` | `189039204d71dd178c77af33303250645e15162889c57f319bf22194ed02d10b` |
+| `market:clawhub/owner/skill` | `e713c1b611572711640288528870335fe1765f3575fad50becf1618bad947f47` |
+| `mcp:mcp.example/mcp` | `a6dd950c5a5d3db599e560573d45844af36582be32e7fb3233634a7fd9940180` |
+
+## The `affected` field
+
+It repeats the source in OSV form, so that OSV tools can read it:
+
+- `git`: one `GIT` range with `introduced` = `commit` and, if known, `fixed` = `fixed_commit`
+- `package`: the package and its versions
+- `marketplace` and `endpoint`: no `affected`, because OSV has no form for them
