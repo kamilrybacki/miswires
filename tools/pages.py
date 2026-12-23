@@ -201,7 +201,7 @@ class Site:
             (self.lookup("sha256", "<first two>"), "Entries by the hash of a file, a whole skill or an MCP manifest"), (self.lookup("source", "<first two>"), "Entries by the hash of a source key"),
             ("entries/<id>.json", "One entry as an OSV record"), ("index.json", "One short row per entry with its name, newest change first"),
             ("all.ndjson", "Everything, one OSV record per line. Withdrawn entries are in it too and have a withdrawn date"),
-            ("manifest.json", "Counts, the date of the last change and every address"), ("schema/taxonomy.json", "Meaning of kinds, behaviours and match types"),
+            ("manifest.json", "Counts, every address, and all_sha256, which changes whenever an entry does"), ("schema/taxonomy.json", "Meaning of kinds, behaviours and match types"),
         ]
         rows = "".join(f"<dt><code>{e(name)}</code></dt><dd>{e(text)}</dd>" for name, text in files)
         keys = [

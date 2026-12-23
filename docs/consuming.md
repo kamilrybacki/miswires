@@ -102,9 +102,14 @@ Codes 2 and 3 are open questions. Never read them as not listed.
 
 ## Staying up to date
 
-- Read `/v1/manifest.json` and compare `latest_modified` with the value you stored.
-- If it changed, read `/v1/index.json` from the top. It is sorted by `modified`, newest first, so stop at the first row older than your stored value.
-- For a full copy, read `/v1/all.ndjson` and compare its SHA-256 with `all_sha256` in the manifest.
+1. Read `/v1/manifest.json` and compare `all_sha256` with the value you stored. If it is the same, nothing changed.
+2. If it differs, read `/v1/index.json`. Read every entry whose `id` is new to you or whose `modified` differs from yours, and drop
+   the entries whose row is gone.
+3. Store the new `all_sha256` last, so that an update that breaks off is done again.
+
+Do not go by dates. An entry can be added after one with a newer date, and then `latest_modified` stays the same.
+
+For a full copy, read `/v1/all.ndjson`. Its SHA-256 is `all_sha256`.
 
 ## Safety
 
