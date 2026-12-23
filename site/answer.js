@@ -3,17 +3,21 @@
 // From the surest match to the weakest. The last four are hints: what was asked about is not confirmed.
 const STRENGTH = ['bundle', 'manifest', 'path', 'source', 'file', 'repo', 'host', 'name'];
 const HINTS = new Set(['file', 'repo', 'host', 'name']);
+const COMPARE = ['Compare your version with the versions in the entry.', 'If yours is one of them, do not use it. If it already runs, remove it and replace every key and password it could read.'];
+/** title, a sentence about it, what to do */
 const SAYS = {
-  bundle: ['Listed: the content is identical', 'Do not install it. If it is already installed, remove it and replace every key and password it could read.'],
-  manifest: ['Listed: the tools are identical', 'Do not connect to it. If you already did, remove it and replace every key it could read.'],
-  file: ['One file is also part of a listed item', 'It can be the harmful one or an ordinary file that came along. Read the evidence in the entry before you install anything.'],
-  path: ['This source is listed', 'The version may differ. Compare yours with the entry before you use it.'],
-  source: ['This source is listed', 'The version may differ. Compare yours with the entry before you use it.'],
-  repo: ['Something else in this repository is listed', 'What you asked about is not confirmed. Look at the entry before you decide.'],
-  host: ['Something else on this host is listed', 'The address you asked about is not confirmed. The same server can answer at another address, so look at the entry before you decide.'],
-  name: ['An entry has this name', 'A name is not an address, and different things can share one. Compare the source in the entry with yours.'],
+  bundle: ['Listed: the content is identical', '', ['Do not install it.', 'If it is already installed, remove it and replace every key and password it could read.']],
+  manifest: ['Listed: the tools are identical', '', ['Do not connect to it.', 'If you already did, remove it and replace every key it could read.']],
+  file: ['One file is also part of a listed item', 'It can be the harmful one or an ordinary file that came along.', ['Read the evidence in the entry before you install anything.']],
+  path: ['This source is listed', 'The version may differ.', COMPARE],
+  source: ['This source is listed', 'The version may differ.', COMPARE],
+  repo: ['Something else in this repository is listed', 'What you asked about is not confirmed.', ['Open the entry and see which part of the repository it names.', 'Read what yours does before you install it.']],
+  host: ['Something else on this host is listed', 'The address you asked about is not confirmed. The same server can answer at another address.', ['Open the entry and compare its address with yours.', 'Do not connect before you know whether it is the same server.']],
+  name: ['An entry has this name', 'A name is not an address, and different things can share one.', ['Compare the source in the entry with yours.', 'For a sure answer, paste the address, or choose the folder or file.']],
 };
-const UNKNOWN_MATCH = ['Something close to this is listed', 'What you asked about is not confirmed. Look at the entry before you decide.'];
+const UNKNOWN_MATCH = ['Something close to this is listed', 'What you asked about is not confirmed.', ['Look at the entry before you decide.']];
+/** What is stamped on the answer. Only a confirmed match gets the red one, see [data-state] in style.css. */
+const STAMPS = { listed: 'Listed', near: 'Related', unknown: 'Not listed', partly: 'Partial', failed: 'Void' };
 
 const strength = (row) => (STRENGTH.includes(row.match) ? STRENGTH.indexOf(row.match) : STRENGTH.length);
 const isSure = (row) => STRENGTH.includes(row.match) && !HINTS.has(row.match);
@@ -36,7 +40,7 @@ function readings(labels) {
 }
 
 /**
- * What to say: { state, title, text: [paragraph], rows: [{ id, label, summary }] }.
+ * What to say: { state, stamp, title, text: [paragraph], steps: [what to do], rows: [{ id, label, confirmed, summary }] }.
  *
  * asked    what was looked up: [{ label, version, server }]
  * found    the rows that matched: [{ id, match, label, version, server }]
@@ -52,27 +56,32 @@ export function answerFor({ asked = [], found = [], skipped = [], what = 'this s
   const readAs = typed && asked.length ? [`Checked as: ${readings(asked.map((item) => item.label))}.`] : [];
   if (found.length) {
     const sorted = [...found].sort((one, two) => strength(one) - strength(two));
-    const [title, advice] = SAYS[sorted[0].match] ?? UNKNOWN_MATCH;
+    const [title, about, steps] = SAYS[sorted[0].match] ?? UNKNOWN_MATCH;
     const sure = sorted.filter(isSure);
     const servers = unique(sure.map((row) => row.server));
     const versions = unique(sure.map((row) => row.version));
     const compare = versions.length === 1 && ['path', 'source'].includes(sorted[0].match);
     const rows = unique(sorted.map((row) => row.id)).map((id) => sorted.find((row) => row.id === id));
+    const state = isSure(sorted[0]) ? 'listed' : 'near';
     return {
-      state: sorted[0].match === 'name' ? 'near' : 'listed',
+      state,
+      stamp: STAMPS[state],
       title: servers.length ? `Listed: ${list(servers)}` : title,
-      text: [compare ? `You gave version ${versions[0]}, and the check ignores versions. Compare it with the versions in the entry before you use it.` : advice, ...readAs],
-      rows: rows.map(({ id, label, match, summary }) => ({ id, summary, label: ['repo', 'host'].includes(match) ? `${label}, not confirmed` : label })),
+      text: [compare ? `You gave version ${versions[0]}, and the check ignores versions.` : about].filter(Boolean),
+      steps,
+      rows: rows.map((row) => ({ id: row.id, summary: row.summary, label: row.label, confirmed: isSure(row) })),
     };
   }
-  const answer = (state, title, ...text) => ({ state, title, text: [...text, ...readAs], rows: [] });
-  if (!asked.length) return answer('failed', 'Not checked', 'None of this can be checked here:');
-  if (skipped.length) return answer('partly', 'Only partly checked', 'What could be checked is not listed. The rest is still unknown.');
-  if (name && withdrawn.length) return { ...answer('partly', 'Only a withdrawn entry has this name', 'It was a mistake or no longer applies, so it counts against nothing. For a real check, paste the address, or choose the folder or file.'), rows: withdrawn };
-  if (name) return answer('partly', 'No entry has this name', 'That says little, because the same thing can have another name. Paste its address, or choose its folder or file.');
+  const answer = (state, title, steps, ...text) => ({ state, stamp: STAMPS[state], title, text: [...text, ...readAs], steps, rows: [] });
+  if (!asked.length) return answer('failed', 'Not checked', [], 'None of this can be checked here:');
+  if (skipped.length) return answer('partly', 'Only partly checked', ['See below what was left out, and check that by itself.'], 'What could be checked is not listed. The rest is still unknown.');
+  const better = ['For a real check, paste its address, or choose its folder or file.'];
+  if (name && withdrawn.length) return { ...answer('partly', 'Only a withdrawn entry has this name', better, 'It was a mistake or no longer applies, so it counts against nothing.'), rows: withdrawn };
+  if (name) return answer('partly', 'No entry has this name', better, 'That says little, because the same thing can have another name.');
   const versions = unique(asked.map((item) => item.version));
   const every = versions.length === 1 ? ` You gave version ${versions[0]}, and no version of it is listed.` : '';
-  const answered = answer('unknown', 'Not listed', `Nobody has confirmed ${what} as malicious here.${every} That does not make it safe: read what it does before you install it.`);
+  const steps = ['Read what it does before you install it.', ...(typed ? ['Choose its folder or file here to compare the content as well.'] : [])];
+  const answered = answer('unknown', 'Not listed', steps, `Nobody has confirmed ${what} as malicious here.${every} That does not make it safe.`);
   // A page in a directory of servers reads like the address of a server, and only the person knows which of them it is.
   if (typed && asked.some((item) => item.label?.startsWith('MCP server '))) answered.text.push('It was checked as the address of a server. If it is only a page about one, paste the address of its repository or package.');
   return answered;
@@ -80,7 +89,35 @@ export function answerFor({ asked = [], found = [], skipped = [], what = 'this s
 
 /** For the number of an entry. `row` is its line in the index, or undefined. */
 export function answerForEntry(id, row) {
-  if (!row) return { state: 'failed', title: 'There is no entry with this number', text: [`Nothing here is called ${id}. Look for a typing mistake.`], rows: [] };
-  if (row.state === 'withdrawn') return { state: 'unknown', title: 'This entry was withdrawn', text: ['It was a mistake or no longer applies, so it counts against nothing. The entry says why.'], rows: [{ id, summary: row.summary }] };
-  return { state: 'near', title: 'This is an entry', text: ['It describes one source. Compare that source and its versions with what you have.'], rows: [{ id, summary: row.summary }] };
+  if (!row) return { state: 'failed', stamp: STAMPS.failed, title: 'There is no entry with this number', text: [`Nothing here is called ${id}.`], steps: ['Look for a typing mistake.'], rows: [] };
+  if (row.state === 'withdrawn') return { state: 'unknown', stamp: 'Withdrawn', title: 'This entry was withdrawn', text: ['It was a mistake or no longer applies, so it counts against nothing. The entry says why.'], steps: [], rows: [{ id, summary: row.summary }] };
+  return { state: 'near', stamp: 'On file', title: 'This is an entry', text: ['It describes one source.'], steps: ['Compare that source and its versions with what you have.'], rows: [{ id, summary: row.summary }] };
+}
+
+/** What the entry calls the thing, in the words of whoever published it. */
+export function nameOf({ display_name: shown, source }) {
+  if (shown) return shown;
+  if (source.type === 'endpoint') return new URL(source.url).host;
+  return (source.path || source.name || source.repo).replace(/\/+$/, '').split('/').pop().replace(/\.git$/, '');
+}
+
+const OUR_WORDS = /^(.*?(?:package|listing|address on|MCP server|directory|repository|the name)) (.+)$/s;
+
+/** A label in two parts: [our words, the name or address in it]. The page puts a frame around the second one. */
+export function partsOf(label) {
+  if (/(^|: |\/)(All files together|All files without system files|Tools and prompts)$/.test(label)) return [label, ''];
+  const [, words = '', name = label] = OUR_WORDS.exec(label) ?? [];
+  return [words, name];
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** 12 Jan 2026, the same as in tools/pages.py */
+export const day = (moment) => `${Number(moment.slice(8, 10))} ${MONTHS[moment.slice(5, 7) - 1]} ${moment.slice(0, 4)}`;
+
+/** Which versions an entry is about: [label, value]. */
+export function versionsOf(source) {
+  if (source.versions) return ['Versions', list(source.versions, 8)];
+  if (source.type === 'endpoint') return ['Seen on', day(source.observed_at)];
+  return ['Commit', source.fixed_commit ? `${source.commit.slice(0, 12)}, fixed in ${source.fixed_commit.slice(0, 12)}` : source.commit.slice(0, 12)];
 }

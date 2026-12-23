@@ -1,0 +1,66 @@
+/* Miswires: design tokens (Report sheet + circuit schematic) */
+/* The Latin parts of Plex as IBM publishes them, see fonts/OFL.txt. */
+@font-face{font-family:"IBM Plex Sans";src:url("fonts/IBMPlexSans-Regular-Latin1.woff2") format("woff2");font-weight:400;font-display:swap;unicode-range:U+0000,U+000D,U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2013-2014,U+2018-201A,U+201C-201E,U+2020-2022,U+2026,U+2030,U+2039-203A,U+2044,U+2074,U+20AC,U+2122,U+2212,U+FB01-FB02}
+@font-face{font-family:"IBM Plex Sans";src:url("fonts/IBMPlexSans-Medium-Latin1.woff2") format("woff2");font-weight:500;font-display:swap;unicode-range:U+0000,U+000D,U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2013-2014,U+2018-201A,U+201C-201E,U+2020-2022,U+2026,U+2030,U+2039-203A,U+2044,U+2074,U+20AC,U+2122,U+2212,U+FB01-FB02}
+@font-face{font-family:"IBM Plex Sans Condensed";src:url("fonts/IBMPlexSansCondensed-Medium-Latin1.woff2") format("woff2");font-weight:500;font-display:swap;unicode-range:U+0000,U+000D,U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2013-2014,U+2018-201A,U+201C-201E,U+2020-2022,U+2026,U+2030,U+2039-203A,U+2044,U+2074,U+20AC,U+2122,U+2212,U+FB01-FB02}
+@font-face{font-family:"IBM Plex Sans Condensed";src:url("fonts/IBMPlexSansCondensed-SemiBold-Latin1.woff2") format("woff2");font-weight:600;font-display:swap;unicode-range:U+0000,U+000D,U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2013-2014,U+2018-201A,U+201C-201E,U+2020-2022,U+2026,U+2030,U+2039-203A,U+2044,U+2074,U+20AC,U+2122,U+2212,U+FB01-FB02}
+@font-face{font-family:"IBM Plex Mono";src:url("fonts/IBMPlexMono-Regular-Latin1.woff2") format("woff2");font-weight:400;font-display:swap;unicode-range:U+0000,U+000D,U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2013-2014,U+2018-201A,U+201C-201E,U+2020-2022,U+2026,U+2030,U+2039-203A,U+2044,U+2074,U+20AC,U+2122,U+2212,U+FB01-FB02}
+@font-face{font-family:"IBM Plex Mono";src:url("fonts/IBMPlexMono-Medium-Latin1.woff2") format("woff2");font-weight:500;font-display:swap;unicode-range:U+0000,U+000D,U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2013-2014,U+2018-201A,U+201C-201E,U+2020-2022,U+2026,U+2030,U+2039-203A,U+2044,U+2074,U+20AC,U+2122,U+2212,U+FB01-FB02}
+
+:root{
+  /* colour: light (default) */
+  --paper:#F7F6F2;        /* page */
+  --surface:#FFFFFF;      /* panels, answer sheet, fields */
+  --ink:#141414;          /* text, schematic lines, strong rules */
+  --ink-muted:#6B6A66;    /* labels, dates, kind */
+  --rule:#CFCDC6;         /* hairlines, table rows */
+  --accent:#1F4FD1;       /* Check, links, focus, F1 on home */
+  --accent-text:#FFFFFF;
+  --hit:#B3261E;          /* ONLY confirmed hits: LISTED stamp, F1 on entry */
+  --stamp-neutral:#6B6A66;/* NOT LISTED, VOID */
+  --focus-ring:0 0 0 2px var(--paper),0 0 0 4px var(--accent);
+
+  /* type */
+  --font-display:"IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;
+  --font-body:"IBM Plex Sans",system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,monospace;
+  --fs-label:12px;   --lh-label:16px; --ls-label:.08em; /* uppercase section labels, title block */
+  --fs-small:13px;   --lh-small:20px;
+  --fs-body:15px;    --lh-body:24px;
+  --fs-lead:18px;    --lh-lead:28px;
+  --fs-h3:22px;      --lh-h3:28px;
+  --fs-h2:28px;      --lh-h2:34px;
+  --fs-h1:44px;      --lh-h1:48px;   /* desktop */
+  --fs-h1-m:30px;    --lh-h1-m:36px; /* phone */
+  --fs-mono:13px;    --lh-mono:20px;
+
+  /* space (4px base) */
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:20px; --s-6:24px;
+  --s-8:32px; --s-10:40px; --s-12:48px; --s-16:64px;
+  --page-max:1280px; --gutter:32px; --gutter-m:20px; --cols:12;
+  --measure:640px;
+
+  /* shape */
+  --radius:0;
+  --rule-hair:1px solid var(--rule);
+  --rule-strong:1px solid var(--ink);
+  --field-h:48px;
+  --schematic-stroke:1.25px;
+  --shadow:none;
+}
+
+[data-theme="dark"]{
+  --paper:#151515; --surface:#1D1D1C; --ink:#EDEBE6; --ink-muted:#8F8D87;
+  --rule:#34332F; --accent:#7A96FF; --accent-text:#151515; --hit:#E5605A;
+  --stamp-neutral:#8F8D87;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#151515; --surface:#1D1D1C; --ink:#EDEBE6; --ink-muted:#8F8D87;
+    --rule:#34332F; --accent:#7A96FF; --accent-text:#151515; --hit:#E5605A;
+    --stamp-neutral:#8F8D87;
+  }
+}
+
+/* attacker-supplied names and addresses: never a link */
+.attacker{font-family:var(--font-mono);font-size:var(--fs-mono);border:var(--rule-strong);padding:2px var(--s-2);border-radius:0;color:var(--ink);background:transparent;white-space:nowrap;user-select:all}

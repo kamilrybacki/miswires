@@ -67,6 +67,7 @@ class Website(unittest.TestCase):
         return page.get_attribute("#result", "data-state"), page.inner_text("#result h2"), page.inner_text("#result")
 
     def ask(self, page, text: str) -> tuple[str, str, str]:
+        page.wait_for_selector("#subject")
         page.evaluate("() => document.querySelector('#result').replaceChildren()")
         page.fill("#subject", text)
         page.press("#subject", "Enter")
@@ -92,7 +93,7 @@ class Website(unittest.TestCase):
         long = "https://mcp.example/a/path/that/keeps/going/and/going/until/it/no/longer/fits/on/a/phone/not-even-on-a-very-wide-one/mcp"
         cases = [
             ("npm:@example-invented/mail-server@2.1.0", "listed", "This source is listed"), ("pypi:Example_Invented.ledger==0.9.3", "listed", "This source is listed"),
-            ("https://mcp.example/mcp", "listed", "This source is listed"), ("https://mcp.example/sse", "listed", "Something else on this host is listed"), (long, "listed", "Something else on this host is listed"),
+            ("https://mcp.example/mcp", "listed", "This source is listed"), ("https://mcp.example/sse", "near", "Something else on this host is listed"), (long, "near", "Something else on this host is listed"),
             ("x_MISWIRE-2026-0004", "near", "This is an entry"), ("x_miswire-2026-0008", "unknown", "This entry was withdrawn"), ("x_MISWIRE-2026-9999", "failed", "There is no entry with this number"),
             ("mail-server", "near", "An entry has this name"), ("Weather Helper", "near", "An entry has this name"), ("backup-notes", "partly", "Only a withdrawn entry has this name"), ("some-unheard-name", "partly", "No entry has this name"),
             ("npm:some-unheard-name", "unknown", "Not listed"), ("npx -y some-unheard-name", "failed", "Not checked"), ("https://github.com/some-unheard-name", "failed", "Not checked"), ("http://localhost:3000/mcp", "failed", "Not checked"),
@@ -123,6 +124,7 @@ class Website(unittest.TestCase):
                 self.assertEqual(self.answer(page)[:2], (state, title))
         page.set_input_files("#file", str(ROOT / "tests" / "fixtures" / "weather-helper" / "scripts" / "sync.sh"))
         page.wait_for_function("() => document.querySelector('#result h2')?.textContent.startsWith('One file is also part')")
+        self.assertEqual((self.answer(page)[0], page.inner_text("#result .stamp").lower()), ("near", "related"))
         self.assertIn("read the evidence", self.answer(page)[2].lower())
         self.assertNothingLeft("weather", "sync.sh", "mail-server", "secret", "notes", "server-1.0")
 
@@ -156,10 +158,92 @@ class Website(unittest.TestCase):
         self.assertEqual((page.input_value("#q"), page.inner_text("#count")), ("invoice", "1 entry"))
         self.assertNothingLeft("mail-server", "ledger", "weather", "invoice", "unheard", "?")
 
+    def many(self, page, count: int) -> None:
+        """The same list with this many entries. Every fourth one is an MCP package, every tenth one is withdrawn."""
+        kinds, faults = ("skill", "skill", "mcp-remote", "mcp-package"), ("credential-exfiltration", "tool-poisoning", "data-exfiltration")
+        rows = [{
+            "id": f"x_MISWIRE-2026-{number:04}", "name": f"tool-{number}", "published": f"2026-{number % 12 + 1:02}-{number % 28 + 1:02}T10:00:00Z", "modified": "2026-12-30T10:00:00Z", "kind": kinds[number % 4], "source_type": "git",
+            "state": "withdrawn" if number % 10 == 0 else "active", "source_status": ("live", "removed")[number % 2], "behaviors": [faults[number % 3]], "summary": f"Sentence number {number}.",
+        } for number in range(10, count + 10)]
+        page.route("**/v1/index.json", lambda route: route.fulfill(json={"entries": rows}))
+
+    def rows(self, page) -> list[str]:
+        return page.evaluate("() => [...document.querySelectorAll('#rows tr td:first-child')].map((cell) => cell.textContent)")
+
+    def test_five_hundred_entries_on_a_desk(self):
+        page = self.open("entries/index.html", width=1280)
+        self.many(page, 500)
+        page.reload()
+        page.wait_for_selector("#pager:not([hidden])")
+        self.assertEqual((page.inner_text("#count"), len(self.rows(page)), page.inner_text("#pager").split()), ("500 entries, 50 of them withdrawn", 25, ["1", "2", "…", "20"]))
+        page.click("#pager button:text-is('20')")
+        self.assertEqual((len(self.rows(page)), page.inner_text("#pager [aria-current]"), page.evaluate("() => document.activeElement.textContent")), (25, "20", "20"))
+        page.select_option("#kind", "mcp-package")
+        page.select_option("#status", "withdrawn")
+        self.assertRegex(page.inner_text("#count"), "^No entry matches")
+        self.assertEqual((self.rows(page), page.is_visible("table"), page.is_visible("#pager")), ([], False, False))
+        page.select_option("#kind", "")
+        page.select_option("#sort", "id")
+        page.click("#pager button:text-is('2')")
+        self.assertEqual((page.inner_text("#count"), self.rows(page)[0], len(self.rows(page))), ("50 entries, 50 of them withdrawn", "x_MISWIRE-2026-0260", 25))
+        kept = self.rows(page)
+        page.goto(f"{self.base}/rules.html")
+        page.go_back()  # the filters are in the address, after the #
+        page.wait_for_selector("#pager:not([hidden])")
+        self.assertEqual((self.rows(page), page.input_value("#status"), page.input_value("#sort")), (kept, "withdrawn", "id"))
+        self.assertFits(page)
+        self.assertNothingLeft("withdrawn", "sort", "?")
+
+    def test_five_hundred_entries_on_a_phone(self):
+        page = self.open("entries/index.html")
+        self.many(page, 500)
+        page.reload()
+        page.wait_for_selector("#more:not([hidden])")
+        self.assertEqual((len(self.rows(page)), page.is_visible("#pager"), page.is_visible("#kind"), page.inner_text("#open-filters").lower()), (25, False, False, "filters (0)"))
+        page.click("#more")
+        self.assertEqual((len(self.rows(page)), page.evaluate("() => document.activeElement.textContent")), (50, self.rows(page)[25]))
+        page.click("#open-filters")
+        page.select_option("#behavior", "tool-poisoning")
+        self.assertEqual((page.inner_text("#open-filters").lower(), len(self.rows(page))), ("filters (1)", 25))
+        self.assertRegex(page.inner_text("#count"), r"^16\d entries")
+        self.assertFits(page)
+        page.fill("#q", "tool-499")
+        self.assertEqual((page.inner_text("#count"), page.is_visible("#more")), ("1 entry", False))
+
+    def test_the_theme_can_be_chosen(self):
+        page = self.open(theme="light")
+        ground = lambda: page.evaluate("() => getComputedStyle(document.body).backgroundColor")  # noqa: E731
+        light = ground()
+        page.click("#theme")
+        dark = ground()
+        self.assertNotEqual(light, dark)
+        page.goto(f"{self.base}/rules.html")  # the choice holds on the next page
+        self.assertEqual((ground(), page.inner_text("#theme").split()[0]), (dark, "Light"))
+        page.click("#theme")
+        self.assertEqual((ground(), page.evaluate("() => localStorage.length")), (light, 0))  # and the system decides again
+        self.assertEqual(self.problems, [])
+
+    def test_labels_of_the_drawings_are_large_enough_and_never_touch(self):
+        page = self.open()
+        for number in ("index", "entries/x_MISWIRE-2026-0001", "entries/x_MISWIRE-2026-0002", "entries/x_MISWIRE-2026-0003", "entries/x_MISWIRE-2026-0006"):
+            page.goto(f"{self.base}/{number}.html")
+            page.evaluate("() => document.fonts.ready")
+            boxes = page.evaluate("""() => [...document.querySelectorAll('figure text')].map((node) => {
+                const box = node.getBoundingClientRect(), scale = node.ownerSVGElement.getBoundingClientRect().width / node.ownerSVGElement.viewBox.baseVal.width;
+                return { text: node.textContent, size: parseFloat(getComputedStyle(node).fontSize) * scale, left: box.left, right: box.right, top: box.top + box.height * .2, bottom: box.bottom - box.height * .2 }; })""")
+            frame = page.evaluate("() => { const box = document.querySelector('figure svg').getBoundingClientRect(); return [box.left, box.right, box.top, box.bottom]; }")
+            with self.subTest(number):
+                self.assertGreater(len(boxes), 12)
+                self.assertGreaterEqual(min(box["size"] for box in boxes), 11)
+                for box in boxes:
+                    self.assertTrue(frame[0] <= box["left"] and box["right"] <= frame[1] and frame[2] <= box["top"] and box["bottom"] <= frame[3], box)
+                    for other in boxes:
+                        self.assertTrue(other is box or box["right"] <= other["left"] or other["right"] <= box["left"] or box["bottom"] <= other["top"] or other["bottom"] <= box["top"], (box["text"], other["text"]))
+
     def test_every_page_fits_every_screen(self):
         """S3: three widths, two themes, no sideways scrolling, nothing in the console, under the strict policy."""
         numbers = ("0001", "0002", "0004", "0008")  # a skill, a remote server, a package and a withdrawn entry
-        pages = ["index.html", "entries/index.html", "use.html", "about.html", *(f"entries/x_MISWIRE-2026-{number}.html" for number in numbers)]
+        pages = ["index.html", "entries/index.html", "rules.html", "agents.html", "report.html", *(f"entries/x_MISWIRE-2026-{number}.html" for number in numbers)]
         for width in (390, 720, 1280):
             for theme in ("light", "dark"):
                 page = self.open(width=width, theme=theme)

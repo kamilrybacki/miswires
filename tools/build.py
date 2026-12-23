@@ -39,6 +39,7 @@ def index_row(entry: dict) -> dict:
     return {
         "id": entry["id"],
         "name": reglib.entry_name(entry),
+        "published": entry["published"],
         "modified": entry["modified"],
         "state": "withdrawn" if "withdrawn" in entry else "active",
         "kind": data["kind"],

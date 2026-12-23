@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import build  # noqa: E402
 import check  # noqa: E402
+import drawings  # noqa: E402
 import pages  # noqa: E402
 import reglib  # noqa: E402
 
@@ -54,14 +55,17 @@ class Site(unittest.TestCase):
         for name, page in self.pages.items():
             for tag, attributes in page.tags:
                 for target in filter(None, (attributes.get("href"), attributes.get("src"))):
-                    if target.startswith(base):
-                        path = self.out / target.removeprefix(base).lstrip("/")
-                    elif re.match(r"[a-z]+:", target):
+                    address, _, part = target.partition("#")
+                    if address.startswith(base):
+                        path = self.out / address.removeprefix(base).lstrip("/")
+                    elif re.match(r"[a-z]+:", address):
                         continue
                     else:
-                        path = (self.out / name).parent / target
+                        path = (self.out / name).parent / address if address else self.out / name
                     with self.subTest(page=name, target=target):
                         self.assertTrue(path.is_file() or (path / "index.html").is_file())
+                        if part:
+                            self.assertIn(f'id="{part}"', path.read_text(encoding="utf-8"))
 
     def test_pages_load_nothing_from_elsewhere_and_run_nothing_inline(self):
         for name, page in self.pages.items():
@@ -72,7 +76,10 @@ class Site(unittest.TestCase):
                     if tag in ("script", "img", "link") and attributes.get("rel") != "canonical":
                         self.assertNotRegex(attributes.get("src") or attributes.get("href"), r"^(?:https?:)?//(?!registry\.example)")
                 self.assertIn(("meta", {"http-equiv": "Content-Security-Policy", "content": pages.POLICY}), page.tags)
-        self.assertNotRegex((self.out / "style.css").read_text(encoding="utf-8"), r"url\((?!fonts/)|@import")
+        styles = "".join((self.out / name).read_text(encoding="utf-8") for name in ("tokens.css", "style.css"))
+        self.assertNotRegex(styles, r"url\((?!\"fonts/)|@import")
+        for font in re.findall(r'url\("(fonts/[^"]+)"\)', styles):
+            self.assertTrue((self.out / font).is_file(), font)
 
     def test_only_reports_and_our_own_addresses_are_links(self):
         for path in (ROOT / "examples").glob("*.json"):
@@ -81,6 +88,36 @@ class Site(unittest.TestCase):
             links = {attributes["href"] for tag, attributes in page.tags if tag == "a" and attributes["href"].startswith("http")}
             allowed = {item["url"] for item in entry.get("references", [])} | {reglib.config()["repository"]}
             self.assertLessEqual(links, allowed)
+
+    def test_names_of_others_stand_in_a_frame_and_are_never_links(self):
+        for path in (ROOT / "examples").glob("*.json"):
+            entry, page = reglib.load_json(path), (self.out / "entries" / f"{path.stem}.html").read_text(encoding="utf-8")
+            source = entry["database_specific"]["source"]
+            text = re.sub(r'<title>.*?</title>|<meta [^>]*>|<h1>.*?</h1>|<a [^>]*nofollow">.*?</a>', "", page)  # a public report may have the name in its address
+            for name in filter(None, (reglib.entry_name(entry), source.get("repo"), source.get("path"), source.get("url"), source.get("name"))):
+                with self.subTest(path.stem, name=name):
+                    self.assertIn(f'<code class="attacker">{html.escape(name)}</code>', text)
+                    self.assertNotRegex(text, rf"<a [^>]*>[^<]*{re.escape(html.escape(name))}")
+
+    def test_only_a_confirmed_fault_is_red(self):
+        """The design keeps this colour for the stamp of a confirmed match and for F1 of an entry. No other rule may use it."""
+        styles = re.sub(r"/\*.*?\*/", "", (self.out / "style.css").read_text(encoding="utf-8"), flags=re.S)
+        self.assertEqual(sorted(selector.strip() for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", styles) if "--hit" in body), [".hit .fault :is(path, circle)", ".hit .fault text", ".wires b", "[data-state=listed] .stamp"])
+        self.assertNotIn('class="hit"', (self.out / "index.html").read_text(encoding="utf-8"))
+        self.assertIn('class="hit"', (self.out / "entries" / "x_MISWIRE-2026-0001.html").read_text(encoding="utf-8"))
+
+    def test_every_category_has_a_code_and_a_drawing(self):
+        behaviors = reglib.load_json(ROOT / "schema" / "taxonomy.json")["behaviors"]
+        self.assertEqual((set(pages.CODES), set(drawings.FAULTS), len(set(pages.CODES.values()))), (set(behaviors), set(behaviors), len(behaviors)))
+        rules = (self.out / "rules.html").read_text(encoding="utf-8")
+        for name in behaviors:
+            self.assertRegex(pages.CODES[name], r"^[A-Z]{2}-\d\d$")
+            self.assertIn(pages.CODES[name], rules)
+            for kind in pages.KINDS:
+                with self.subTest(name, kind=kind):
+                    figure = drawings.schematic(kind, name, drawings.spoken(kind, name))
+                    self.assertEqual((figure.count(">F1<"), figure.count("<title"), "None" in figure), (1, 0, False))
+                    self.assertEqual([row[0] for row in drawings.wires(kind, [name, "destruction"])], ["W1", "W2", "W3 F1", "W4 F2"])
 
     def test_text_from_an_entry_cannot_become_markup(self):
         entry = copy.deepcopy(reglib.load_json(ROOT / "examples" / "x_MISWIRE-2026-0001.json"))
@@ -107,7 +144,7 @@ class Site(unittest.TestCase):
         front, full = ((self.out / name).read_text(encoding="utf-8") for name in ("index.html", "entries/index.html"))
         self.assertIn("It has 7 entries. The list also shows 1 that was withdrawn.", front)
         self.assertIn(">8 entries, 1 of them withdrawn<", full)
-        self.assertEqual(full.count("<tr><td>"), 8)
+        self.assertEqual((full.count('<a class="number"'), front.count('<a class="number"'), "Withdrawn" in front), (8, 6, False))  # the front page shows the newest ones that count
         entries = [reglib.load_json(path) for path in sorted((ROOT / "examples").glob("*.json"))]
         active, gone = [entry for entry in entries if "withdrawn" not in entry], [entry for entry in entries if "withdrawn" in entry]
         cases = [([], "There are no entries yet."), (active[:1], "It has 1 entry.</p>"), (active, "It has 7 entries.</p>"), (gone, "It has 0 entries. The list also shows 1 that was withdrawn."), (active + gone * 2, "The list also shows 2 that were withdrawn.")]
@@ -120,7 +157,7 @@ class Site(unittest.TestCase):
     def test_the_list_shows_the_names_it_is_searched_by(self):
         full = (self.out / "entries" / "index.html").read_text(encoding="utf-8")
         for row in reglib.load_json(self.out / "v1" / "index.json")["entries"]:
-            self.assertRegex(full, rf'{row["id"]}</a><small>{re.escape(row["name"])}</small>')
+            self.assertRegex(full, rf'{row["id"]}</a></td><td [^>]*><code class="attacker">{re.escape(row["name"])}</code>')
 
     def test_the_sample_on_the_front_page_is_true(self):
         front = html.unescape((self.out / "index.html").read_text(encoding="utf-8"))
@@ -129,8 +166,8 @@ class Site(unittest.TestCase):
 
     def test_withdrawn_entries_say_so(self):
         page = (self.out / "entries" / "x_MISWIRE-2026-0008.html").read_text(encoding="utf-8")
-        self.assertIn("Withdrawn on 2026-02-02", page)
-        self.assertNotIn("Do not install it", page)
+        self.assertRegex(page, r'<p class="stamp">Withdrawn</p><p>Withdrawn on <time datetime="2026-02-02">2 Feb 2026</time>')
+        self.assertNotRegex(page, "Do not install it|<figure|Wire list")  # a mistake gets no drawing of a fault
 
 
 class Documentation(unittest.TestCase):
@@ -174,7 +211,7 @@ class Documentation(unittest.TestCase):
     def test_the_client_is_where_the_texts_say(self):
         repository = reglib.config()["repository"]
         self.assertFalse(list(self.real.rglob("check.py")))
-        for name in ("llms.txt", "consuming.md", "use.html"):
+        for name in ("llms.txt", "consuming.md", "agents.html"):
             text = (self.real / name).read_text(encoding="utf-8")
             with self.subTest(name):
                 self.assertIn("tools/check.py", text)
@@ -185,7 +222,7 @@ class Documentation(unittest.TestCase):
 
     def test_every_result_and_exit_code_is_described(self):
         guide = (self.real / "consuming.md").read_text(encoding="utf-8")
-        use = (self.real / "use.html").read_text(encoding="utf-8")
+        use = (self.real / "agents.html").read_text(encoding="utf-8")
         for result, code in check.CODES.items():
             with self.subTest(result):
                 self.assertRegex(check.__doc__, rf"(?m)^  {code}  {result} ")
@@ -220,7 +257,7 @@ class Documentation(unittest.TestCase):
         base = reglib.config()["base_url"]
         for address in endpoints[1].values():
             self.assertTrue((self.preview / address.removeprefix(base).lstrip("/").replace("{id}", "x_MISWIRE-2026-0001")).is_file(), address)
-        use = [html.unescape((folder / "use.html").read_text(encoding="utf-8")) for folder in (self.real, self.preview)]
+        use = [html.unescape((folder / "agents.html").read_text(encoding="utf-8")) for folder in (self.real, self.preview)]
         self.assertIn("lookup/source/<first two>.json", use[0])
         self.assertIn("All 256 lists always exist", use[0])
         self.assertNotIn("<first two>", use[1])
@@ -471,7 +508,8 @@ class BrowserCode(unittest.TestCase):
             complete = bool(question["asked"]) and not (question["skipped"] or question["name"] or question["found"])
             with self.subTest(question):
                 self.assertEqual(answer["title"] == "Not listed", complete)
-                self.assertEqual(answer["state"] == "unknown", complete)
+                self.assertEqual((answer["state"] == "unknown", answer["stamp"] == "Not listed"), (complete, complete))
+                self.assertNotRegex(json.dumps(answer), r"(?i)\bis safe\b|no problem|all clear|success")
                 self.assertEqual([row["id"] for row in answer["rows"]], [row["id"] for row in question["found"]])
                 self.assertNotIn("undefined", json.dumps(answer))
 
@@ -482,8 +520,9 @@ class BrowserCode(unittest.TestCase):
             self.assertEqual(answer["title"], words)
         for answer in (repo, host, future):
             self.assertIn("not confirmed", answer["text"][0])
-        self.assertEqual((repo["rows"][0]["label"], host["rows"][0]["label"], source["rows"][0]["label"]), ("x, not confirmed", "x, not confirmed", "x"))
-        self.assertEqual((source["title"], source["state"], name["state"]), ("This source is listed", "listed", "near"))
+        self.assertEqual([answer["rows"][0]["confirmed"] for answer in (repo, host, name, future, source)], [False, False, False, False, True])
+        self.assertEqual([(answer["state"], answer["stamp"]) for answer in (repo, host, name, future, source)], [*[("near", "Related")] * 4, ("listed", "Listed")])
+        self.assertEqual(source["title"], "This source is listed")
 
     def test_one_identical_file_is_not_identical_content(self):
         found = lambda *matches: {"asked": [{"label": "x"}], "found": [{"id": f"x_MISWIRE-2026-000{number}", "match": match, "label": "install.sh"} for number, match in enumerate(matches)]}  # noqa: E731
@@ -491,6 +530,7 @@ class BrowserCode(unittest.TestCase):
         self.assertEqual(file["title"], "One file is also part of a listed item")
         self.assertRegex(file["text"][0], "can be the harmful one or an ordinary file")
         self.assertNotRegex(json.dumps(file), r"(?i)do not install|identical|confirmed to be malicious")
+        self.assertEqual([answer["stamp"] for answer in (file, bundle, source)], ["Related", "Listed", "Listed"])
         self.assertEqual((bundle["title"], source["title"]), ("Listed: the content is identical", "This source is listed"))
 
     def test_the_surest_match_speaks_and_servers_are_named(self):
@@ -500,7 +540,7 @@ class BrowserCode(unittest.TestCase):
             {"asked": [{"label": "x"}], "found": [row(2, "host", "weather")]},
         ])
         self.assertEqual((mixed["title"], [item["id"][-1] for item in mixed["rows"]]), ("Listed: mail, notes", ["4", "1", "2"]))
-        self.assertEqual((near["title"], near["rows"][0]["label"]), ("Something else on this host is listed", "weather: x, not confirmed"))
+        self.assertEqual((near["title"], near["rows"][0]["label"], near["rows"][0]["confirmed"]), ("Something else on this host is listed", "weather: x", False))
 
     def test_a_given_version_is_repeated(self):
         asked = [{"label": "npm package x", "version": "2.1.0"}, {"label": "PyPI package x", "version": "2.1.0"}]
@@ -508,7 +548,7 @@ class BrowserCode(unittest.TestCase):
             {"asked": asked, "typed": True, "found": [{"id": "x_MISWIRE-2026-0004", "match": "source", "label": "npm package x", "version": "2.1.0"}]}, {"asked": asked, "typed": True}, {"asked": [{"label": "npm package x", "version": ""}], "typed": True},
         ])
         self.assertIn("You gave version 2.1.0", listed["text"][0])
-        self.assertIn("Compare it with the versions in the entry", listed["text"][0])
+        self.assertIn("Compare your version with the versions in the entry", listed["steps"][0])
         self.assertIn("no version of it is listed", clean["text"][0])
         self.assertNotIn("version", plain["text"][0])
         self.assertEqual((clean["text"][1], plain["text"][1]), ("Checked as: npm and PyPI package x.", "Checked as: npm package x."))
@@ -544,6 +584,28 @@ class BrowserCode(unittest.TestCase):
         found = self.run_js("""console.log(JSON.stringify([undefined, { state: 'active', summary: 'One.' }, { state: 'withdrawn', summary: 'Two.' }].map((row) => words.answerForEntry('x_MISWIRE-2026-0001', row))))""")
         self.assertEqual([(answer["state"], answer["title"]) for answer in found], [("failed", "There is no entry with this number"), ("near", "This is an entry"), ("unknown", "This entry was withdrawn")])
         self.assertEqual([[row["summary"] for row in answer["rows"]] for answer in found], [[], ["One."], ["Two."]])
+        self.assertEqual([answer["stamp"] for answer in found], ["Void", "On file", "Withdrawn"])
+
+    def test_an_entry_has_the_same_name_in_the_answer_and_in_the_list(self):
+        entries = [reglib.load_json(path) for path in sorted((ROOT / "examples").glob("*.json"))]
+        entries += [{"database_specific": {"source": source}} for source in ({"type": "git", "repo": "https://git.example/demo/tools.git"}, {"type": "git", "repo": "https://git.example/demo/tools", "path": "a/b"}, {"type": "package", "name": "@scope/server"})]
+        found = self.run_js(f"console.log(JSON.stringify({json.dumps([entry['database_specific'] for entry in entries])}.map(words.nameOf)))")
+        self.assertEqual(found, [reglib.entry_name(entry) for entry in entries])
+
+    def test_a_label_says_which_part_of_it_is_a_name(self):
+        questions = ["npm:@scope/server", "https://github.com/owner/repo/tree/main/skills/x", "https://mcp.example/sse", "clawhub:owner/thing"]
+        labels = self.run_js(f"console.log(JSON.stringify({json.dumps(questions)}.flatMap((text) => keys.keysFor(text).map((row) => row.label))))")
+        rest = ["mail: npm package a b", "a/b/SKILL.md", "SKILL.md", "the name package manager", "All files together", "skills/x/All files together", "All files without system files", "Tools and prompts"]
+        parts = self.run_js(f"console.log(JSON.stringify({json.dumps(labels + rest)}.map(words.partsOf)))")
+        for label, (ours, name) in zip(labels + rest, parts):
+            self.assertEqual(f"{ours} {name}".strip(), label)
+        self.assertTrue(all(ours and not re.search(r"[/.@]", ours) and name for ours, name in parts[:len(labels)]), parts)
+        self.assertEqual(parts[len(labels):], [["mail: npm package", "a b"], ["", "a/b/SKILL.md"], ["", "SKILL.md"], ["the name", "package manager"], *[[label, ""] for label in rest[4:]]])
+
+    def test_versions_in_a_few_words(self):
+        sources = [{"versions": ["1", "2"]}, {"versions": [str(number) for number in range(12)]}, {"type": "endpoint", "observed_at": "2026-01-09T10:00:00Z"}, {"type": "git", "commit": "a" * 40}, {"type": "git", "commit": "a" * 40, "fixed_commit": "b" * 40}]
+        found = self.run_js(f"console.log(JSON.stringify({json.dumps(sources)}.map(words.versionsOf)))")
+        self.assertEqual(found, [["Versions", "1, 2"], ["Versions", "0, 1, 2, 3, 4, 5, 6, 7 and 4 more"], ["Seen on", "9 Jan 2026"], ["Commit", "a" * 12], ["Commit", f"{'a' * 12}, fixed in {'b' * 12}"]])
 
     def test_settings_with_comments(self):
         text = '{ // a "comment"\n "a": "http://x // not a comment", /* , } */ "b": [1, 2,], "c": "\\\\\\",}", }'

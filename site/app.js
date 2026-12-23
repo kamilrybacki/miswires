@@ -1,4 +1,4 @@
-import { answerFor, answerForEntry } from './answer.js';
+import { answerFor, answerForEntry, day, nameOf, partsOf, versionsOf } from './answer.js';
 import { entryIn, hashesFor, keysFor, lookupsFor, manifestDigest, nameIn, parseSettings, plainName, serversIn, sha256, skillsIn, unzip } from './keys.js';
 
 const find = (selector, from = document) => from.querySelector(selector);
@@ -23,7 +23,7 @@ const form = find('#check');
 if (form) {
   const { lookup, index, entry, page, list: allEntries, prefix } = form.dataset;
   const result = find('#result');
-  const lamp = find('#lamp');
+  const codes = JSON.parse(form.dataset.codes);
   const loaded = new Map();
 
   /** Every file is read once. One that does not load is a failed check, not an answer. */
@@ -61,18 +61,33 @@ if (form) {
   };
 
   const show = (state, ...children) => {
-    lamp.dataset.state = state;
     result.dataset.state = state;
-    result.replaceChildren(...children);
+    result.replaceChildren(...children.filter(Boolean));
+    // On a phone the answer can start below the screen.
+    requestAnimationFrame(() => {
+      if (state !== 'busy' && result.getBoundingClientRect().top > innerHeight * 0.6) result.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
   };
 
-  /** The sentence about an entry is worth showing, but its number alone is an answer too. */
-  const summaryOf = (id) => fetch(entry.replace('{id}', id)).then((answer) => answer.json()).then((data) => data.summary).catch(() => '');
+  const fact = (label, ...value) => make('div', {}, make('dt', {}, label), make('dd', {}, ...value));
 
-  const tell = async ({ state, title, text: paragraphs, rows }, ...more) => {
-    const lines = await Promise.all(rows.slice(0, 10).map(async ({ id, label, summary }) => make('li', {},
-      make('a', { href: page.replace('{id}', id), class: 'tag' }, id), ' ', summary ?? await summaryOf(id), label ? make('small', {}, label) : '')));
-    show(state, make('h2', {}, title), ...paragraphs.map((text) => make('p', {}, text)), lines.length ? make('ul', {}, ...lines) : '', ...more);
+  /** One entry that matched. Its number alone is an answer too, so a file that does not load leaves only a shorter one. */
+  const describe = async ({ id, label = '', confirmed, summary }) => {
+    const [words, name] = partsOf(label);
+    const data = await fetch(entry.replace('{id}', id)).then((answer) => answer.json()).catch(() => undefined);
+    const about = data?.database_specific;
+    const faults = about?.behaviors.flatMap((name, place) => [place ? make('br') : '', `${codes[name] ?? ''} · ${name[0].toUpperCase()}${name.slice(1).replaceAll('-', ' ')}`]) ?? [];
+    return make('div', { class: 'match' },
+      about ? make('code', { class: 'attacker' }, nameOf(about)) : '',
+      make('p', {}, data?.summary ?? summary ?? ''),
+      make('dl', {}, about ? fact('Fault', ...faults) : '', about ? fact(...versionsOf(about.source)) : '', label ? fact('Matched by', words, words && ' ', name && make('code', { class: 'attacker' }, name), confirmed ? '' : make('small', {}, 'Yours is not confirmed')) : ''),
+      make('a', { href: page.replace('{id}', id) }, 'Open entry ', make('span', { class: 'number' }, id)));
+  };
+
+  const tell = async ({ state, stamp, title, text: paragraphs, steps, rows }, ...more) => {
+    const matches = await Promise.all(rows.slice(0, 10).map(describe));
+    show(state, make('p', { class: 'stamp', 'aria-hidden': 'true' }, stamp), make('h2', {}, title), ...paragraphs.map((text) => make('p', {}, text)), ...matches,
+      steps.length && make('h3', {}, 'What to do'), steps.length && make('ol', {}, ...steps.map((step) => make('li', {}, step))), ...more);
   };
 
   const report = async (asked, options = {}) => {
@@ -94,12 +109,12 @@ if (form) {
     make('ul', {}, ...asked.slice(0, 200).map((item) => make('li', {}, item.label, make('code', {}, item.hash)))));
 
   const run = async (task) => {
-    show('busy', make('p', {}, 'Checking'));
+    show('busy', make('p', {}, 'Checking'), make('span', { class: 'wait' }));
     form.setAttribute('aria-busy', 'true');
     try {
       await task();
     } catch (error) {
-      show('failed', make('h2', {}, 'Not checked'), make('p', {}, error.message));
+      show('failed', make('p', { class: 'stamp', 'aria-hidden': 'true' }, 'Void'), make('h2', {}, 'Not checked'), make('p', {}, error.message));
     } finally {
       form.removeAttribute('aria-busy');
     }
@@ -236,47 +251,85 @@ if (form) {
 
 const filter = find('#filter');
 if (filter) {
-  const body = find('#rows');
-  const count = find('#count');
-  const more = find('#more');
-  const PAGE = 50;
+  const [body, count, more, pager, open] = ['#rows', '#count', '#more', '#pager', '#open-filters'].map((name) => find(name));
+  const fields = { q: find('#q'), kind: find('#kind'), category: find('#behavior'), status: find('#status'), sort: find('#sort') };
+  const wide = matchMedia('(min-width: 1040px)'); // the same width as in style.css: a table with numbered pages, and below it one growing list
+  const PAGE = 25;
   let entries = [];
-  let shown = PAGE;
+  let place = 1; // the page, or how many pages the growing list shows
 
   const label = (name) => filter.querySelector(`option[value="${CSS.escape(name)}"]`)?.textContent ?? name;
+  const lines = (names) => names.flatMap((name, index) => [index ? make('br') : '', label(name)]);
 
-  const row = (item) => make('tr', {},
-    make('td', {}, make('a', { href: filter.dataset.page.replace('{id}', item.id), class: 'tag' }, item.id), make('small', {}, item.name), item.state === 'withdrawn' ? make('small', {}, 'Withdrawn') : ''),
-    make('td', {}, item.summary),
-    make('td', {}, label(item.kind)),
-    make('td', {}, item.behaviors.map(label).join(', ')),
-    make('td', {}, item.modified.slice(0, 10)));
+  /** The same row as in tools/pages.py. The number is the link, and the name of somebody else is not. */
+  const row = (item) => make('tr', { role: 'row' }, ...[
+    [make('a', { class: 'number', href: filter.dataset.page.replace('{id}', item.id) }, item.id)],
+    [make('code', { class: 'attacker' }, item.name), item.state === 'withdrawn' ? ' ' : '', item.state === 'withdrawn' ? make('span', { class: 'mark' }, 'Withdrawn') : ''],
+    [item.summary], [label(item.kind)], lines(item.behaviors), [make('time', { datetime: item.published.slice(0, 10) }, day(item.published))],
+  ].map((cell) => make('td', { role: 'cell' }, ...cell)));
+
+  const ORDER = {
+    '': (one, two) => two.published.localeCompare(one.published) || two.id.localeCompare(one.id), oldest: (one, two) => one.published.localeCompare(two.published) || one.id.localeCompare(two.id),
+    name: (one, two) => one.name.localeCompare(two.name) || one.id.localeCompare(two.id), id: (one, two) => one.id.localeCompare(two.id, 'en', { numeric: true }),
+  };
+
+  /** 1 2 3 … 21, with the pages around the current one. */
+  const numbers = (last) => {
+    const near = [...new Set([1, place - 1, place, place + 1, last])].filter((number) => number >= 1 && number <= last);
+    return near.flatMap((number, index) => [index && number - near[index - 1] > 1 ? make('span', {}, '…') : '',
+      make('button', { type: 'button', 'data-page': number, 'aria-label': `Page ${number}`, 'aria-current': number === place && 'page' }, number)]).filter(Boolean);
+  };
 
   const draw = () => {
-    const words = find('#q').value.toLowerCase().split(/\s+/).filter(Boolean);
-    const [kind, behavior] = [find('#kind').value, find('#behavior').value];
-    const matching = entries.filter((item) => (!kind || item.kind === kind) && (!behavior || item.behaviors.includes(behavior))
-      && words.every((word) => `${item.id} ${item.name} ${item.summary} ${item.behaviors.map(label).join(' ')}`.toLowerCase().includes(word)));
-    body.replaceChildren(...matching.slice(0, shown).map(row));
+    const words = fields.q.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const { kind, category, status } = Object.fromEntries(Object.entries(fields).map(([name, field]) => [name, field.value]));
+    const matching = entries.filter((item) => (!kind || item.kind === kind) && (!category || item.behaviors.includes(category))
+      && (!status || (status === 'withdrawn' ? item.state === status : item.state !== 'withdrawn' && item.source_status === status))
+      && words.every((word) => `${item.id} ${item.name} ${item.summary} ${item.behaviors.map(label).join(' ')}`.toLowerCase().includes(word))).sort(ORDER[fields.sort.value]);
+    const last = Math.max(1, Math.ceil(matching.length / PAGE));
+    place = Math.min(place, last);
+    body.replaceChildren(...matching.slice(wide.matches ? (place - 1) * PAGE : 0, place * PAGE).map(row));
     const gone = matching.filter((item) => item.state === 'withdrawn').length;
     count.replaceChildren(matching.length === 1 ? '1 entry' : `${matching.length} entries`, gone ? `, ${gone} of them withdrawn` : '');
     if (!matching.length) count.replaceChildren('No entry matches. This looks through names and descriptions only. ', make('a', { href: filter.dataset.check }, 'Check an address or a package'));
-    more.hidden = matching.length <= shown;
+    body.closest('table').hidden = !matching.length;
+    const used = [kind, category, status, fields.sort.value].filter(Boolean).length;
+    open.textContent = `Filters (${used})`;
+    more.hidden = place >= last;
+    more.textContent = `Show ${Math.min(PAGE, matching.length - place * PAGE)} more`;
+    pager.hidden = last < 2;
+    pager.replaceChildren(...numbers(last));
+    // After the #, so that nothing of it is sent to the server. The way back from an entry finds the same list.
+    const kept = new URLSearchParams(Object.entries(fields).map(([name, field]) => [name, field.value]).filter(([, value]) => value));
+    if (place > 1) kept.set('page', place);
+    history.replaceState(null, '', `${location.pathname}${String(kept) && `#${kept}`}`);
   };
 
   filter.addEventListener('input', () => {
-    shown = PAGE;
+    place = 1;
     draw();
   });
   filter.addEventListener('submit', (event) => event.preventDefault());
+  open.addEventListener('click', () => open.setAttribute('aria-expanded', open.getAttribute('aria-expanded') !== 'true'));
   more.addEventListener('click', () => {
-    shown += PAGE;
+    const first = place * PAGE;
+    place += 1;
     draw();
+    body.rows[first]?.querySelector('a').focus();
   });
+  pager.addEventListener('click', ({ target }) => {
+    if (!target.dataset.page) return;
+    place = Number(target.dataset.page);
+    draw();
+    filter.scrollIntoView();
+    pager.querySelector('[aria-current]').focus({ preventScroll: true });
+  });
+  wide.addEventListener('change', draw);
   fetch(filter.dataset.index).then((answer) => answer.json()).then((data) => {
     entries = data.entries;
-    // After the #, so that the word stays in the browser. A question mark would send it to the server.
-    find('#q').value ||= new URLSearchParams(location.hash.slice(1)).get('q') ?? new URLSearchParams(location.search).get('q') ?? '';
+    const kept = new URLSearchParams(location.hash.slice(1));
+    for (const [name, field] of Object.entries(fields)) field.value = kept.get(name) ?? field.value;
+    place = Number(kept.get('page')) || 1;
     filter.hidden = false;
     draw();
   }).catch(() => {
@@ -285,6 +338,23 @@ if (filter) {
 }
 
 // --- small helpers ------------------------------------------------------------------
+
+const theme = find('#theme');
+const system = matchMedia('(prefers-color-scheme: dark)');
+const isDark = () => (document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : system.matches);
+const nameTheme = () => { theme.firstChild.data = isDark() ? 'Light' : 'Dark'; };
+theme.hidden = false;
+nameTheme();
+system.addEventListener('change', nameTheme);
+theme.addEventListener('click', () => {
+  const next = isDark() ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  nameTheme();
+  try {
+    if ((next === 'dark') === system.matches) localStorage.removeItem('theme'); // the same as the system wants, so it decides again
+    else localStorage.setItem('theme', next);
+  } catch { /* the choice holds for this page only */ }
+});
 
 for (const button of document.querySelectorAll('button[data-copy]')) {
   button.hidden = false;
