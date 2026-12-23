@@ -16,7 +16,7 @@ ol, ul { padding-left: var(--s-6); } li + li { margin-top: var(--s-1); }
 b { font-weight: 500; }
 a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; } a:hover { text-decoration-thickness: 2px; }
 code, pre, .number { font: 400 var(--fs-mono)/var(--lh-mono) var(--font-mono); overflow-wrap: anywhere; }
-.number { white-space: nowrap; }
+.number { white-space: nowrap; } .register .number { white-space: normal; }
 .lead { font-size: var(--fs-lead); line-height: var(--lh-lead); }
 .quiet, small { font-size: var(--fs-small); line-height: var(--lh-small); color: var(--ink-muted); }
 .label, th, dt, .title, .cells dt, .notice, .mark { font: 500 var(--fs-label)/var(--lh-label) var(--font-display); letter-spacing: var(--ls-label); text-transform: uppercase; }
@@ -116,6 +116,10 @@ dl { border-top: var(--rule-hair); } dl > div { display: grid; gap: 2px; padding
 footer { border-top: var(--rule-strong); padding-block: var(--s-6) var(--s-12); display: grid; gap: var(--s-4); }
 footer p { font: 600 var(--fs-h3)/var(--lh-h3) var(--font-display); max-width: none; } footer nav { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); font-size: var(--fs-small); }
 
+@media (forced-colors: active) {
+  svg :is(path, rect, circle) { stroke: CanvasText; } svg text { fill: CanvasText; } svg .plug { fill: Canvas; }
+  :is(figure, .hit) .fault :is(path, circle) { stroke: Highlight; } :is(figure, .hit) .fault text { fill: Highlight; } #pager [aria-current] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+}
 @media (max-width: 479px) { #theme span { position: absolute; right: 0; clip-path: inset(50%); } .frame { padding-inline: 0; } }
 @media (min-width: 640px) {
   .title { grid-template-columns: 1fr auto auto auto; } .title a { grid-column: auto; border-bottom: 0; } .title span { border-left: var(--rule-strong); }
@@ -141,6 +145,6 @@ footer p { font: 600 var(--fs-h3)/var(--lh-h3) var(--font-display); max-width: n
 @media (min-width: 1040px) {
   .hero { grid-template-columns: 7fr 5fr; } figure { max-width: none; }
   .register { display: table; table-layout: fixed; } .register thead { position: static; clip-path: none; display: table-header-group; } .register tbody { display: table-row-group; border: 0; } .register tr { display: table-row; } .register :is(td, th) { display: table-cell; vertical-align: top; }
-  .register th { width: 172px; } .register th:nth-child(3) { width: auto; } .register th:nth-child(4) { width: 116px; } .register th:nth-child(5) { width: 204px; } .register th:nth-child(6) { width: 84px; } .register td:nth-child(6) { white-space: nowrap; } .register td:is(:nth-child(4), :nth-child(5), :nth-child(6)) { padding-top: 14px; }
+  .register th { width: 172px; } .register th:first-child { width: 184px; } .register th:nth-child(3) { width: auto; } .register th:nth-child(4) { width: 116px; } .register th:nth-child(5) { width: 204px; } .register th:nth-child(6) { width: 84px; } .register td:nth-child(6) { white-space: nowrap; } .register td:is(:nth-child(4), :nth-child(5), :nth-child(6)) { padding-top: 14px; }
   #open-filters, #more { display: none; } #filter { grid-template-columns: 1fr 2fr; } #filters { display: grid; }
 }

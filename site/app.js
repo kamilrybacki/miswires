@@ -77,17 +77,19 @@ if (form) {
     const data = await fetch(entry.replace('{id}', id)).then((answer) => answer.json()).catch(() => undefined);
     const about = data?.database_specific;
     const faults = about?.behaviors.flatMap((name, place) => [place ? make('br') : '', `${codes[name] ?? ''} · ${name[0].toUpperCase()}${name.slice(1).replaceAll('-', ' ')}`]) ?? [];
-    return make('div', { class: 'match' },
+    const link = make('a', { href: page.replace('{id}', id) }, 'Open entry ', make('span', { class: 'number' }, id));
+    return [link, make('div', { class: 'match' },
       about ? make('code', { class: 'attacker' }, nameOf(about)) : '',
       make('p', {}, data?.summary ?? summary ?? ''),
-      make('dl', {}, about ? fact('Fault', ...faults) : '', about ? fact(...versionsOf(about.source)) : '', label ? fact('Matched by', words, words && ' ', name && make('code', { class: 'attacker' }, name), confirmed ? '' : make('small', {}, 'Yours is not confirmed')) : ''),
-      make('a', { href: page.replace('{id}', id) }, 'Open entry ', make('span', { class: 'number' }, id)));
+      make('dl', {}, about ? fact('Fault', ...faults) : '', about ? fact(...versionsOf(about.source)) : '', label ? fact('Matched by', words, words && ' ', name && make('code', { class: 'attacker' }, name), confirmed ? '' : make('small', {}, 'Yours is not confirmed')) : ''))];
   };
 
   const tell = async ({ state, stamp, title, text: paragraphs, steps, rows }, ...more) => {
     const matches = await Promise.all(rows.slice(0, 10).map(describe));
-    show(state, make('p', { class: 'stamp', 'aria-hidden': 'true' }, stamp), make('h2', {}, title), ...paragraphs.map((text) => make('p', {}, text)), ...matches,
-      steps.length && make('h3', {}, 'What to do'), steps.length && make('ol', {}, ...steps.map((step) => make('li', {}, step))), ...more);
+    // One entry is opened after reading what to do. With several, each link stands with its own entry.
+    if (matches.length > 1) for (const [link, match] of matches) match.append(link);
+    show(state, make('p', { class: 'stamp', 'aria-hidden': 'true' }, stamp), make('h2', {}, title), ...paragraphs.map((text) => make('p', {}, text)), ...matches.map(([, match]) => match),
+      steps.length && make('h3', {}, 'What to do'), steps.length && make('ol', {}, ...steps.map((step) => make('li', {}, step))), matches.length === 1 && make('p', {}, matches[0][0]), ...more);
   };
 
   const report = async (asked, options = {}) => {
@@ -355,6 +357,15 @@ theme.addEventListener('click', () => {
     else localStorage.setItem('theme', next);
   } catch { /* the choice holds for this page only */ }
 });
+
+// What scrolls sideways can be reached with the keyboard, but only while it does.
+const reach = new ResizeObserver((boxes) => {
+  for (const { target } of boxes) {
+    if (target.scrollWidth > target.clientWidth) target.tabIndex = 0;
+    else target.removeAttribute('tabindex');
+  }
+});
+for (const box of document.querySelectorAll('pre, .frame')) reach.observe(box);
 
 for (const button of document.querySelectorAll('button[data-copy]')) {
   button.hidden = false;
