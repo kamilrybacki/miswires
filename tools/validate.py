@@ -49,6 +49,23 @@ def texts(entry: dict):
         yield f"database_specific.evidence[{index}].note", item["note"]
 
 
+def names(entry: dict):
+    """Names and paths that whoever published the content could choose, with their location. A repository and a host stay as
+    they are, because people find the content by them."""
+    data = entry["database_specific"]
+    for field in ("path", "name", "marketplace", "url"):
+        if field in data["source"]:
+            yield f"database_specific.source.{field}", data["source"][field]
+    if "display_name" in data:
+        yield "database_specific.display_name", data["display_name"]
+    for index, item in enumerate(data["digests"].get("files", [])):
+        yield f"database_specific.digests.files[{index}].path", item["path"]
+    for index, item in enumerate(data["evidence"]):
+        yield from ((f"database_specific.evidence[{index}].{field}", item[field]) for field in ("file", "tool") if field in item)
+    for index, item in enumerate(data.get("iocs", [])):
+        yield f"database_specific.iocs[{index}].value", item["value"]
+
+
 # --- our own words ---------------------------------------------------------------
 #
 # Agents read these texts and trust them more than what they warn about. So a text describes the content and never carries
@@ -170,6 +187,9 @@ def entry_problems(path: Path, entry: dict):
 
     for where, text in texts(entry):
         yield from text_problems(where, text)
+    for where, name in names(entry):
+        if (better := reglib.withheld(name)) != name:
+            yield "name-text", f"{where}: a name that reads like text could steer an agent; write {better}"
 
     if entry.get("affected") != expected_affected(source):
         yield "affected", "affected must mirror database_specific.source; see docs/identifiers.md"

@@ -235,14 +235,17 @@ def key_hash(key: str) -> str:
 def entry_name(entry: dict) -> str:
     """The name people know an entry by: the one the item gives itself, otherwise the last part of its source.
 
-    Whoever published it chose the name. An account in an address is left out, because entries are not about authors.
+    Whoever published it chose the name, so a part of it can be withheld. An account in an address is left out, because
+    entries are not about authors.
     """
     data = entry["database_specific"]
     source = data["source"]
+    if "display_name" in data:
+        return data["display_name"]
     if source["type"] == "endpoint":
-        return data.get("display_name") or urlsplit(source["url"]).hostname or ""
+        return ".".join(map(_withheld, (urlsplit(source["url"]).hostname or "").split(".")))
     whole = source.get("path") or source.get("repo") or source["name"]
-    return data.get("display_name") or whole.rstrip("/").rpartition("/")[2].removesuffix(".git")
+    return _withheld(whole.rstrip("/").rpartition("/")[2].removesuffix(".git"))
 
 
 def plain_name(name: str) -> str:
@@ -266,17 +269,19 @@ TO_READER = re.compile(
 
 def reads_like_text(part: str) -> bool:
     """Whether one decoded part of a path, or one name, is a sentence (seven words or more) or speaks to its reader."""
-    words = [word for word in re.findall(r"[^\W_]+", part) if not word.isdigit()]
-    return len(words) >= 7 or bool(TO_READER.search(re.sub(r"(?<=[a-z])(?=[A-Z])", " ", " ".join(words))))
+    words = [word for word in re.findall(r"[^\W_]+", re.sub(r"(?<=[a-z])(?=[A-Z])", " ", part)) if not word.isdigit()]
+    return len(words) >= 7 or bool(TO_READER.search(" ".join(words)))
 
 
 def withheld(path: str) -> str:
-    """An encoded path, or a name, with `withheld-` and a hash in place of every part that reads like text.
+    """An encoded path, a name or an address with `withheld-` and a hash in place of every part that reads like text.
 
     Whoever published the content chose its names, and agents read the entries. The hash is that of the decoded part, so
-    somebody who has the content can still tell which part is meant. An @ at the start stays, npm needs it.
+    somebody who has the content can still tell which part is meant. An @ at the start stays, npm needs it, and so does
+    the host of an address, because it identifies the server.
     """
-    return "/".join(_withheld(part) for part in path.split("/"))
+    host = re.match(r"(?:h(?:tt|xx)ps?://[^/]*)?", path)[0]
+    return host + "/".join(map(_withheld, path[len(host):].split("/")))
 
 
 def _withheld(part: str) -> str:
@@ -301,6 +306,11 @@ AT_HOME = re.compile(
 )
 
 
+def _in_both_forms(key, name: str) -> list[str]:
+    """Keys for a name. An entry can withhold one that reads like text, so that form is looked up as well."""
+    return list(dict.fromkeys([key(name), key(withheld(name))]))
+
+
 def package_in(text: str, ecosystem: str = "") -> tuple[list[str], str]:
     """A package in any usual form: npm:@scope/name@1.0, pypi:name[extra]==1.0, npm://name, pkg:npm/%40scope/name@1.0."""
     given = text.strip()
@@ -317,7 +327,7 @@ def package_in(text: str, ecosystem: str = "") -> tuple[list[str], str]:
     version = origin or (re.sub(r"^={1,3}|\)\s*$", "", read["range"] or "").strip() if read else "")
     if not read or not VERSION.fullmatch(version):
         raise ValueError(f"cannot read {text!r} as a package; write it as npm:name, pypi:name or cargo:name")
-    return [package_key(ecosystem, read["name"])], version
+    return _in_both_forms(lambda name: package_key(ecosystem, name), read["name"]), version
 
 
 def repository_in(text: str, path: str = "") -> tuple[list[str], str]:
@@ -341,7 +351,7 @@ def listing_in(text: str) -> tuple[list[str], str]:
     read = re.fullmatch(r"([a-z0-9][a-z0-9.-]{1,40}):(@?[\w.-]+(?:/[\w.-]+)*)(?:@([\w.+-]+))?", text.strip(), re.A | re.I)
     if not read or (read[1].lower() == "clawhub" and read[2].count("/") != 1):
         raise ValueError(f"cannot read {text!r} as a listing; write it as clawhub:owner/name")
-    return [marketplace_key(read[1], read[2])], read[3] or ""
+    return _in_both_forms(lambda name: marketplace_key(read[1], name), read[2]), read[3] or ""
 
 
 def address_in(text: str) -> tuple[list[str], str]:

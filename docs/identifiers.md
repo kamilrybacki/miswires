@@ -36,6 +36,16 @@ Test value: `tests/fixtures/remote-manifest.json` gives
 In entries and source keys, every path segment is percent-encoded except `A-Z a-z 0-9 . _ ~ - + @`.
 The bundle digest uses the decoded path.
 
+## Names that read like text
+
+Whoever publishes content chooses its names, and agents read the entries. So a part of a path, or a name, that is a whole sentence
+or speaks to its reader is written as `withheld-` and the first 12 hex digits of the SHA-256 of the decoded part, without an `@` at
+its start. For example, `a-folder-name-that-is-a-whole-sentence` becomes
+`withheld-c6b564b3b3c9`.
+
+Such a source is found by its repository, its host or its content, not by its path. A package or a listing has only its name, so
+look up two keys: one with the name, and one with the withheld form in its place.
+
 ## Source keys
 
 The lookup hash is the SHA-256 of the key as UTF-8 text.
