@@ -268,7 +268,7 @@ class BrowserCode(unittest.TestCase):
             "https://github.com/owner/repo?tab=readme-ov-file#install": ["git:github.com/owner/repo"],
             "https://github.com/owner/repo/issues/12": ["git:github.com/owner/repo"],
             "https://github.com/owner/repo@v1": ["git:github.com/owner/repo"],
-            "https://github.com/owner/repo.git": ["git:github.com/owner/repo"],
+            "https://github.com/owner/repo.git": ["git:github.com/owner/repo"], "https://github.com/owner/skills.zip": ["git:github.com/owner/skills.zip"], "git+https://gitlab.com/owner/skills.tar.gz": ["git:gitlab.com/owner/skills.tar.gz"],
             "git@github.com:Owner/Repo.git": ["git:github.com/owner/repo"],
             "git+https://github.com/owner/repo@v1#subdirectory=skills/foo": ["git:github.com/owner/repo//skills/foo", "git:github.com/owner/repo"],
             "https://gitlab.com/Group/Sub/Repo/-/tree/main/skills/foo": ["mcp:gitlab.com/Group/Sub/Repo/-/tree/main/skills/foo", "host:gitlab.com", "git:gitlab.com/group/sub/repo//skills/foo", "git:gitlab.com/group/sub/repo", "git:gitlab.com/group/sub"],
@@ -341,7 +341,7 @@ class BrowserCode(unittest.TestCase):
             "", "  ", "npx -y some-server", "$ pip install some-server==1.0", "npx skills add owner/repo", "git clone https://github.com/owner/repo", "https://github.com/owner", "github.com/owner", "https://github.com",
             "https://www.npmjs.com/~someone", "https://www.npmjs.com/search?q=mail", "https://pypi.org/user/someone/", "https://crates.io/", "https://skills.sh/owner", "https://clawhub.ai/owner", "clawhub:skill",
             "https://github.com/topics/mcp", "https://github.com/mcp/owner/name", "https://github.com/orgs/owner/repositories", "github.com/marketplace/actions/x",
-            "http://localhost:3000/mcp", "http://192.168.1.4:8080/owner/repo", "https://mcp.example/${TOKEN}", "https://", "https://exa mple/x", "https://git.example/%", "@scope", "gem:rails", "docker:mcp/time", "zażółć", "?",
+            "http://localhost:3000/mcp", "http://192.168.1.4:8080/owner/repo", "https://mcp.example/${TOKEN}", "https://", "https://./mcp", "https://.example/mcp", "git+https://host.example/owner/skills.zip", "https://exa mple/x", "https://git.example/%", "@scope", "gem:rails", "docker:mcp/time", "zażółć", "?",
         ]
         for text, answer in zip(texts, self.ask_js(texts, "keys.keysFor(text)")):
             with self.subTest(text):

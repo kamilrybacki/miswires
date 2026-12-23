@@ -52,7 +52,7 @@ export const marketplaceKey = (market, name) => `market:${market.toLowerCase()}/
 function webAddress(address) {
   const url = new URL(address);
   url.hostname = url.hostname.replace(/\.+$/, '');
-  if (!/^https?:$/.test(url.protocol) || !/^([a-z0-9._-]+|\[[0-9a-f:.]+\])$/.test(url.hostname)) throw new Error('This is not an http or https address.');
+  if (!/^https?:$/.test(url.protocol) || !/^([a-z0-9_-][a-z0-9._-]*|\[[0-9a-f:.]+\])$/.test(url.hostname)) throw new Error('This is not an http or https address.');
   return url;
 }
 
@@ -142,7 +142,8 @@ function repositoryIn(text, path = '') {
   const [, host = '', name = ''] = /^git:([^/]+)\/(.*)$/.exec(key) ?? [];
   if (GITHUB_PAGES.test(key)) throw new Error(NO_ITEM);
   const page = /^[^/]+\/[^/]+\/(?:.+\/)?(?:-|tree|blob|raw)\//.test(name);
-  if (page || !/^[\w.~/-]+$/.test(name) || ARCHIVE.test(name) || AT_HOME.test(host.split(':')[0])) throw new Error('This does not look like the public address of a repository.');
+  const archive = ARCHIVE.test(name) && !(Object.values(SITES).includes(host) && name.split('/').length === 2); // there a repository can be called skills.zip
+  if (page || archive || !/^[\w.~/-]+$/.test(name) || AT_HOME.test(host.split(':')[0])) throw new Error('This does not look like the public address of a repository.');
   const folder = path || decodeURIComponent(/(?:^|&)subdirectory=([^&]+)/.exec(after)?.[1] ?? '');
   if (folder.split('/').includes('..')) throw new Error('This does not look like a directory in the repository.');
   return { keys: [...(folder ? [gitKey(read[1], folder)] : []), ...spellings(key)], version: read[2] || (/^[\w./-]+$/.test(after) ? after : '') };

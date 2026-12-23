@@ -203,7 +203,7 @@ def _web_address(address: str) -> tuple[SplitResult, str]:
     host = (url.hostname or "").rstrip(".")
     if not host.isascii():
         host = host.encode("idna").decode("ascii")
-    if url.scheme not in ("http", "https") or not re.fullmatch(r"[a-z0-9._-]+|[0-9a-f:.]+", host):
+    if url.scheme not in ("http", "https") or not re.fullmatch(r"[a-z0-9_-][a-z0-9._-]*|[0-9a-f:]*:[0-9a-f:.]*", host):
         raise ValueError(f"not an http(s) address: {address!r}")
     return url, host
 
@@ -359,7 +359,8 @@ def repository_in(text: str, path: str = "") -> tuple[list[str], str]:
     folder = re.search(r"(?:^|&)subdirectory=([^&]+)", after)
     path = encode_path(path or (unquote(folder[1]) if folder else ""))
     odd = ".." in [*name.split("/"), *path.split("/")] or not re.fullmatch(r"[\w.~/-]+", name, re.A)
-    if page or odd or GITHUB_PAGES.match(whole) or ARCHIVE.search(name) or AT_HOME.fullmatch(host.partition(":")[0]):
+    archive = ARCHIVE.search(name) and not (host in SITES.values() and name.count("/") == 1)  # there a repository can be called skills.zip
+    if page or odd or archive or GITHUB_PAGES.match(whole) or AT_HOME.fullmatch(host.partition(":")[0]):
         raise ValueError(f"cannot read {text!r} as a repository; give its public address, and the directory separately")
     version = read[2] or (after if re.fullmatch(r"[\w./-]+", after, re.A) else "")
     plain = whole.rstrip(".")  # a full stop can belong to the sentence around the address

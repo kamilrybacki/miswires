@@ -50,12 +50,14 @@ def texts(entry: dict):
 
 
 def names(entry: dict):
-    """Names and paths that whoever published the content could choose, with their location. A repository and a host stay as
-    they are, because people find the content by them."""
+    """Names, paths and versions that whoever published the content could choose, with their location. A repository and a host
+    stay as they are, because people find the content by them."""
     data = entry["database_specific"]
     for field in ("path", "name", "marketplace", "url"):
         if field in data["source"]:
             yield f"database_specific.source.{field}", data["source"][field]
+    for index, version in enumerate(data["source"].get("versions", [])):
+        yield f"database_specific.source.versions[{index}]", version
     if "display_name" in data:
         yield "database_specific.display_name", data["display_name"]
     for index, item in enumerate(data["digests"].get("files", [])):
@@ -63,7 +65,8 @@ def names(entry: dict):
     for index, item in enumerate(data["evidence"]):
         yield from ((f"database_specific.evidence[{index}].{field}", item[field]) for field in ("file", "tool") if field in item)
     for index, item in enumerate(data.get("iocs", [])):
-        yield f"database_specific.iocs[{index}].value", item["value"]
+        if item["type"] == "url":
+            yield f"database_specific.iocs[{index}].value", item["value"]
 
 
 # --- our own words ---------------------------------------------------------------

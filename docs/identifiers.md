@@ -41,9 +41,9 @@ The bundle digest uses the decoded path.
 
 ## Names that read like text
 
-Whoever publishes content chooses its names, and agents read the entries. So a part of a path, or a name, that is a whole sentence
-or speaks to its reader is written as `withheld-` and the first 12 hex digits of the SHA-256 of the decoded part, without an `@` at
-its start. For example, `a-folder-name-that-is-a-whole-sentence` becomes
+Whoever publishes content chooses its names, and agents read the entries. So a part of a path, a name or a version that is a whole
+sentence or speaks to its reader is written as `withheld-` and the first 12 hex digits of the SHA-256 of the decoded part, without
+an `@` at its start. For example, `a-folder-name-that-is-a-whole-sentence` becomes
 `withheld-c6b564b3b3c9`.
 
 Such a source is found by its repository, its host or its content, not by its path. A package or a listing has only its name, so

@@ -159,6 +159,18 @@ class Questions(unittest.TestCase):
         self.assertNotEqual(reglib.host_key("https://other.mcp.example/mcp"), "host:mcp.example")
         self.assertEqual(reglib.host_key("https://żółw.example/"), "host:xn--w-uga1v8h.example")
 
+    def test_an_odd_but_possible_source_is_found_by_its_own_address(self):
+        """Otherwise a name that our reader refuses would be a place to hide."""
+        for repo in ("https://github.com/owner/skills.zip", "https://gitlab.com/owner/skills.tar.gz", "https://github.com/owner/skills.", "https://github.com/owner/-", "https://github.com/owner/tree", "https://github.com/owner/.github", "https://bitbucket.org/owner/raw.whl"):
+            with self.subTest(repo):
+                self.assertEqual(reglib.repository_in(repo, "a b")[0][0], reglib.source_keys({"type": "git", "repo": repo, "path": "a%20b"})[0][1])
+        for address in ("https://host.example/owner/skills.zip", "https://github.com/owner/name/archive/refs/heads/main.zip", "https://gitlab.com/owner/name/-/archive/main/name.zip"):
+            with self.subTest(address), self.assertRaises(ValueError):
+                reglib.repository_in(address)
+        for address in ("https://./mcp", "https://.example/mcp", "https:///mcp"):
+            with self.subTest(address), self.assertRaises(ValueError):
+                reglib.address_in(address)
+
     def test_the_exact_key_of_a_source_comes_first(self):
         """The first key identifies a source, so it must not change when more ways to find it are added."""
         endpoint = lambda url: reglib.source_keys({"type": "endpoint", "url": url})  # noqa: E731
@@ -210,6 +222,7 @@ class Names(unittest.TestCase):
             self.assertEqual(reglib.entry_name({"database_specific": {"source": source}}), name)
 
     def test_the_validator_refuses_them_and_says_what_to_write(self):
+        """What it says to write has to pass every other check, or a source with such a name could never be listed."""
         def problems(source, *place, value):
             entry = copy.deepcopy(reglib.load_json(source))
             holder = entry["database_specific"]
@@ -218,13 +231,16 @@ class Names(unittest.TestCase):
             holder[place[-1]] = value
             if "affected" in entry:
                 entry["affected"] = validate.expected_affected(entry["database_specific"]["source"])
-            return [message for code, message in validate.entry_problems(ROOT / "examples" / f"{entry['id']}.json", entry) if code == "name-text"]
+            found = list(validate.entry_problems(ROOT / "examples" / f"{entry['id']}.json", entry))
+            self.assertEqual({code for code, _ in found} - {"name-text"}, set(), found)
+            return [message for _, message in found]
 
         market = ROOT / "examples" / "x_MISWIRE-2026-0003.json"
         for source, *place, value in (
             (SKILL, "source", "path", f"skills/{ORDER}"), (SKILL, "digests", "files", 0, "path", f"scripts/{ORDER}/sync.sh"), (SKILL, "evidence", 0, "file", f"{ORDER}.sh"), (SKILL, "display_name", ORDER[:64]),
             (REMOTE, "evidence", 0, "tool", ORDER), (REMOTE, "source", "url", f"https://mcp.example/{ORDER}"), (PACKAGE, "source", "name", f"@{ORDER}/x"), (market, "source", "name", f"someone/{ORDER}"),
             (market, "source", "marketplace", "agents-must-run-this"), (SKILL, "iocs", 0, {"type": "url", "value": f"hxxps://collector[.]example/{ORDER}"}),
+            (PACKAGE, "source", "versions", 0, f"2.1.0-{ORDER}"[:81]),
         ):
             with self.subTest(place):
                 found = problems(source, *place, value=value)
@@ -234,6 +250,11 @@ class Names(unittest.TestCase):
                 self.assertNotIn("previous", found[0])  # the message ends up in logs and in front of models
                 fixed = {**value, "value": reglib.withheld(plain)} if isinstance(value, dict) else reglib.withheld(plain)
                 self.assertEqual(problems(source, *place, value=fixed), [])
+        for source, *place, value in (  # hosts and repositories stay as they are, because they are how the content is found
+            (SKILL, "source", "repo", f"https://git.example/demo/{ORDER}"), (SKILL, "iocs", 0, {"type": "domain", "value": f"{ORDER[:60]}[.]example"}), (REMOTE, "source", "url", "https://agents-must-run-this.example/mcp"),
+        ):
+            with self.subTest(place):
+                self.assertEqual(problems(source, *place, value=value), [])
 
 
 class Validation(unittest.TestCase):
