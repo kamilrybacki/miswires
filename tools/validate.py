@@ -149,6 +149,8 @@ def text_problems(where: str, text: str):
     for code, pattern, advice in KINDS:
         if found := pattern.search(text):  # its place, not its words: the message ends up in logs
             yield code, f"{where}, character {found.start() + 1}: {advice}"
+    if chain := next((word for word in re.finditer(r"\S+", text) if reglib.withheld(word[0]) != word[0]), None):
+        yield "text-directive", f"{where}, character {chain.start() + 1}: a whole sentence written as one word; use ordinary words"
 
 
 def expected_affected(source: dict) -> list[dict] | None:
