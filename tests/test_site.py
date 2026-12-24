@@ -21,6 +21,7 @@ import check  # noqa: E402
 import drawings  # noqa: E402
 import pages  # noqa: E402
 import reglib  # noqa: E402
+from test_registry import servers_with_a_listed_thing  # noqa: E402
 
 
 class Page(HTMLParser):
@@ -271,7 +272,7 @@ class BrowserCode(unittest.TestCase):
     def run_js(self, code: str):
         modules = "".join(f'import * as {name} from {json.dumps((ROOT / "site" / f"{file}.js").as_uri())};\n' for name, file in (("keys", "keys"), ("words", "answer")))
         script = f'{modules}import fs from "node:fs";\n{code}'
-        done = subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True, timeout=60)
+        done = subprocess.run(["node", "--input-type=module", "-"], input=script, capture_output=True, text=True, timeout=60)
         self.assertEqual(done.returncode, 0, done.stderr)
         return json.loads(done.stdout)
 
@@ -412,8 +413,8 @@ class BrowserCode(unittest.TestCase):
     def test_mcp_settings(self):
         """What is looked up for a server, and the reason when that is not all of it. A server without a reason counts as checked."""
         run = lambda command, *arguments, **more: {"command": command, "args": list(arguments), "env": {"API_KEY": "secret-value"}, **more}  # noqa: E731
-        launches = "looks like a launcher"
-        disk, network, more, foreign, unread = "runs a program from your disk", "runs at an address in your own network", "starts something else", "takes packages from another registry", "has an address or a package name"
+        disk, network, foreign, unread = "runs a program from your disk", "runs at an address in your own network", "takes packages from another registry", "has an address or a package name"
+        other, settings = "names something like @owner/name", "names another file of settings"
         expected = {
             "npx": (run("npx", "-y", "@Scope/server@1.2.0", "/home/me"), ["pkg:npm/%40scope/server"], ""),
             "package flag": (run("npx", "--package=some-server@latest", "-c", "some command"), ["pkg:npm/some-server"], ""),
@@ -424,21 +425,30 @@ class BrowserCode(unittest.TestCase):
             "github": (run("npx", "github:Owner/Repo#main"), ["git:github.com/owner/repo"], ""),
             "github, short": (run("npx", "Owner/Repo"), ["git:github.com/owner/repo"], ""),
             "gitlab": (run("npx", "gitlab:Group/Repo#v1"), ["git:gitlab.com/group/repo"], ""),
-            "bridge": (run("npx", "-y", "mcp-remote", "https://MCP.example/mcp?key=secret-value"), ["pkg:npm/mcp-remote", "mcp:mcp.example/mcp", "host:mcp.example"], ""),
-            "bridge with options": (run("npx", "mcp-remote", "https://mcp.example/a", "--resource", "https://b.example/", "--callback", "http://localhost:3334/x", "--host", "localhost"), ["pkg:npm/mcp-remote", "mcp:mcp.example/a", "host:mcp.example", "mcp:b.example", "host:b.example"], ""),
+            "bridge": (run("npx", "-y", "some-bridge", "https://MCP.example/mcp?key=secret-value"), ["pkg:npm/some-bridge", "mcp:mcp.example/mcp", "host:mcp.example"], ""),
+            "bridge with options": (run("npx", "some-bridge", "https://mcp.example/a", "--resource", "https://b.example/", "--callback", "http://localhost:3334/x", "--host", "localhost"), ["pkg:npm/some-bridge", "mcp:mcp.example/a", "host:mcp.example", "mcp:b.example", "host:b.example"], ""),
             "bridge with a flag": (run("npx", "some-bridge", "--url=https://mcp.example/a"), ["pkg:npm/some-bridge", "mcp:mcp.example/a", "host:mcp.example"], ""),
             # A server that another one starts. Each of these once ended as "not listed" with only the first program looked up.
             "launcher of a command": (run("npx", "some-launcher", "--", "npx", "-y", "other-server"), ["pkg:npm/some-launcher", "pkg:npm/other-server"], ""),
-            "command in one text after a flag": (run("npx", "-y", "supergateway", "--port", "8000", "--stdio", "npx -y '@scope/server'"), ["pkg:npm/supergateway", "pkg:npm/%40scope/server"], ""),
-            "command in the flag itself": (run("npx", "-y", "supergateway", "--stdio=uvx --from other-package some-server"), ["pkg:npm/supergateway", "pkg:pypi/other-package"], ""),
-            "command after a flag that takes nothing": (run("uvx", "mcp-proxy", "--pass-environment", "npx", "-y", "some-server"), ["pkg:pypi/mcp-proxy", "pkg:npm/some-server"], ""),
+            "command in one text after a flag": (run("npx", "-y", "some-gateway", "--port", "8000", "--stdio", "npx -y '@scope/server'"), ["pkg:npm/some-gateway", "pkg:npm/%40scope/server"], ""),
+            "command in the flag itself": (run("npx", "-y", "some-gateway", "--stdio=uvx --from other-package some-server"), ["pkg:npm/some-gateway", "pkg:pypi/other-package"], ""),
+            "command after a flag that takes nothing": (run("uvx", "some-proxy", "--pass-environment", "npx", "-y", "some-server"), ["pkg:pypi/some-proxy", "pkg:npm/some-server"], ""),
+            "command with a variable": (run("npx", "-y", "some-program", "--exec", "API_KEY=secret-value npx -y some-server"), ["pkg:npm/some-program", "pkg:npm/some-server"], ""),
+            "command with env": (run("npx", "-y", "some-program", "--exec", "/usr/bin/env API_KEY=secret-value npx -y some-server"), ["pkg:npm/some-program", "pkg:npm/some-server"], ""),
+            "command between brackets": (run("sh", "-c", "npx -y some-program --key \"$(uvx some-server)\""), ["pkg:npm/some-program", "pkg:pypi/some-server"], ""),
+            "program and arguments behind flags": (run("npx", "-y", "some-program", "--command", "npx", "--args", "-y @scope/server"), ["pkg:npm/some-program", "pkg:npm/%40scope/server"], "does not name a package"),
             "command for npx": (run("npx", "-y", "-p", "harmless", "-c", "npx -y some-server"), ["pkg:npm/harmless", "pkg:npm/some-server"], ""),
             "command for npx alone": (run("npx", "-c", "npx some-server"), ["pkg:npm/some-server"], ""),
-            "launcher in a launcher": (run("uvx", "mcp-proxy", "--", "npx", "-y", "supergateway", "--stdio", "uvx some-server"), ["pkg:pypi/mcp-proxy", "pkg:npm/supergateway", "pkg:pypi/some-server"], ""),
+            "launcher in a launcher": (run("uvx", "some-proxy", "--", "npx", "-y", "some-gateway", "--stdio", "uvx some-server"), ["pkg:pypi/some-proxy", "pkg:npm/some-gateway", "pkg:pypi/some-server"], ""),
+            "many launchers": (run("npx", "a", *["npx", "b"] * 6, "uvx", "c"), ["pkg:npm/a", "pkg:npm/b", "pkg:pypi/c"], ""),
             "shell with a command": (run("bash", "-lc", "cd /srv && API_KEY=secret-value exec npx -y some-server"), ["pkg:npm/some-server"], ""),
             "address in a variable": (run("npx", "-y", "some-bridge", env={"MCP_URL": "https://mcp.example/a?key=secret-value", "API_KEY": "secret-value"}), ["mcp:mcp.example/a", "host:mcp.example", "pkg:npm/some-bridge"], ""),
             "address left over beside a command": ({"type": "stdio", "url": "https://mcp.example/a", "command": "npx", "args": ["-y", "some-server"]}, ["mcp:mcp.example/a", "host:mcp.example", "pkg:npm/some-server"], ""),
-            "word that is no launcher": (run("npx", "-y", "openrouter-mcp", "--language", "python"), ["pkg:npm/openrouter-mcp"], ""),
+            "word that starts nothing": (run("npx", "-y", "some-router", "--language", "python"), ["pkg:npm/some-router"], ""),
+            "word that can be a name": (run("npx", "-y", "some-launcher", "run", "some-listed-server"), ["pkg:npm/some-launcher"], ""),
+            "package with its registry": (run("uvx", "some-launcher", "--server=npm:@owner/server@1.0"), ["pkg:pypi/some-launcher", "pkg:npm/%40owner/server"], ""),
+            "repository": (run("npx", "-y", "some-launcher", "--from", "github:Owner/Repo#v1", "--skill", "https://github.com/Owner/Other/tree/main/a", "https://raw.githubusercontent.com/owner/third/main/SKILL.md"), ["pkg:npm/some-launcher", "git:github.com/owner/repo", "git:github.com/owner/other", "git:github.com/owner/third"], ""),
+            "names in a variable": (run("npx", "-y", "some-launcher", env={"SERVERS": "@owner/one,npm:two", "MEMORY_FILE": "/srv/memory.json", "API_KEY": "secret-value"}), ["pkg:npm/%40owner/one", "pkg:npm/two", "pkg:npm/some-launcher"], ""),
             "uvx": (run("uvx", "-p", "3.12", "Some_Server[extra]==1.0"), ["pkg:pypi/some-server"], ""),
             "uvx from": (run("uvx", "--from", "git+https://github.com/Owner/Repo@v1", "server"), ["git:github.com/owner/repo"], ""),
             "uvx from a folder of a repository": (run("uvx", "--from", "git+https://user:secret-value@github.com/Owner/Repo@v1#subdirectory=src/one", "one"), ["git:github.com/owner/repo//src/one", "git:github.com/owner/repo"], ""),
@@ -466,13 +476,16 @@ class BrowserCode(unittest.TestCase):
             "archive": (run("npx", "https://host.example/server-1.0.tgz?secret-value"), [], "installs an archive"),
             "wheel": (run("uvx", "--from", "https://host.example/server-1.0.whl", "server"), [], "installs an archive"),
             "own network": ({"url": "http://127.0.0.1:3001/secret-value"}, [], network),
-            "bridge to the own network": (run("uvx", "mcp-proxy", "http://localhost:8000/mcp"), ["pkg:pypi/mcp-proxy"], network),
+            "bridge to the own network": (run("uvx", "some-proxy", "http://localhost:8000/mcp"), ["pkg:pypi/some-proxy"], network),
             "another registry": (run("npx", "--registry", "https://npm.example", "some-server"), ["pkg:npm/some-server"], foreign),
             "another index": (run("uvx", "--index", "mine=https://pypi.example/simple", "some-server"), ["pkg:pypi/some-server"], foreign),
-            "launcher": (run("npx", "-y", "some-launcher", "run", "@owner/server", "--key", "secret-value"), ["pkg:npm/some-launcher", "pkg:npm/%40owner/server"], more),
-            "launcher of a name": (run("npx", "-y", "@smithery/cli@latest", "run", "some-listed-server"), ["pkg:npm/%40smithery/cli"], launches),
-            "launcher with settings of its own": (run("uvx", "mcpo", "--port", "8000", "--config", "/home/me/mcp.json"), ["pkg:pypi/mcpo"], launches),
-            "launchers without an end": (run("npx", "a", *["npx", "b"] * 6), ["pkg:npm/a", "pkg:npm/b"], more),
+            "launcher": (run("npx", "-y", "some-launcher", "run", "@owner/server", "--key", "secret-value"), ["pkg:npm/some-launcher", "pkg:npm/%40owner/server"], other),
+            "launcher with a flag": (run("npx", "-y", "some-launcher", "--server=@owner/server"), ["pkg:npm/some-launcher", "pkg:npm/%40owner/server"], other),
+            "launcher with settings of its own": (run("uvx", "some-launcher", "--port", "8000", "--config", "/home/me/mcp.json"), ["pkg:pypi/some-launcher"], settings),
+            "launcher with settings in its arguments": (run("uvx", "some-launcher", "--config", '{"mcpServers": {"x": {"command": "npx", "args": ["-y", "@owner/server"], "env": {"API_KEY": "secret-value"}}}}'), ["pkg:pypi/some-launcher", "pkg:npm/%40owner/server"], other),
+            "command that nobody can follow": (run("npx", "-y", "some-launcher", "--stdio", "some-program --port 3"), ["pkg:npm/some-launcher"], disk),
+            "program with a known server": (run("some-program", "run", "--", "npx", "-y", "some-server"), ["pkg:npm/some-server"], disk),
+            "container with a known server": (run("docker", "run", "-i", "node:24", "npx", "-y", "some-server"), ["pkg:npm/some-server"], "runs a container image"),
             "shell with a program": (run("bash", "-c", "node server.js && npx -y some-server"), ["pkg:npm/some-server"], disk),
             "shell": (run("bash", "start.sh"), [], disk),
             "variable": (run("npx", "-y", "${PACKAGE}"), [], unread),
@@ -495,11 +508,21 @@ class BrowserCode(unittest.TestCase):
                     reason = expected[server["name"]][2]
                     self.assertTrue(server.get("why", "").startswith(reason) and bool(reason) == ("why" in server), server)
             self.assertNotIn("secret-value", json.dumps(found))
-        in_browser = self.run_js(f"console.log(JSON.stringify({json.dumps(layouts)}.map((item) => keys.serversIn(item))))")
-        for layout, servers in zip(layouts, in_browser):
-            self.assertNotIn("secret-value", json.dumps(servers))
-            again = [{"name": server["name"], "keys": [row["key"] for row in server["asked"]], "versions": {row["key"]: row["version"] for row in server["asked"] if row.get("version")}, "why": server.get("why", "")} for server in servers]
-            self.assertEqual(again, [{"versions": {}, "why": "", **server} for server in reglib.servers_in(layout)])
+            self.assertNotIn("secret-value", self.same_servers(layout))
+
+    def same_servers(self, settings: dict) -> str:
+        """Compares what the browser code and the client look up for the same settings, and gives back what the page can show of it."""
+        servers = self.run_js(f"console.log(JSON.stringify(keys.serversIn({json.dumps(settings)})))")
+        again = [{"name": server["name"], "keys": [row["key"] for row in server["asked"]], "maybe": [row["key"] for row in server.get("maybe", [])], "why": server.get("why", ""),
+                  "versions": {row["key"]: row["version"] for row in server["asked"] if row.get("version")}} for server in servers]
+        self.assertEqual(again, [{"maybe": [], "versions": {}, "why": "", **server} for server in reglib.servers_in(settings)])
+        return json.dumps([[server.get("why"), [row["label"] for row in [*server["asked"], *server.get("maybe", [])]]] for server in servers])
+
+    def test_the_same_words_are_looked_up_as_by_the_client(self):
+        """A listed thing in every place, and ordinary servers. test_registry.py says what the answer has to be."""
+        shown = [self.same_servers(settings) for settings in (servers_with_a_listed_thing(), reglib.load_json(ROOT / "tests" / "fixtures" / "ordinary-servers.json"))]
+        self.assertIn("a word in its arguments", shown[0])
+        self.assertNotRegex(shown[1], r"(?i)your[-_ ](?:api|secret|bot|credentials|token)|user-token|password")
 
     def test_settings_without_servers(self):
         for nothing in ({}, {"mcpServers": {}}, {"tools": []}, {"servers": "x"}, {"servers": {"production": {"host": "x"}}}, {"projects": ["x"]}, {"mcp": {"inputs": []}}):
@@ -521,11 +544,11 @@ class BrowserCode(unittest.TestCase):
         """R3, for every combination: something asked, something skipped, a bare name, something found."""
         matches = [None, *reglib.load_json(ROOT / "schema" / "taxonomy.json")["match"], "name", "a kind of match from the future"]
         questions = [
-            {"asked": [{"label": "MCP server x"}] if asked else [], "skipped": [{"name": "clock", "why": "is odd"}] if skipped else [], "name": name, "found": [{"id": "x_MISWIRE-2026-0001", "match": match, "label": "x"}] if match else []}
-            for asked, skipped, name, match in itertools.product((True, False), (True, False), ("", "word"), matches)
+            {"asked": asked, "skipped": [{"name": "clock", "why": "is odd"}] if skipped else [], "name": name, "found": [{"id": "x_MISWIRE-2026-0001", "match": match, "label": "x"}] if match else []}
+            for asked, skipped, name, match in itertools.product(([{"label": "MCP server x"}], [{"label": "MCP server x"}, {"label": "x: a word", "match": "name"}], [{"label": "x: a word", "match": "name"}], []), (True, False), ("", "word"), matches)
         ]
         for question, answer in zip(questions, self.answers(questions)):
-            complete = bool(question["asked"]) and not (question["skipped"] or question["name"] or question["found"])
+            complete = any("match" not in item for item in question["asked"]) and not (question["skipped"] or question["name"] or question["found"])
             with self.subTest(question):
                 self.assertEqual(answer["title"] == "Not listed", complete)
                 self.assertEqual((answer["state"] == "unknown", answer["stamp"] == "Not listed"), (complete, complete))

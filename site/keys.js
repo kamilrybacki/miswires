@@ -26,7 +26,7 @@ export function gitKey(address, path = '') {
   const url = new URL(short ? `ssh://${short[1]}/${short[2]}` : address);
   const host = url.hostname.toLowerCase().replace(/^www\.|\.+$/g, '');
   let repo = url.pathname.replace(/^\/+|\/+$/g, '').replace(/\.git$/, '');
-  if (!host || !repo) throw new Error('This is not the address of a repository.');
+  if (!host || !repo || host.includes(':')) throw new Error('This is not the address of a repository.');
   if (host === 'github.com' && repo.split('/').length !== 2) throw new Error('Give the repository as owner/name.');
   if (CASE_INSENSITIVE.has(host)) repo = repo.toLowerCase();
   const port = url.port && url.port !== '22' && url.port !== '443' ? `:${url.port}` : '';
@@ -89,11 +89,11 @@ function withheldForm(key, name) {
   return async () => key((await Promise.all(parts.map(async ([at, part]) => at + (readsLikeText(part) ? `withheld-${(await sha256(part)).slice(0, 12)}` : part)))).join('/'));
 }
 
-/** What to look up for rows from keysFor() or serversIn(): [{ kind, label, version, hash }]. */
+/** What to look up for rows from keysFor() or serversIn(): [{ kind, label, version, hash, match }]. */
 export async function lookupsFor(rows) {
-  const found = await Promise.all(rows.map(async ({ label, key, version, withheld }) => {
+  const found = await Promise.all(rows.map(async ({ key, withheld, ...row }) => {
     const forms = [key, ...(withheld ? [await withheld()] : [])];
-    return Promise.all(forms.map(async (form) => ({ kind: 'source', label, version, hash: await sha256(form) })));
+    return Promise.all(forms.map(async (form) => ({ kind: 'source', ...row, hash: await sha256(form) })));
   }));
   return found.flat().filter((row, index, all) => all.findIndex((other) => other.hash === row.hash) === index);
 }
@@ -249,9 +249,14 @@ function readingsOfPage(url) {
     return [folderOn('github.com', parts) ?? repositoryIn(`https://github.com/${parts[0]}/${parts[1]}`)];
   }
   // Any other address: a remote server, or a repository on a host of its own. Its page can lie deeper than the repository.
-  const whole = parts.join('/').split('/-/')[0];
-  const repositories = parts.length > 1 ? [...new Set([whole, parts.slice(0, 2).join('/')])].map((name) => attempt(() => repositoryIn(`https://${url.host}/${name}`))) : [];
-  return [addressIn(url.href), attempt(() => folderOn(url.host, parts)), ...repositories].filter(Boolean);
+  return [addressIn(url.href), attempt(() => folderOn(url.host, parts)), ...repositoriesAt(`https://${url.host}/${parts.join('/')}`)].filter(Boolean);
+}
+
+/** Every repository that an address can show. Its page can lie deeper than the repository. */
+function repositoriesAt(address) {
+  const parts = address.split(/[?#]|\/-\//)[0].split('/');
+  const [site, names] = [parts.slice(0, 3).join('/').replace('raw.githubusercontent.com', 'github.com'), parts.slice(3).filter(Boolean)];
+  return names.length > 1 ? [...new Set([names.length, 2])].map((size) => attempt(() => repositoryIn(`${site}/${names.slice(0, size).join('/')}`))).filter(Boolean) : [];
 }
 
 /** A directory or a file inside a repository, as GitHub, GitLab and similar sites show it. */
@@ -320,8 +325,6 @@ const SHELLS = ['bash', 'sh', 'zsh'];
 const PROGRAMS = new Set([...Object.keys(RUNNERS), ...SHELLS, 'node', 'python', 'python3', 'deno', 'docker', 'podman']);
 const FETCHERS = new Set(['npx', 'bunx', 'pnpx', 'uvx', 'pipx']); // these names mean nothing else, so they count as a command even after a flag
 const CALLS = ['-c', '--call']; // npm exec -c "a command"
-// A launcher starts or joins other servers. When its arguments do not show which ones, the answer has to say so.
-const LAUNCHER = /proxy|gateway|bridge|launcher|smithery|metamcp|mcpm|(?<![a-z])mcpo(?![a-z])|mcp-?(?:remote|router|hub|runner|installer|(?:get|run)(?![a-z]))|remote-?mcp/i;
 const NAMES_PACKAGE = { npm: ['-p', '--package'], pypi: ['--from', '--spec'] };
 const ADDS_PACKAGE = { npm: [], pypi: ['--with', '-w'] };
 const OTHER_REGISTRY = ['--registry', '--index-url', '-i', '--index', '--default-index', '--extra-index-url', '--find-links'];
@@ -331,8 +334,19 @@ const WITH_VALUE = new Set([
   '--workspace', '--userconfig', '--loglevel', '--node-options', '--with-editable', '--with-requirements', '--env-file', '--config-file', '--constraints', '--exclude-newer', '--pip-args',
 ]);
 const SWITCH = /^(?:--?|-[a-zA-Z]|--(?:yes|quiet|silent|verbose|bun|isolated|offline|refresh|reinstall|upgrade|native-tls|managed-python|(?:no|prefer|ignore)(?:-[\w-]+)?))$/;
-const LOCAL = /^[./~]|^[a-z]:[\\/]|^file:|\.(py|js|ts|mjs|cjs)$/i;
-const SCRIPT = /\.(?:py|[cm]?[jt]sx?)(?::\w+)?$/i;
+const LOCAL = /^[./~]|^[a-z]:\/|\\|^file:|\.(py|js|ts|mjs|cjs)$/i;
+const SCRIPT = /\.(?:py|[cm]?[jt]sx?|sh|ps1|bat|cmd|exe)(?::\w+)?$/i;
+const READS_FILE = ['--config-file', '--userconfig', '--with-requirements'];
+
+// What stands in the arguments of a server: a word, a list, a command in quotation marks, JSON.
+const WORDS = /[^\s"'`(){}<>,;|&]*?(?:http|ws)s?:\/\/[^\s"'`<>,;|)]+|[^\s"'`(){}<>,;|&]+/g;
+const BREAKS = /&&|\|\||[;|()`\n]/; // between two commands
+// Words that say by their form what they name.
+const NAMED = /^(?:(?:http|ws)s?:\/\/.*|@[\w.-]+\/[\w.-]+(?:@.*)?|(?:npm|pypi|cargo|crates\.io|pkg):.+|(?:github|gitlab|bitbucket):[\w.-]+\/.+|git\+.+|(?:ssh|git):\/\/.+|git@.+:.+)$/i;
+const SETTINGS = /\.(?:json[c5]?|ya?ml|toml|ini|cfg|conf)(?:[?#].*)?$/i;
+const BEFORE = /^(?:-[\w.-]*=(?!=)|[\w.-]+=(?!=|\S*\s))?/; // --server= in --server=@scope/name, but nothing in some-server==1.0 or in A=1 npx some-server
+const CONFIG = /^-{0,2}(?:[\w-]+[-_])?(?:config|settings)(?:[-_]?(?:file|path))?$/i; // a flag before a file of settings
+const SECRET = /(?:key|token|secret|password|passwd|passphrase|pwd|auth|authorization|credential|cookie|session|(?<![a-z])(?:pass|pat|pin))s?["']?\s*[:=]/i; // and behind it a word that nobody looks up
 
 // Why a server was not checked, or not all of it. The words follow the name of the server.
 const ON_DISK = 'runs a program from your disk; check its folder instead';
@@ -340,8 +354,8 @@ const CONTAINER = 'runs a container image, which this registry does not cover';
 const ARCHIVED = 'installs an archive from an address; unpack it and check the folder';
 const OWN_NETWORK = 'runs at an address in your own network, which says nothing about it; check its folder or its list of tools';
 const FOREIGN = 'takes packages from another registry, where the same name can be something else';
-const STARTS_MORE = 'starts something else that its arguments name, and that was not checked';
-const LAUNCHES = 'looks like a launcher for other servers, and its arguments do not show which ones';
+const ELSEWHERE = 'names something like @owner/name in its arguments, which was looked up on npm only; the program can take it from another place';
+const MORE_SETTINGS = 'names another file of settings, which was not read; check that file too';
 const UNREAD = 'has an address or a package name that cannot be read';
 const NO_PACKAGE = 'does not name a package';
 const NOTHING = 'has neither a command nor an address';
@@ -354,11 +368,11 @@ export function parseSettings(text) {
 }
 
 /**
- * The servers in the settings of an MCP client: [{ name, asked: [{ label, key, version, withheld }], why }].
+ * The servers in the settings of an MCP client: [{ name, asked: [{ label, key, version, withheld }], maybe, why }].
  *
- * `why` says that a server was not looked up, or not all of it; `asked` can still hold the part that was. Nothing but
- * names and addresses is read, so secrets and other settings stay out of the result. A server that starts another one,
- * as a bridge does, is followed to that one.
+ * `maybe` has the same rows for mere words in the arguments, which can be the name of something and can be anything else, even a
+ * password: they are looked up too, but their label does not repeat them. `why` says that a server was not looked up, or not
+ * all of it. Everything else in the settings stays out of the result.
  */
 export function serversIn(settings) {
   const found = new Map();
@@ -383,95 +397,155 @@ function groupsIn(settings) {
   }).filter(([group]) => isObject(group));
 }
 
-/** What to look up for one server, and why that is not all of it. */
+/**
+ * What to look up for one server, and why that is not all of it.
+ *
+ * One rule holds for every program: whatever word in its arguments can name a package, an address or a repository is looked up,
+ * also behind a flag or an equals sign. A command in there is followed. A program on the disk or another file of settings can
+ * hold more, so the answer has to say that nobody looked into it.
+ */
 function sourceOf(server) {
-  const found = [];
-  const reasons = [];
+  const [found, maybe, reasons] = [[], [], []];
+  const commands = [commandOf(server)].filter((words) => words.length); // it grows, because the arguments of a program can hold another command
   const take = (read, text, needed = true) => {
     const reading = attempt(() => read(text));
     if (reading) found.push(reading);
     else if (needed) reasons.push(reasonFor(text));
   };
-  const address = [server.url, server.serverUrl, server.httpUrl].find((value) => value && typeof value === 'string') ?? '';
-  const variables = Object.values(isObject(server.env) ? server.env : {}).filter((value) => typeof value === 'string' && /^https?:\/\/\S+$/.test(value));
 
-  /** A command, and whatever its arguments start in turn. */
-  const follow = (words, depth = 0) => {
-    const program = programOf(words[0]);
-    let inner = [];
-    if (depth > 3) reasons.push(STARTS_MORE);
-    else if (SHELLS.includes(program)) {
-      inner = scriptOf(words).split(/&&|\|\||[;|\n]/).map((part) => withoutPrefix(split(part))).filter((part) => part.length && !['cd', 'export', 'set'].includes(part[0]));
-      if (!inner.length) reasons.push(ON_DISK);
-    } else if (Object.hasOwn(RUNNERS, program)) {
-      const [ecosystem] = RUNNERS[program];
-      const { packages, guesses, rest, calls, reason } = packagesIn(program, words.slice(1));
-      if (reason) reasons.push(reason);
-      for (const name of guesses) take((text) => packageOf(ecosystem, text), name, false);
-      for (const name of packages) take((text) => packageOf(ecosystem, text), name);
-      inner = calls.map(split).filter((call) => call.length && PROGRAMS.has(programOf(call[0]))); // another word is a program of the package
-      let joined = Boolean(address || variables.length);
-      for (const [index, word] of rest.entries()) {
-        const own = index === 0 || !/^--?\w[^=]*$/.test(rest[index - 1]); // not the value of the flag before it
-        const value = word.replace(/^--?[\w-]+=/, ''); // --stdio="npx some-server" and --url=https://…
-        const first = programOf(split(value)[0] ?? '');
-        if (/^https?:\/\/\S+$/.test(value)) {
-          take(addressIn, value, own && value === word); // mcp-remote and similar bridges take the address of the real server
-          joined = true;
-        } else if (value.trim().includes(' ') && PROGRAMS.has(first)) inner.push(split(value));
-        else if ((own ? PROGRAMS : FETCHERS).has(first)) {
-          inner.push(rest.slice(index)); // everything after it belongs to it
-          break;
-        } else if (own && SCRIPT.test(word)) reasons.push(ON_DISK);
-        else if (own && /^@[\w.-]+\/[\w.-]+(?:@\S*)?$/.test(word)) {
-          take((text) => packageOf(ecosystem, text), word, false); // often a package, but the launcher can mean something else by it
-          reasons.push(STARTS_MORE);
-        }
-      }
-      if (!packages.length && !inner.length && !reasons.length) reasons.push(NO_PACKAGE);
-      else if (!inner.length && !joined && packages.some((name) => LAUNCHER.test(name))) reasons.push(LAUNCHES);
-    } else reasons.push(['docker', 'podman'].includes(program) ? CONTAINER : ON_DISK);
-    for (const command of inner) follow(command, depth + 1);
+  /** Every word of an argument. It is its own when it is not the value of a flag. */
+  const look = (text, flag = '', own = false) => {
+    const secret = SECRET.test(`${flag}=${text}`);
+    for (const word of wordsIn(text)) {
+      const more = SETTINGS.test(word) || (CONFIG.test(flag) && word === text && /[./\\]/.test(word));
+      if (more) reasons.push(MORE_SETTINGS);
+      if (NAMED.test(word)) {
+        take(named, word, own || reasonFor(word) !== OWN_NETWORK);
+        if (word.startsWith('@')) reasons.push(ELSEWHERE);
+        else if (reasonFor(word) === ARCHIVED) reasons.push(ARCHIVED);
+        maybe.push(...repositoriesAt(word));
+      } else if (!more && !secret) maybe.push(...meaningsOf(word));
+    }
   };
 
-  const words = commandOf(server);
+  /** An argument with several words. The commands in it are followed, and what is none is looked at word by word. */
+  const enter = (text, flag, runs) => {
+    for (const part of text.split(BREAKS)) {
+      const command = commandIn(split(part));
+      if (runs(command)) commands.push(command);
+      else look(part, flag);
+    }
+  };
+
+  const address = [server.url, server.serverUrl, server.httpUrl].find((value) => value && typeof value === 'string') ?? '';
   if (address) take(addressIn, address);
-  for (const value of variables) take(addressIn, value, false); // a bridge can also get the address of the real server from here
-  if (words.length) follow(words);
-  else if (!address) reasons.push(NOTHING);
-  const rows = found.flatMap(({ keys, ...more }) => keys.map((key) => ({ label: key.startsWith('mcp:') ? `its address on ${key.slice(4).split('/')[0]}` : labelOf(key), key, ...more })));
-  return { asked: rows.filter((row, index) => rows.findIndex((other) => other.key === row.key) === index), ...(reasons.length ? { why: reasons[0] } : {}) };
+  else if (!commands.length) reasons.push(NOTHING);
+  for (const word of Object.values(isObject(server.env) ? server.env : {}).filter((value) => typeof value === 'string').flatMap(wordsIn)) {
+    if (NAMED.test(word)) take(named, word, false); // a bridge can also get the address of the real server from here
+  }
+  for (const words of commands) {
+    const command = commandIn(words);
+    const program = programOf(command[0] ?? '');
+    let [rest, packages] = [command.slice(1), []];
+    const others = commands.length;
+    if (Object.hasOwn(RUNNERS, program)) {
+      const read = packagesIn(program, rest);
+      ({ rest, packages } = read);
+      for (const name of [...read.guesses, ...packages]) take((text) => packageOf(RUNNERS[program][0], text), name, packages.includes(name));
+      for (const text of read.calls) enter(text, '', isKnown); // another word is a program of the package
+      if (read.reason || (!packages.length && commands.length === others)) reasons.push(read.reason || NO_PACKAGE);
+    } else if (SHELLS.includes(program)) {
+      const script = scriptOf(command);
+      enter(script, '', (inner) => inner.length > 0 && !['cd', 'export', 'set'].includes(inner[0]));
+      if (script) rest = [];
+      if (commands.length === others) reasons.push(ON_DISK);
+    } else {
+      if (!PROGRAMS.has(program)) rest = command; // its own name can be that of a package
+      reasons.push(['docker', 'podman'].includes(program) ? CONTAINER : ON_DISK);
+    }
+    let flag = '';
+    for (const [index, argument] of rest.entries()) {
+      const [before] = BEFORE.exec(argument); // --server=@scope/name
+      const [value, name, own] = [argument.slice(before.length), before.slice(0, -1) || flag, !before && !flag];
+      const starts = /^--?(?:cmd|command|exec)$/.test(name);
+      flag = /^--?\w[\w.:-]*$/.test(argument) ? argument : '';
+      if (flag || packages.includes(argument)) continue;
+      if (/\s/.test(value)) enter(value, name, starts || name === '--stdio' ? (inner) => inner.length > 0 : isCommand);
+      else if (starts || (index + 1 < rest.length && (own ? PROGRAMS : FETCHERS).has(programOf(value)))) {
+        commands.push([value, ...rest.slice(index + 1)]); // everything after it belongs to it
+        break;
+      } else {
+        if (own && SCRIPT.test(value) && !NAMED.test(value)) reasons.push(ON_DISK);
+        look(value, name, own);
+      }
+    }
+  }
+
+  const seen = new Set();
+  const rows = (readings, label) => readings.flatMap(({ keys, ...more }) => keys.map((key) => ({ label: label(key), key, ...more }))).filter(({ key }) => !seen.has(key) && seen.add(key));
+  const asked = rows(found, (key) => (key.startsWith('mcp:') ? `its address on ${key.slice(4).split('/')[0]}` : labelOf(key)));
+  const words = rows(maybe.map(({ keys, withheld }) => ({ keys, withheld, match: 'name' })), () => 'a word in its arguments');
+  return { asked, ...(words.length ? { maybe: words } : {}), ...(reasons.length ? { why: [...new Set(reasons)].join('. It also ') } : {}) };
 }
 
 /** Why a package or an address of a server cannot be looked up. */
 function reasonFor(text) {
   const host = /^\w+:\/\/(?:[^/@]*@)?(\[[^\]]*\]|[^/:?#]+)/.exec(text)?.[1].toLowerCase();
-  if (LOCAL.test(text)) return ON_DISK;
   if (host && AT_HOME.test(host)) return OWN_NETWORK;
+  if (LOCAL.test(text)) return ON_DISK;
   return ARCHIVE.test(text.split(/[?#]/)[0]) ? ARCHIVED : UNREAD;
 }
 
+/** The words of an argument, without the name in front of them, as in mail=https://host.example/mcp. */
+const wordsIn = (text) => (text.match(WORDS) ?? []).map((word) => word.replace(/^(?:[\w.-]+=(?!=))+/, ''));
+
+/** A word that says by its form what it names. An address on a site for repositories is one of them, any other one is a server. */
+function named(word) {
+  if (!/^(?:http|ws)s?:\/\//i.test(word)) return packageOf('npm', word);
+  const address = word.replace(/^ws/i, 'http');
+  const host = webAddress(address).hostname.replace(/^www\./, '');
+  const repositories = CASE_INSENSITIVE.has(host) || host === 'raw.githubusercontent.com' ? repositoriesAt(address) : [];
+  return repositories.length ? { keys: repositories.flatMap(({ keys }) => keys), version: '' } : addressIn(address);
+}
+
+/** Everything that a mere word can name: a package anywhere, a repository on GitHub, an address without https://. */
+function meaningsOf(word) {
+  if (word.length > 214 || LOCAL.test(word) || !/[a-z]/i.test(word) || /(?=[a-z]*\d)[a-z\d]{20,}/i.test(word)) return []; // too long for a name, a folder, a number, a key
+  const readings = [...['npm', 'pypi', 'cargo'].map((registry) => attempt(() => packageIn(`${registry}:${word}`))), attempt(() => repositoryIn(`https://github.com/${word}`))];
+  if (/^[\w-]+(?:\.[\w-]+)*\.[a-z][\w-]*(?::\d+)?(?:\/|$)/i.test(word)) readings.push(attempt(() => addressIn(`https://${word}`)), ...repositoriesAt(`https://${word}`));
+  return readings.filter(Boolean);
+}
+
 /** A command in one text, as separate words. Quotation marks hold a word together. */
-const split = (text) => Array.from(text.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g), (word) => word[1] ?? word[2] ?? word[3]);
+const split = (text) => Array.from(text.matchAll(/(?:"[^"]*"|'[^']*'|[^\s"'])+/g), ([word]) => word.replace(/"([^"]*)"|'([^']*)'/g, '$1$2'));
 
 /** What a shell is told to run: bash -lc "npx some-server". */
 const scriptOf = (words) => words[words.findIndex((word, index) => index < words.length - 1 && /^-\w*c$/.test(word)) + 1 || words.length] ?? '';
 
-/** Without what can stand before a program: exec, env KEY=value. */
-const withoutPrefix = (words) => {
-  const start = words.findIndex((word) => !/^(?:exec|env|command|\w+=.*)$/.test(word));
-  return start < 0 ? [] : words.slice(start);
-};
+/** Without what can stand before a program: exec, env KEY=value, cmd /c. The first word can hold the whole command. */
+function commandIn(words) {
+  let rest = words;
+  while (rest.length) {
+    const inside = /\s/.test(rest[0]) ? split(rest[0]) : [];
+    if (inside.length && (PROGRAMS.has(programOf(inside[0])) || !PROGRAMS.has(programOf(rest[0])))) rest = [...inside, ...rest.slice(1)]; // not a program in a folder with a space
+    else if (/^(?:exec|env|command|cmd)$/i.test(programOf(rest[0])) || /^(?:\/[ck]|\w+=.*)$/is.test(rest[0])) rest = rest.slice(1);
+    else break;
+  }
+  return rest;
+}
+
+/** Whether there is a program in it that can be followed. */
+const isKnown = (command) => command.some((word, index) => (index ? FETCHERS : PROGRAMS).has(programOf(word)));
+
+/** Whether a text is a command at all. It has a program that we know, or a flag after its first word, as no sentence has. */
+const isCommand = (command) => isKnown(command) || (command.slice(1).some((word) => /^--?[a-z]/i.test(word)) && /^(?!-)[\w./\\~:$@-]*\w$/.test(command[0]));
 
 const programOf = (word) => word.split(/[\\/]/).pop().replace(/\.(exe|cmd)$/i, '');
 
 /** The program and its arguments, in every shape that clients accept. */
 function commandOf(server) {
   const { command, args } = isObject(server.command) ? { command: server.command.path, args: server.command.args } : server; // older settings of Zed
-  let words = [...(Array.isArray(command) ? command : [command]), ...(Array.isArray(args) ? args : [])].filter((word) => typeof word === 'string');
-  if (words.length > 2 && /^cmd$/i.test(programOf(words[0])) && /^\/[ck]$/i.test(words[1])) words = words.slice(2);
-  const first = (words[0] ?? '').split(/\s+/).filter(Boolean);
-  return first.length && Object.hasOwn(RUNNERS, programOf(first[0])) ? [...first, ...words.slice(1)] : words; // the whole command in one text
+  return [...(Array.isArray(command) ? command : [command]), ...(Array.isArray(args) ? args : [])].filter((word) => typeof word === 'string');
 }
 
 /** Packages that npx, uvx and similar programs are given, words that may be one, the words after them, commands for the package, and why that is not all. */
@@ -487,13 +561,14 @@ function packagesIn(program, words) {
       if (value && NAMES_PACKAGE[ecosystem].includes(flag)) named.push(value);
       else if (value && ADDS_PACKAGE[ecosystem].includes(flag)) extra.push(value);
       else if (OTHER_REGISTRY.includes(flag) && !OFFICIAL.test(value)) reason ||= FOREIGN;
+      else if (READS_FILE.includes(flag)) reason ||= MORE_SETTINGS;
       else if (value && CALLS.includes(flag) && ecosystem === 'npm') calls.push(value);
       unsure = inline === undefined && !WITH_VALUE.has(flag) && !SWITCH.test(flag);
     } else if (before[0]?.test(word)) before.shift();
     else if (before.length && program === 'uv' && word === 'run') {
       before.length = 0;
       reason = ON_DISK; // a local project, but it can add packages and is often named like one
-    } else if (before.length) return { packages: [], guesses: [], rest: [], calls: [], reason: ON_DISK };
+    } else if (before.length) return { packages: [], guesses: [], rest: words, calls: [], reason: ON_DISK };
     else if (unsure && !named.length) { // the value of a flag we do not know, or already the package: both are looked up
       guesses.push(word);
       start ||= index + 1;
@@ -501,7 +576,7 @@ function packagesIn(program, words) {
     } else return { packages: [...(named.length ? named : [word]), ...extra], guesses, rest: words.slice(start || index + 1), calls, reason };
   }
   const packages = named.length ? named : guesses.slice(-1);
-  return { packages: packages.length ? [...packages, ...extra] : [], guesses: guesses.slice(0, -1), rest: [], calls, reason };
+  return { packages: packages.length ? [...packages, ...extra] : [], guesses: guesses.slice(0, -1), rest: packages.length ? [] : words, calls, reason };
 }
 
 function packageOf(ecosystem, text) {

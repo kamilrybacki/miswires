@@ -99,6 +99,8 @@ class Website(unittest.TestCase):
             ("npm:some-unheard-name", "unknown", "Not listed"), ("npx -y some-unheard-name", "failed", "Not checked"), ("https://github.com/some-unheard-name", "failed", "Not checked"), ("http://localhost:3000/mcp", "failed", "Not checked"),
             (json.dumps({"mcpServers": {"mail": MAIL, "clock": CLOCK}}), "listed", "Listed: mail"), (json.dumps({"mcpServers": {"clock": CLOCK}}), "failed", "Not checked"),
             (json.dumps({"mcpServers": {"some-unheard-name": {"command": "npx", "args": ["some-unheard-name"]}, "clock": CLOCK}}), "partly", "Only partly checked"), ('{"a": 1}', "failed", "Not checked"),
+            (json.dumps({"mcpServers": {"x": {"command": "npx", "args": ["some-unheard-name", "--server", "@example-invented/mail-server"]}}}), "listed", "Listed: x"), (json.dumps({"mcpServers": {"x": {"command": "uvx", "args": ["some-unheard-name", "example-invented-ledger"]}}}), "near", "An entry has this name"),
+            (json.dumps({"mcpServers": {"x": {"command": "npx", "args": ["some-unheard-name", "--config", "mcp.json"]}}}), "partly", "Only partly checked"), (json.dumps({"mcpServers": {"x": {"command": "npx", "args": ["some-unheard-name", "secret-value", "--port", "3"]}}}), "unknown", "Not listed"),
             (json.dumps({"tools": [{"name": "add"}]}), "partly", "Only partly checked"), (json.dumps({"tools": [{"name": "add"}], "prompts": []}), "unknown", "Not listed"),
         ]
         for text, state, title in cases:

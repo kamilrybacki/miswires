@@ -50,7 +50,7 @@ if (form) {
     const found = [];
     for (const { kind, hash, ...item } of asked) {
       try {
-        for (const row of (await list(kind, hash))[hash] ?? []) found.push({ ...item, ...row });
+        for (const row of (await list(kind, hash))[hash] ?? []) found.push({ ...row, ...item }); // a mere word brings its own kind of match, which is only a hint
       } catch (error) {
         if (!found.length) throw error;
         skipped.push({ name: 'The rest', why: 'was not looked up, because a list did not load' });
@@ -100,15 +100,16 @@ if (form) {
     found.push(...same.filter((row) => row.state !== 'withdrawn').map((row) => ({ id: row.id, match: 'name', label: `the name ${row.name}`, summary: row.summary })));
     const answer = answerFor({ ...options, asked: name ? [...asked, { label: 'name of an entry' }] : asked, found, skipped, withdrawn });
     const open = make('ul', {}, ...skipped.map((item) => make('li', {}, `${item.name} ${item.why}.`)));
+    const sure = asked.filter((item) => !item.match);
     await tell(answer,
       name && !answer.rows.length ? make('p', {}, make('a', { href: `${allEntries}#q=${encodeURIComponent(name)}` }, 'Look for it in the list of entries')) : '',
-      skipped.length && asked.length ? make('p', {}, 'Not checked:') : '', skipped.length ? open : '',
-      asked.length ? checked(asked) : '');
+      skipped.length && sure.length ? make('p', {}, 'Not checked:') : '', skipped.length ? open : '',
+      sure.length ? checked(sure, asked.length > sure.length) : '');
   };
 
-  const checked = (asked) => make('details', {},
+  const checked = (asked, words) => make('details', {},
     make('summary', {}, asked.length === 1 ? 'What was checked' : `What was checked, ${asked.length} values`),
-    make('ul', {}, ...asked.slice(0, 200).map((item) => make('li', {}, item.label, make('code', {}, item.hash)))));
+    make('ul', {}, ...asked.slice(0, 200).map((item) => make('li', {}, item.label, make('code', {}, item.hash))), words ? make('li', {}, 'every other word in the arguments that can be a name') : ''));
 
   const run = async (task) => {
     show('busy', make('p', {}, 'Checking'), make('span', { class: 'wait' }));
@@ -143,7 +144,7 @@ if (form) {
     if (!servers.length) return false;
     const asked = [];
     for (const server of servers) {
-      for (const item of await lookupsFor(server.asked)) asked.push({ ...item, label: `${server.name}: ${item.label}${item.version ? `, version ${item.version}` : ''}`, server: server.name });
+      for (const item of await lookupsFor([...server.asked, ...(server.maybe ?? [])])) asked.push({ ...item, label: `${server.name}: ${item.label}${item.version ? `, version ${item.version}` : ''}`, server: server.name });
     }
     await report(asked, { what: servers.length === 1 ? 'this server' : `any of these ${servers.length} servers`, skipped: servers.filter((server) => server.why) });
     return true;

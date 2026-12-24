@@ -42,7 +42,7 @@ function readings(labels) {
 /**
  * What to say: { state, stamp, title, text: [paragraph], steps: [what to do], rows: [{ id, label, confirmed, summary }] }.
  *
- * asked    what was looked up: [{ label, version, server }]
+ * asked    what was looked up: [{ label, version, server, match }]. With `match` it is only a word that can be a name, and does not count as checked
  * found    the rows that matched: [{ id, match, label, version, server }]
  * skipped  what could not be looked up, or not all of it: [{ name, why }]
  * what     what the question was about, for "Nobody has confirmed … as malicious here"
@@ -73,7 +73,7 @@ export function answerFor({ asked = [], found = [], skipped = [], what = 'this s
     };
   }
   const answer = (state, title, steps, ...text) => ({ state, stamp: STAMPS[state], title, text: [...text, ...readAs], steps, rows: [] });
-  if (!asked.length) return answer('failed', 'Not checked', [], 'None of this can be checked here:');
+  if (asked.every((item) => item.match)) return answer('failed', 'Not checked', [], 'None of this can be checked here:');
   if (skipped.length) return answer('partly', 'Only partly checked', ['See below what was left out, and check that by itself.'], 'What could be checked is not listed. The rest is still unknown.');
   const better = ['For a real check, paste its address, or choose its folder or file.'];
   if (name && withdrawn.length) return { ...answer('partly', 'Only a withdrawn entry has this name', better, 'It was a mistake or no longer applies, so it counts against nothing.'), rows: withdrawn };
@@ -105,7 +105,7 @@ const OUR_WORDS = /^(.*?(?:package|listing|address on|MCP server|directory|repos
 
 /** A label in two parts: [our words, the name or address in it]. The page puts a frame around the second one. */
 export function partsOf(label) {
-  if (/(^|: |\/)(All files together|All files without system files|Tools and prompts)$/.test(label)) return [label, ''];
+  if (/(^|: |\/)(All files together|All files without system files|Tools and prompts|a word in its arguments)$/.test(label)) return [label, ''];
   const [, words = '', name = label] = OUR_WORDS.exec(label) ?? [];
   return [words, name];
 }

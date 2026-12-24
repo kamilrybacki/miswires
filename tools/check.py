@@ -113,6 +113,8 @@ class Questions:
         for server in servers:
             for key in server["keys"]:
                 self.source([key], server.get("versions", {}).get(key, ""), server["name"])
+            # A mere word in the arguments. One that is listed is only a hint, and the others are not repeated, because one of them can be a password.
+            self.asked += [{"lookup": "source", "hash": reglib.key_hash(key), "asked": f"{server['name']}: {key}", "match": "name"} for key in server.get("maybe", [])]
             if "why" in server:
                 self.skipped.append({"server": server["name"], "why": server["why"]})
 
@@ -161,7 +163,7 @@ def with_name(feed: str, version: str, name: str) -> list[dict]:
 
 
 def answer(args) -> dict:
-    version, meanings = reglib.config()["feed_version"], reglib.load_json(reglib.ROOT / "schema" / "taxonomy.json")["match"]
+    version, meanings = reglib.config()["feed_version"], {**reglib.load_json(reglib.ROOT / "schema" / "taxonomy.json")["match"], "name": SAME_NAME}
     question = questions(args)
     shards: dict[str, dict] = {}
     found: list[dict] = []
@@ -171,8 +173,8 @@ def answer(args) -> dict:
             if name not in shards:
                 shards[name] = fetch(args.feed, name)["matches"]
             for row in shards[name].get(item["hash"], []):
-                given = {"version": item["version"]} if item.get("version") else {}
-                found.append({**row, "asked": item["asked"], **given, "means": meanings.get(row["match"], "Read the entry.")})
+                given, match = {"version": item["version"]} if item.get("version") else {}, item.get("match", row["match"])
+                found.append({**row, "match": match, "asked": item["asked"], **given, "means": meanings.get(match, "Read the entry.")})
         if args.name:
             found += with_name(args.feed, version, args.name)
     except Exception:

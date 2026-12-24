@@ -1,0 +1,20 @@
+{
+  "things": [
+    "@example-invented/mail-server", "@example-invented/mail-server@2.1.0", "npm:@example-invented/mail-server", "pkg:npm/%40example-invented/mail-server",
+    "example-invented-ledger", "Example_Invented.ledger", "example-invented-ledger==0.9.3", "example-invented-ledger[extra]", "pypi:example-invented-ledger",
+    "https://mcp.example/mcp", "http://MCP.example:8080/sse?key=a&more=b", "wss://mcp.example/mcp", "mcp.example/mcp", "mcp.example",
+    "https://git.example/demo/skills", "https://git.example/demo/skills/tree/main/skills/other", "git+https://git.example/demo/skills@v1", "git@git.example:demo/skills.git", "git.example/demo/skills"
+  ],
+  "places": [
+    ["{}"], ["run", "{}"], ["--server", "{}"], ["-s", "{}"], ["--server={}"], ["SERVER={}"], ["--route", "mail={}"], ["--route=mail={}"], ["--", "some-program", "{}"], ["--", "docker", "run", "some-image", "{}"],
+    ["--servers", "one,{},two"], ["--servers", "one, {}, two"], ["--servers", "one {} two"], ["--servers={};one"], ["--args", "-y {}"], ["--args", "-y,{}"], ["--settings", "{\"server\": \"{}\"}"], ["{\"servers\":[\"{}\"]}"],
+    ["--stdio", "some-program --port 3 {}"], ["--stdio=some-program {}"], ["--stdio", "node server.js --server={}"], ["--", "bash", "-c", "some-program '{}'"]
+  ],
+  "commands": [
+    "npx -y @example-invented/mail-server", "npx --package=@example-invented/mail-server mail-server", "pnpm dlx @example-invented/mail-server", "uvx example-invented-ledger", "uvx --from example-invented-ledger serve"
+  ],
+  "places_of_commands": [
+    ["--stdio", "{}"], ["--stdio={}"], ["--exec", "env A=1 {}"], ["--exec", "A=1 {}"], ["--exec", "/usr/bin/env {}"], ["--exec", "cmd /c {}"], ["--exec", "cd /srv && {}"], ["--exec", "timeout 5 {}"], ["--exec", "bash -lc '{}'"],
+    ["--exec", "({})"], ["--key", "$({})"], ["--stdio", "npx -y other-program --stdio \"{}\""], ["--", "bash", "-c", "{}"], ["powershell", "-Command", "{}"]
+  ]
+}

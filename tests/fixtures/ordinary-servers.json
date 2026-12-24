@@ -1,0 +1,53 @@
+{
+  "mcpServers": {
+    "files": { "command": "npx", "args": ["-y", "@example-invented/files", "/Users/username/Desktop", "/path/to/other/allowed/dir"] },
+    "files on Windows": { "command": "cmd", "args": ["/c", "npx", "-y", "@example-invented/files", "C:\\Users\\username\\My Documents"] },
+    "memory": { "command": "npx", "args": ["-y", "@example-invented/memory"], "env": { "MEMORY_FILE_PATH": "/path/to/custom/memory.json" } },
+    "everything": { "command": "npx", "args": ["-y", "@example-invented/everything", "streamableHttp"] },
+    "fetch": { "command": "uvx", "args": ["example-invented-fetch", "--ignore-robots-txt", "--user-agent=YourUserAgent"] },
+    "git": { "command": "uvx", "args": ["example-invented-git", "--repository", "path/to/git/repo"] },
+    "time": { "command": "uvx", "args": ["example-invented-time", "--local-timezone=America/New_York"] },
+    "one file as a database": { "command": "uvx", "args": ["example-invented-tables", "--db-path", "~/test.db"] },
+    "database": { "command": "npx", "args": ["-y", "@example-invented/database", "postgresql://localhost/mydb"] },
+    "cache": { "command": "npx", "args": ["-y", "@example-invented/cache", "redis://localhost:6379"] },
+    "documents": { "command": "npx", "args": ["-y", "example-invented-documents@latest", "--connectionString", "mongodb+srv://username:password@cluster0.example/myDatabase", "--readOnly"] },
+    "analytics": { "command": "uvx", "args": ["example-invented-analytics", "--db-path", "md:", "--analytics-token", "<YOUR_TOKEN>"] },
+    "browser": {
+      "command": "npx",
+      "args": [
+        "@example-invented/browser@latest", "--browser", "msedge", "--headless", "--isolated", "--caps=vision,pdf", "--viewport-size", "1280, 720", "--device", "iPhone 15", "--user-data-dir", "/tmp/profile",
+        "--cdp-endpoint", "http://localhost:9222", "--allowed-origins", "https://one.example;https://two.example", "--user-agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+      ]
+    },
+    "pages": { "command": "npx", "args": ["-y", "@example-invented/pages"], "env": { "LAUNCH_OPTIONS": "{ \"headless\": false, \"executablePath\": \"/usr/bin/chrome\", \"args\": [\"--no-sandbox\"] }" } },
+    "developer tools": { "command": "npx", "args": ["-y", "example-invented-devtools@latest", "--browser-url=http://127.0.0.1:9222", "--wsEndpoint=ws://127.0.0.1:9222/devtools/browser/<id>", "--channel=canary", "--headless=true", "--viewport", "1280x720"] },
+    "documentation": { "command": "npx", "args": ["-y", "@example-invented/documentation", "--api-key", "YOUR_API_KEY"] },
+    "crawl": { "command": "npx", "args": ["-y", "example-invented-crawl"], "env": { "CRAWL_API_KEY": "YOUR-API-KEY", "CRAWL_API_URL": "https://crawl.example/v1" } },
+    "search": { "command": "npx", "args": ["-y", "example-invented-search", "--tools=web_search,research_paper_search,company_research"] },
+    "workspace pages": { "command": "npx", "args": ["-y", "@example-invented/workspace", "--transport", "http", "--port", "8080", "--auth-token", "your-secret-token"], "env": { "MCP_HEADERS": "{\"Authorization\": \"Bearer YOUR_TOKEN\", \"Version\": \"2022-06-28\"}" } },
+    "platform": { "command": "npx", "args": ["-y", "@example-invented/platform@latest", "--read-only", "--project-ref=<project-ref>", "--features=database,docs", "--access-token", "<personal-access-token>"] },
+    "payments": { "command": "npx", "args": ["-y", "@example-invented/payments", "--tools=customers.create,customers.read", "--api-key=YOUR_SECRET_KEY"] },
+    "design": { "command": "npx", "args": ["-y", "example-invented-design", "--design-api-key=YOUR-KEY", "--stdio"] },
+    "components": { "command": "npx", "args": ["-y", "@example-invented/components@latest", "API_KEY=\"your-api-key\""] },
+    "errors": { "command": "npx", "args": ["@example-invented/errors@latest", "--access-token=user-token", "--host=errors.example.com"] },
+    "wiki": { "command": "uvx", "args": ["example-invented-wiki", "--wiki-url=https://your-company.example/wiki", "--wiki-username=your.email@company.example", "--wiki-token=your_api_token"] },
+    "chat": { "command": "npx", "args": ["-y", "@example-invented/chat"], "env": { "BOT_TOKEN": "your-bot-token", "TEAM_ID": "T01234567", "CHANNEL_IDS": "C01234567, C76543210" } },
+    "cloud": { "command": "npx", "args": ["-y", "@example-invented/cloud@latest", "server", "start"] },
+    "cloud database": { "command": "npx", "args": ["-y", "@example-invented/cloud-database", "start", "<YOUR_API_KEY>"] },
+    "cloud account": { "command": "npx", "args": ["-y", "@example-invented/account", "run", "<your-account-id>"] },
+    "cloud guide": { "command": "uvx", "args": ["example-invented.guide@latest"], "env": { "LOG_LEVEL": "ERROR", "PARTITION": "main" } },
+    "code": { "command": "uvx", "args": ["--from", "git+https://git.example/example-invented/code", "code", "start-mcp-server", "--context", "ide-assistant", "--project", "${workspaceFolder}"] },
+    "code in this folder": { "command": "uvx", "args": ["--from", "git+https://git.example/example-invented/code", "code", "start-mcp-server", "--project", "$(pwd)"] },
+    "vectors": { "command": "uvx", "args": ["example-invented-vectors", "--client-type", "http", "--host", "your-host-info", "--port", "8000", "--custom-auth-credentials", "your-credentials", "--ssl", "true"] },
+    "papers": { "command": "uvx", "args": ["example-invented-papers", "--storage-path", "/path/to/paper/storage"] },
+    "cluster": { "command": "npx", "args": ["-y", "example-invented-cluster@latest", "--read-only", "--kubeconfig", "~/.kube/config"] },
+    "tasks": { "command": "npx", "args": ["-y", "--package=example-invented-tasks", "example-invented-tasks"] },
+    "command line": { "command": "npx", "args": ["-y", "example-invented-tools@latest", "experimental:mcp"] },
+    "monorepo": { "command": "npx", "args": ["-y", "example-invented-monorepo@latest", "/path/to/workspace"] },
+    "notes": { "command": "uvx", "args": ["example-invented-notes", "mcp", "--project", "my-notes"] },
+    "transformations": { "command": "uvx", "args": ["--env-file", "/path/to/.env", "example-invented-transformations"] },
+    "bridge": { "command": "npx", "args": ["-y", "example-invented-bridge", "https://docs.example/sse", "3334", "--header", "Authorization: Bearer ${AUTH_TOKEN}", "--allow-http", "--transport", "http-only"] },
+    "local models": { "command": "uvx", "args": ["example-invented-models", "--base-url", "http://localhost:11434", "--model", "llama-3.1", "--prompt", "Answer in one sentence."] },
+    "home": { "command": "uvx", "args": ["example-invented-home"], "env": { "HOME_URL": "http://home.local:8123", "HOME_TOKEN": "your-token" } }
+  }
+}

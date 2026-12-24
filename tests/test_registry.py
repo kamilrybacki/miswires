@@ -42,6 +42,14 @@ def feed_of(*entries):
         yield root / "dist"
 
 
+def servers_with_a_listed_thing() -> dict:
+    """Settings in which something that is listed stands in the arguments: every way to write it, in every place, for several programs."""
+    table = reglib.load_json(FIXTURES / "arguments.json")
+    filled = [(thing, [word.replace("{}", thing) for word in place]) for things, places in (("things", "places"), ("commands", "places_of_commands")) for thing in table[things] for place in table[places]]
+    programs = [["npx", "-y", "harmless"], ["uvx", "harmless"], ["node", "/srv/server.js"], ["some-program"]]
+    return {"mcpServers": {f"{program[0]} {number}: {thing}": {"command": program[0], "args": [*program[1:], *words]} for program in programs for number, (thing, words) in enumerate(filled)}}
+
+
 def feed_with(change, source=SKILL):
     """The feed of a registry that holds only this example, after a change."""
     entry = copy.deepcopy(reglib.load_json(source))
@@ -552,6 +560,57 @@ class Feed(unittest.TestCase):
         code, answer = self.ask_about("--mcp-settings", {"mcpServers": {"mail": mail}})
         self.assertEqual((answer["looked_up"], answer["matches"][0]["version"]), (["mail: pkg:npm/%40example-invented/mail-server"], "2.1.0"))
         self.assertIn("2.1.0", answer["message"])
+
+    def test_a_listed_thing_is_found_wherever_the_arguments_hold_it(self):
+        """R3: no list of programs that start others, because it would have to follow npm for ever."""
+        settings = servers_with_a_listed_thing()
+        code, answer = self.ask_about("--mcp-settings", settings)
+        found = {row["asked"].rpartition(": ")[0]: row["match"] for row in answer["matches"]}  # the last match for each server
+        for name, server in settings["mcpServers"].items():
+            with self.subTest(name, args=server["args"]):
+                self.assertIn(name, found)
+                self.assertTrue(found[name] != "name" or not name.endswith("@example-invented/mail-server"))  # only a mere word is a hint
+        self.assertGreater(len(found), 1500)
+
+    def test_ordinary_servers_stay_plainly_not_listed(self):
+        """What the README files of well-known servers tell people to write, only with invented names: folders, ports, flags, words, keys."""
+        servers = reglib.load_json(FIXTURES / "ordinary-servers.json")["mcpServers"]
+        self.assertGreater(len(servers), 40)
+        for name, server in servers.items():
+            with self.subTest(name):
+                code, answer = self.ask_about("--mcp-settings", {"mcpServers": {name: server}})
+                self.assertEqual((code, answer["result"], answer.get("not_checked")), (0, "not-listed", None))
+                self.assertTrue(answer["looked_up"])
+                self.assertNotRegex(json.dumps(answer), r"(?i)your[-_ ](?:api|secret|bot|credentials|token)|user-token|password")
+
+    def test_what_names_more_than_can_be_looked_up_is_said(self):
+        """Nothing in these is listed, and still nobody can say that: there is more, and it was not read."""
+        settings, disk, other = "names another file of settings", "runs a program from your disk", "looked up on npm only"
+        cases = [
+            (["--config", "mcp.json"], [settings]), (["--config=/home/me/mcp.yaml"], [settings]), (["--gateway-config", "./servers"], [settings]), (["https://host.example/servers.json"], [settings]), (["start", "servers.toml"], [settings]),
+            (["--stdio", "some-program --port 3"], [disk]), (["--stdio", "some-program serve"], [disk]), (["--stdio=./serve.sh --port 3"], [disk]), (["--command", "some-program"], [disk]), (["--", "python", "-m", "some_program"], [disk]), (["./start.sh"], [disk]),
+            (["--exec", "docker run some-image"], ["runs a container image"]), (["--server", "@owner/other"], [other]), (["--server", "https://${HOST}/mcp"], ["cannot be read"]), (["https://host.example/server-1.0.tgz"], ["installs an archive"]),
+            (["--config", "mcp.json", "--stdio", "node server.js"], [settings, disk]),
+        ]
+        for arguments, reasons in cases:
+            with self.subTest(arguments):
+                code, answer = self.ask_about("--mcp-settings", {"mcpServers": {"x": {"command": "npx", "args": ["-y", "harmless", *arguments]}}})
+                self.assertEqual((code, answer["result"], len(answer["not_checked"])), (3, "partly-checked", 1))
+                self.assertEqual([reason for reason in reasons if reason in answer["not_checked"][0]["why"]], reasons, answer["not_checked"])
+        for program in (["uvx", "--with-requirements", "more.txt", "harmless"], ["uvx", "--config-file", "uv.toml", "harmless"], ["npx", "--userconfig", "/srv/.npmrc", "harmless"]):
+            with self.subTest(program):
+                self.assertIn(settings, self.ask_about("--mcp-settings", {"mcpServers": {"x": {"command": program[0], "args": program[1:]}}})[1]["not_checked"][0]["why"])
+
+    def test_a_mere_word_in_the_arguments_is_only_a_hint(self):
+        """It can be the name of a listed package or just a word, so an honest server is not called listed for it. No word is repeated, because one can be a password."""
+        words = ["some-program", "run", "example-invented-ledger", "a-hidden-word"]
+        code, answer = self.ask_about("--mcp-settings", {"mcpServers": {"x": {"command": "uvx", "args": words}}})
+        self.assertEqual((code, answer["result"], [(row["match"], row["asked"]) for row in answer["matches"]]), (1, "listed-nearby", [("name", "x: pkg:pypi/example-invented-ledger")]))
+        self.assertIn("can share a name", answer["matches"][0]["means"])
+        self.assertEqual((answer["looked_up"], "hidden" in json.dumps(answer)), (["x: pkg:pypi/some-program"], False))
+        for flag in ("--api-key", "--db-password", "--auth", "--pat"):  # what a flag calls a key is not even looked up
+            [server] = reglib.servers_in({"mcpServers": {"x": {"command": "uvx", "args": ["some-program", flag, "hidden-word", f"{flag}=hidden-word", "--header", f"{flag[2:]}: Bearer hidden-word"]}}})
+            self.assertEqual(server, {"name": "x", "keys": ["pkg:pypi/some-program"]})
 
     def test_servers_of_single_projects_are_checked_too(self):
         """~/.claude.json keeps most servers below its projects."""
