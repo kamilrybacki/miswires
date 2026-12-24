@@ -102,7 +102,7 @@ class Site(unittest.TestCase):
     def test_only_a_confirmed_fault_is_red(self):
         """The design keeps this colour for the stamp of a confirmed match and for F1 of an entry. No other rule may use it."""
         styles = re.sub(r"/\*.*?\*/", "", (self.out / "style.css").read_text(encoding="utf-8"), flags=re.S)
-        self.assertEqual(sorted(selector.strip() for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", styles) if "--hit" in body), [".hit .fault :is(path, circle)", ".hit .fault text", ".wires b", "[data-state=listed] .stamp"])
+        self.assertEqual(sorted(selector.strip() for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", styles) if "--hit" in body), [".hit .fault :is(path, circle)", ".hit .fault text", "[data-state=listed] .stamp"])
         self.assertNotIn('class="hit"', (self.out / "index.html").read_text(encoding="utf-8"))
         self.assertIn('class="hit"', (self.out / "entries" / "x_MISWIRE-2026-0001.html").read_text(encoding="utf-8"))
 

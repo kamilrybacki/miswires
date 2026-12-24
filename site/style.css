@@ -14,7 +14,7 @@ p, ol, ul { max-width: var(--measure); }
 :is(p, ol, ul, h1, h2, h3) + p, p + :is(ol, ul) { margin-top: var(--s-3); }
 ol, ul { padding-left: var(--s-6); } li + li { margin-top: var(--s-1); }
 b { font-weight: 500; }
-a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; } a:hover { text-decoration-thickness: 2px; }
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; } a:hover { text-decoration-thickness: 2px; } [rel~=nofollow] { overflow-wrap: anywhere; }
 code, pre, .number { font: 400 var(--fs-mono)/var(--lh-mono) var(--font-mono); overflow-wrap: anywhere; }
 .number { white-space: nowrap; } .register .number { white-space: normal; }
 .lead { font-size: var(--fs-lead); line-height: var(--lh-lead); }
@@ -93,7 +93,7 @@ th { color: var(--ink-muted); text-align: left; }
 tbody { display: block; border-top: var(--rule-strong); } tr { display: grid; gap: var(--s-2); padding-block: var(--s-4); border-bottom: var(--rule-hair); } td { display: block; padding: 0; } table[hidden] { display: none; }
 .stack td::before { content: attr(data-head); display: block; color: var(--ink-muted); font: 500 var(--fs-label)/var(--lh-label) var(--font-display); letter-spacing: var(--ls-label); text-transform: uppercase; margin-bottom: 2px; }
 .wires tr { grid-template-columns: 52px 1fr 1fr; column-gap: var(--s-3); } .changes tr { grid-template-columns: 52px 1fr; column-gap: var(--s-3); } :is(.wires, .changes) td:last-child { grid-column: 2 / -1; } :is(.wires, .changes) td:last-child::before { content: none; }
-.wires b { color: var(--hit); } .wires td:last-child b { color: inherit; } .wires td:first-child { font: 500 var(--fs-mono)/var(--lh-body) var(--font-mono); } :is(td, dd) small { display: block; margin-top: var(--s-1); }
+.wires td:first-child { font: 500 var(--fs-mono)/var(--lh-body) var(--font-mono); } :is(td, dd) small { display: block; margin-top: var(--s-1); }
 .register tr { grid-template-columns: 1fr auto; column-gap: var(--s-4); }
 .register td:is(:nth-child(2), :nth-child(3), :nth-child(5)) { grid-column: 1 / -1; } .register td:nth-child(6) { grid-area: 1 / 2; } .register td:is(:nth-child(4), :nth-child(5), :nth-child(6)) { font-size: var(--fs-small); line-height: var(--lh-small); } .register td:is(:nth-child(4), :nth-child(6)) { color: var(--ink-muted); }
 
