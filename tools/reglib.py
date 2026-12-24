@@ -47,7 +47,12 @@ def sha256_hex(data: bytes) -> str:
 
 def bundle_digest(files: dict[str, bytes]) -> str:
     """Digest of a directory given as {decoded relative path: raw bytes}."""
-    pairs = [[path, f"sha256:{sha256_hex(body)}"] for path, body in files.items()]
+    return digest_of_hashes({path: sha256_hex(body) for path, body in files.items()})
+
+
+def digest_of_hashes(hashes: dict[str, str]) -> str:
+    """The same digest from the SHA-256 of every file, for whoever has no more than that."""
+    pairs = [[path, f"sha256:{value}"] for path, value in hashes.items()]
     pairs.sort(key=lambda pair: (_utf16(pair[0]), pair[1]))
     text = json.dumps(pairs, ensure_ascii=False, separators=(",", ":"))
     return f"sha256:{sha256_hex(text.encode('utf-8'))}"
