@@ -425,6 +425,8 @@ SWITCH = re.compile(r"--?|-[a-zA-Z]|--(?:yes|quiet|silent|verbose|bun|isolated|o
 LOCAL = re.compile(r"^[./~]|^[a-z]:/|\\|^file:|\.(py|js|ts|mjs|cjs)$", re.I)
 SCRIPT = re.compile(r"\.(?:py|[cm]?[jt]sx?|sh|ps1|bat|cmd|exe)(?::\w+)?$", re.I)
 READS_FILE = {"--config-file", "--userconfig", "--with-requirements"}
+VARIABLE = re.compile(r"((?:npm|pnpm|yarn|bun)_.*registry.*|(?:uv|pip)_.*(?:index|find_links).*)|npm_config_(?:user|global)config|(?:uv|pip)_config_file", re.I | re.S)  # the same for npx and uvx
+OWN_LIST = {"@smithery/cli"}
 
 # What stands in the arguments of a server: a word, a list, a command in quotation marks, JSON.
 WORDS = re.compile(r"""[^\s"'`(){}<>,;|&]*?(?:http|ws)s?://[^\s"'`<>,;|)]+|[^\s"'`(){}<>,;|&]+""")
@@ -447,6 +449,7 @@ ARCHIVED = "installs an archive from an address; unpack it and check the folder"
 OWN_NETWORK = "runs at an address in your own network, which says nothing about it; check its folder or its list of tools"
 FOREIGN = "takes packages from another registry, where the same name can be something else"
 ELSEWHERE = "names something like @owner/name in its arguments, which was looked up on npm only; the program can take it from another place"
+LISTS_OWN = "starts servers from a list of its own, which was not looked at"
 MORE_SETTINGS = "names another file of settings, which was not read; check that file too"
 UNREAD = "has an address or a package name that cannot be read"
 NO_PACKAGE = "does not name a package"
@@ -529,6 +532,7 @@ def _source_of(server: dict) -> dict:
     def enter(text: str, flag: str, runs) -> None:
         """An argument with several words. The commands in it are followed, and what is none is looked at word by word."""
         for part in BREAKS.split(text):
+            reasons.extend(_set_before(_split(part)))
             command = _command(_split(part))
             if runs(command):
                 commands.append(command)
@@ -541,10 +545,12 @@ def _source_of(server: dict) -> dict:
         take(address_in, address)
     elif not commands:
         reasons.append(NOTHING)
+    reasons.extend(_set_before([f"{name}={value}" for name, value in env.items() if isinstance(value, str)]))
     for word in (word for value in env.values() if isinstance(value, str) for word in _words(value)):
         if NAMED.fullmatch(word):
             take(_named, word, needed=False)  # a bridge can also get the address of the real server from here
     for command in commands:
+        reasons.extend(_set_before([*_split(command[0]), *command[1:]]))
         command = _command(command) or [""]
         program, rest, packages, others = _program(command[0]), command[1:], [], len(commands)
         if program in RUNNERS:
@@ -556,6 +562,8 @@ def _source_of(server: dict) -> dict:
                 enter(text, "", _is_known)  # another word is a program of the package
             if reason or not packages and len(commands) == others:
                 reasons.append(reason or NO_PACKAGE)
+            if any(re.sub(r"(?<=.)@.*", "", name) in OWN_LIST for name in packages):
+                reasons.append(LISTS_OWN)
         elif program in SHELLS:
             script = _script(command)
             enter(script, "", lambda inner: inner and inner[0] not in ("cd", "export", "set"))
@@ -661,6 +669,16 @@ def _command(words: list[str]) -> list[str]:
         else:
             break
     return words
+
+
+def _set_before(words: list[str]) -> list[str]:
+    """Why packages do not come from the usual place, when a variable says so, as in npm_config_registry=https://… npx some-server."""
+    found = []
+    for name, _, value in (word.partition("=") for word in words):
+        if value and (kind := VARIABLE.fullmatch(name)):
+            places = [part for part in value.split() if re.search(r"://|^[./~]", part)]
+            found += ([] if all(map(OFFICIAL.match, places)) else [FOREIGN]) if kind[1] else [MORE_SETTINGS]
+    return found
 
 
 def _is_known(command: list[str]) -> bool:

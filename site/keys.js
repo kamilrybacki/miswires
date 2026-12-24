@@ -342,6 +342,8 @@ const SWITCH = /^(?:--?|-[a-zA-Z]|--(?:yes|quiet|silent|verbose|bun|isolated|off
 const LOCAL = /^[./~]|^[a-z]:\/|\\|^file:|\.(py|js|ts|mjs|cjs)$/i;
 const SCRIPT = /\.(?:py|[cm]?[jt]sx?|sh|ps1|bat|cmd|exe)(?::\w+)?$/i;
 const READS_FILE = ['--config-file', '--userconfig', '--with-requirements'];
+const VARIABLE = /^(?:((?:npm|pnpm|yarn|bun)_.*registry.*|(?:uv|pip)_.*(?:index|find_links).*)|npm_config_(?:user|global)config|(?:uv|pip)_config_file)$/is; // the same for npx and uvx
+const OWN_LIST = ['@smithery/cli'];
 
 // What stands in the arguments of a server: a word, a list, a command in quotation marks, JSON.
 const WORDS = /[^\s"'`(){}<>,;|&]*?(?:http|ws)s?:\/\/[^\s"'`<>,;|)]+|[^\s"'`(){}<>,;|&]+/g;
@@ -362,6 +364,7 @@ const ARCHIVED = 'installs an archive from an address; unpack it and check the f
 const OWN_NETWORK = 'runs at an address in your own network, which says nothing about it; check its folder or its list of tools';
 const FOREIGN = 'takes packages from another registry, where the same name can be something else';
 const ELSEWHERE = 'names something like @owner/name in its arguments, which was looked up on npm only; the program can take it from another place';
+const LISTS_OWN = 'starts servers from a list of its own, which was not looked at';
 const MORE_SETTINGS = 'names another file of settings, which was not read; check that file too';
 const UNREAD = 'has an address or a package name that cannot be read';
 const NO_PACKAGE = 'does not name a package';
@@ -437,6 +440,7 @@ function sourceOf(server) {
   /** An argument with several words. The commands in it are followed, and what is none is looked at word by word. */
   const enter = (text, flag, runs) => {
     for (const part of text.split(BREAKS)) {
+      reasons.push(...setBefore(split(part)));
       const command = commandIn(split(part));
       if (runs(command)) commands.push(command);
       else look(part, flag);
@@ -446,10 +450,13 @@ function sourceOf(server) {
   const address = [server.url, server.serverUrl, server.httpUrl].find((value) => value && typeof value === 'string') ?? '';
   if (address) take(addressIn, address);
   else if (!commands.length) reasons.push(NOTHING);
-  for (const word of Object.values(isObject(server.env) ? server.env : {}).filter((value) => typeof value === 'string').flatMap(wordsIn)) {
+  const variables = Object.entries(isObject(server.env) ? server.env : {}).filter(([, value]) => typeof value === 'string');
+  reasons.push(...setBefore(variables.map((pair) => pair.join('='))));
+  for (const word of variables.flatMap(([, value]) => wordsIn(value))) {
     if (NAMED.test(word)) take(named, word, false); // a bridge can also get the address of the real server from here
   }
   for (const words of commands) {
+    reasons.push(...setBefore([...split(words[0]), ...words.slice(1)]));
     const command = commandIn(words);
     const program = programOf(command[0] ?? '');
     let [rest, packages] = [command.slice(1), []];
@@ -460,6 +467,7 @@ function sourceOf(server) {
       for (const name of [...read.guesses, ...packages]) take((text) => packageOf(RUNNERS[program][0], text), name, packages.includes(name));
       for (const text of read.calls) enter(text, '', isKnown); // another word is a program of the package
       if (read.reason || (!packages.length && commands.length === others)) reasons.push(read.reason || NO_PACKAGE);
+      if (packages.some((name) => OWN_LIST.includes(name.replace(/(?<=.)@.*/s, '')))) reasons.push(LISTS_OWN);
     } else if (SHELLS.includes(program)) {
       const script = scriptOf(command);
       enter(script, '', (inner) => inner.length > 0 && !['cd', 'export', 'set'].includes(inner[0]));
@@ -541,6 +549,17 @@ function commandIn(words) {
     else break;
   }
   return rest;
+}
+
+/** Why packages do not come from the usual place, when a variable says so, as in npm_config_registry=https://… npx some-server. */
+function setBefore(words) {
+  return words.flatMap((word) => {
+    const [name, value = ''] = word.split(/=(.*)/s);
+    const kind = value && VARIABLE.exec(name);
+    if (!kind) return [];
+    const places = value.split(/\s+/).filter((part) => /:\/\/|^[./~]/.test(part));
+    return kind[1] ? (places.every((place) => OFFICIAL.test(place)) ? [] : [FOREIGN]) : [MORE_SETTINGS];
+  });
 }
 
 /** Whether there is a program in it that can be followed. */

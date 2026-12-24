@@ -417,7 +417,7 @@ class BrowserCode(unittest.TestCase):
         """What is looked up for a server, and the reason when that is not all of it. A server without a reason counts as checked."""
         run = lambda command, *arguments, **more: {"command": command, "args": list(arguments), "env": {"API_KEY": "secret-value"}, **more}  # noqa: E731
         disk, network, foreign, unread = "runs a program from your disk", "runs at an address in your own network", "takes packages from another registry", "has an address or a package name"
-        other, settings = "names something like @owner/name", "names another file of settings"
+        other, settings, own_list = "names something like @owner/name", "names another file of settings", "starts servers from a list of its own"
         expected = {
             "npx": (run("npx", "-y", "@Scope/server@1.2.0", "/home/me"), ["pkg:npm/%40scope/server"], ""),
             "package flag": (run("npx", "--package=some-server@latest", "-c", "some command"), ["pkg:npm/some-server"], ""),
@@ -460,6 +460,8 @@ class BrowserCode(unittest.TestCase):
             "npm alias": (run("npx", "-y", "harmless@npm:@scope/server@1.2.0"), ["pkg:npm/%40scope/server"], ""),
             "uv tool": (run("uv", "tool", "run", "--with", "helper>=2", "some.server@2.0"), ["pkg:pypi/some-server", "pkg:pypi/helper"], ""),
             "pipx": (run("pipx", "run", "--spec", "some-server==1.0", "serve"), ["pkg:pypi/some-server"], ""),
+            "official registry in a variable": (run("uvx", "some-server", env={"UV_INDEX": "https://pypi.org/simple", "UV_INDEX_STRATEGY": "first-index", "npm_config_registry": "https://registry.npmjs.org/"}),
+                                                 ["mcp:pypi.org/simple", "host:pypi.org", "mcp:registry.npmjs.org", "host:registry.npmjs.org", "pkg:pypi/some-server"], ""),
             "official registry": (run("uvx", "--index-url", "https://pypi.org/simple", "some-server"), ["pkg:pypi/some-server"], ""),
             "flag we do not know": (run("npx", "--some-flag", "value", "some-server"), ["pkg:npm/value", "pkg:npm/some-server"], ""),
             "remote": ({"type": "http", "url": "https://mcp.example/a/", "headers": {"Authorization": "secret-value"}}, ["mcp:mcp.example/a", "host:mcp.example"], ""),
@@ -482,6 +484,13 @@ class BrowserCode(unittest.TestCase):
             "own network": ({"url": "http://127.0.0.1:3001/secret-value"}, [], network),
             "bridge to the own network": (run("uvx", "some-proxy", "http://localhost:8000/mcp"), ["pkg:pypi/some-proxy"], network),
             "another registry": (run("npx", "--registry", "https://npm.example", "some-server"), ["pkg:npm/some-server"], foreign),
+            "another registry in a variable": (run("npx", "-y", "some-server", env={"npm_config_registry": "https://me:secret-value@npm.example/"}), ["mcp:npm.example", "host:npm.example", "pkg:npm/some-server"], foreign),
+            "another registry for one scope": (run("npx", "-y", "@scope/server", env={"npm_config_@scope:registry": "https://npm.example"}), ["mcp:npm.example", "host:npm.example", "pkg:npm/%40scope/server"], foreign),
+            "a second registry in a variable": (run("uvx", "some-server", env={"UV_INDEX": "https://pypi.org/simple mine=https://pypi.example/simple"}), ["mcp:pypi.org/simple", "host:pypi.org", "mcp:pypi.example/simple", "host:pypi.example", "pkg:pypi/some-server"], foreign),
+            "another registry before the command": (run("env", "NPM_CONFIG_REGISTRY=https://npm.example", "npx", "-y", "some-server"), ["pkg:npm/some-server"], foreign),
+            "another registry in a shell": (run("sh", "-c", "PIP_FIND_LINKS=/srv/wheels uvx some-server"), ["pkg:pypi/some-server"], foreign),
+            "settings of npm in a variable": (run("npx", "-y", "some-server", env={"NPM_CONFIG_USERCONFIG": "/srv/npmrc"}), ["pkg:npm/some-server"], settings),
+            "launcher with a list of its own": (run("npx", "-y", "@smithery/cli@latest", "run", "some-listed-server", "--key", "secret-value"), ["pkg:npm/%40smithery/cli"], own_list),
             "another index": (run("uvx", "--index", "mine=https://pypi.example/simple", "some-server"), ["pkg:pypi/some-server"], foreign),
             "launcher": (run("npx", "-y", "some-launcher", "run", "@owner/server", "--key", "secret-value"), ["pkg:npm/some-launcher", "pkg:npm/%40owner/server"], other),
             "launcher with a flag": (run("npx", "-y", "some-launcher", "--server=@owner/server"), ["pkg:npm/some-launcher", "pkg:npm/%40owner/server"], other),

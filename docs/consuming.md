@@ -49,7 +49,7 @@ A folder with several skills needs one digest for each directory that has a `SKI
 
 | What you have | How to check it |
 | --- | --- |
-| Settings of an MCP client (`mcp.json`, `config.toml`) | `tools/check.py --mcp-settings FILE` looks up the package or address of every server and every word in its arguments that can name a package, an address or a repository, also behind a flag or inside a quoted command. When they name another file of settings or a program on your disk, the answer says that nobody looked into it. |
+| Settings of an MCP client (`mcp.json`, `config.toml`) | `tools/check.py --mcp-settings FILE` looks up the package or address of every server and every word in its arguments that can name a package, an address or a repository, also behind a flag or inside a quoted command. When a server takes packages from another registry, or names another file of settings or a program on your disk, the answer says that nobody looked into it. |
 | A running server | Take the items of `tools/list` and `prompts/list`, all pages, and look up the manifest digest, or use `tools/check.py --manifest FILE`. This finds the same tools at another address. Look up its address too, because some lists have no digest. |
 | A server on your disk | Hash its folder, as in step 1. |
 
