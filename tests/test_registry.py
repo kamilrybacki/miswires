@@ -143,7 +143,7 @@ class Questions(unittest.TestCase):
                 self.assertEqual(reglib.repository_in(text), expected)
         self.assertEqual(reglib.repository_in("https://github.com/owner/name", "skills/a b"), ([folder, repo], ""))
         for text in ("", "owner", "https://github.com", "https://github.com/owner", "https://github.com/owner/name/tree/main/skills", "https://gitlab.com/group/name/-/tree/main/skills",
-                     "https://git.example/owner/name/blob/main/SKILL.md", "https://host.example/name.tgz", "file:../name", "gist:0123", "https://git.example/${NAME}", "http://localhost:3000/owner/name"):
+                     "https://git.example/owner/name/blob/main/SKILL.md", "https://host.example/name.tgz", "file:../name", "gist:0123", "https://git.example/${NAME}", "http://localhost:3000/owner/name", "http://[::1]:3000/owner/name"):
             with self.subTest(text), self.assertRaises(ValueError):
                 reglib.repository_in(text)
 

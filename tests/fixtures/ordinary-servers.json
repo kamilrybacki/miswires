@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "files": { "command": "npx", "args": ["-y", "@example-invented/files", "/Users/username/Desktop", "/path/to/other/allowed/dir"] },
-    "files on Windows": { "command": "cmd", "args": ["/c", "npx", "-y", "@example-invented/files", "C:\\Users\\username\\My Documents"] },
+    "files on Windows": { "command": "cmd", "args": ["/c", "npx", "-y", "@example-invented/files", "C:\\Users\\username\\My Documents", "\\\\server\\share"] },
     "memory": { "command": "npx", "args": ["-y", "@example-invented/memory"], "env": { "MEMORY_FILE_PATH": "/path/to/custom/memory.json" } },
     "everything": { "command": "npx", "args": ["-y", "@example-invented/everything", "streamableHttp"] },
     "fetch": { "command": "uvx", "args": ["example-invented-fetch", "--ignore-robots-txt", "--user-agent=YourUserAgent"] },

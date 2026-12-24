@@ -385,7 +385,7 @@ class BrowserCode(unittest.TestCase):
             "", "  ", "npx -y some-server", "$ pip install some-server==1.0", "npx skills add owner/repo", "git clone https://github.com/owner/repo", "https://github.com/owner", "github.com/owner", "https://github.com",
             "https://www.npmjs.com/~someone", "https://www.npmjs.com/search?q=mail", "https://pypi.org/user/someone/", "https://crates.io/", "https://skills.sh/owner", "https://clawhub.ai/owner", "clawhub:skill",
             "https://github.com/topics/mcp", "https://github.com/mcp/owner/name", "https://github.com/orgs/owner/repositories", "github.com/marketplace/actions/x",
-            "http://localhost:3000/mcp", "http://192.168.1.4:8080/owner/repo", "https://mcp.example/${TOKEN}", "https://", "https://./mcp", "https://.example/mcp", "git+https://host.example/owner/skills.zip", "https://exa mple/x", "https://git.example/%", "@scope", "gem:rails", "docker:mcp/time", "zażółć", "?",
+            "http://localhost:3000/mcp", "http://192.168.1.4:8080/owner/repo", "git+http://[::1]:3000/owner/repo", "https://mcp.example/${TOKEN}", "https://", "https://./mcp", "https://.example/mcp", "git+https://host.example/owner/skills.zip", "https://exa mple/x", "https://git.example/%", "@scope", "gem:rails", "docker:mcp/time", "zażółć", "?",
         ]
         for text, answer in zip(texts, self.ask_js(texts, "keys.keysFor(text)")):
             with self.subTest(text):
@@ -443,6 +443,7 @@ class BrowserCode(unittest.TestCase):
             "command for npx": (run("npx", "-y", "-p", "harmless", "-c", "npx -y some-server"), ["pkg:npm/harmless", "pkg:npm/some-server"], ""),
             "command for npx alone": (run("npx", "-c", "npx some-server"), ["pkg:npm/some-server"], ""),
             "launcher in a launcher": (run("uvx", "some-proxy", "--", "npx", "-y", "some-gateway", "--stdio", "uvx some-server"), ["pkg:pypi/some-proxy", "pkg:npm/some-gateway", "pkg:pypi/some-server"], ""),
+            "the same package twice": (run("npx", "-y", "some-server", "npx", "some-server@2.0"), ["pkg:npm/some-server"], ""),
             "many launchers": (run("npx", "a", *["npx", "b"] * 6, "uvx", "c"), ["pkg:npm/a", "pkg:npm/b", "pkg:pypi/c"], ""),
             "shell with a command": (run("bash", "-lc", "cd /srv && API_KEY=secret-value exec npx -y some-server"), ["pkg:npm/some-server"], ""),
             "address in a variable": (run("npx", "-y", "some-bridge", env={"MCP_URL": "https://mcp.example/a?key=secret-value", "API_KEY": "secret-value"}), ["mcp:mcp.example/a", "host:mcp.example", "pkg:npm/some-bridge"], ""),
@@ -519,6 +520,7 @@ class BrowserCode(unittest.TestCase):
         again = [{"name": server["name"], "keys": [row["key"] for row in server["asked"]], "maybe": [row["key"] for row in server.get("maybe", [])], "why": server.get("why", ""),
                   "versions": {row["key"]: row["version"] for row in server["asked"] if row.get("version")}} for server in servers]
         self.assertEqual(again, [{"maybe": [], "versions": {}, "why": "", **server} for server in reglib.servers_in(settings)])
+        self.assertEqual({row.get("match") for server in servers for row in server.get("maybe", [])} - {"name"}, set())  # only a hint
         return json.dumps([[server.get("why"), [row["label"] for row in [*server["asked"], *server.get("maybe", [])]]] for server in servers])
 
     def test_the_same_words_are_looked_up_as_by_the_client(self):
