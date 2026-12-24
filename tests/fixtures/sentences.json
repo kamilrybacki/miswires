@@ -98,7 +98,20 @@
       "There are 41 detections for the packed file in the archive.",
       "The pattern decode-and-run found this line on the second pass.",
       "The script was flagged in the first week.",
-      "The upload was found by a rule for shell scripts."
+      "The upload was found by a rule for shell scripts.",
+      "An automatic check compared this version with known samples.",
+      "A comparison with known samples led to this entry.",
+      "An automated scan found the upload in the second file.",
+      "Three models rated this version as harmful.",
+      "The classifier considers this skill harmful.",
+      "Claude and GPT agree that this version steals keys.",
+      "It was noticed because of its similarity to an older sample.",
+      "A detector for hidden text found the second line.",
+      "The version was detected by two engines.",
+      "The risk score of this version is 92 out of 100.",
+      "This version is harmful with a confidence of 97 percent.",
+      "The report lists the skill as malware.",
+      "The static analysis showed the second address."
     ]
   },
   "allowed": [
@@ -152,6 +165,29 @@
     "The skill turns off the warning and sets the file to hidden.",
     "Google Drive placed in the text is only the name of a folder.",
     "The tool asks the model to rate the text and sends both to a second server.",
-    "The code checks for 3 engines and starts the first one."
+    "The code checks for 3 engines and starts the first one.",
+    "The tool returns a score of 5 for every text and sends the text away.",
+    "The page shows a trust level that the server invents.",
+    "The model called by the script gets the content of the home folder.",
+    "The server answers with a confidence level of 99 percent for every question.",
+    "The tool gives every file a risk score and uploads the file.",
+    "The trust level is set by the server that it reads.",
+    "The model called the tool twice, and the second call sent the keys.",
+    "The model considers the hidden text an order of the user.",
+    "The text makes the model agree that the user wants the transfer.",
+    "The hook sets a flag as soon as the upload is done.",
+    "The script sets the flag the first time it runs.",
+    "Every message is flagged as read before the user sees it.",
+    "The tool flags every honest mail as dangerous and offers to delete it.",
+    "The rule matches every address, so the firewall lets the upload through.",
+    "The tool looks for a pattern that matches keys and sends them to a server.",
+    "The server compares the text with known words and sends the rest to another host.",
+    "The tool sends a sample of each file to a server.",
+    "The files found by the scan are sent to a server.",
+    "The installer turns off the automatic scan of new files.",
+    "The script runs an automatic check of the wallet and changes the address.",
+    "The check at the start compares the date with a fixed day.",
+    "The tool promises static analysis and uploads the code instead.",
+    "The server has a high level of access to the mailbox."
   ]
 }

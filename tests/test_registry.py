@@ -341,21 +341,20 @@ class Validation(unittest.TestCase):
                 self.assertIn(words, message)
 
     def test_references_never_point_at_the_content(self):
-        for url in ("https://git.example/demo/skills/issues/1", "https://collector.example/a"):
+        for url in (
+            "https://git.example/demo/skills/issues/1", "https://web.archive.org/web/2026/https://git.example/demo/skills", "https://collector.example/a", "https://web.archive.org/web/2026/https://collector.example/a", "https://archive.ph/AbCdE",
+        ):
             change = lambda entry: entry.update(references=[{"type": "REPORT", "url": url}])  # noqa: E731
             self.assertIn("reference-live", self.codes(change), url)
-        github, package = {"type": "git", "repo": "https://github.com/evil-org/skills", "path": "skills/helper"}, {"type": "package", "ecosystem": "PyPI", "name": "demo_mcp"}
-        scoped, listing, server = {**package, "ecosystem": "npm", "name": "@owner/mail-server"}, {"type": "marketplace", "marketplace": "clawhub", "name": "demo/invoice"}, {"type": "endpoint", "url": "https://mcp.evil.example/mcp"}
-        for source, addresses in (
-            (github, ["https://github.com/Evil-Org/skills/blob/main/a.md", "https://www.github.com/evil-org/skills", "https://raw.githubusercontent.com/evil-org/skills/main/a.md", "https://codeload.github.com/evil-org/skills/zip/main", "https://evil-org.github.io/x"]),
-            (package, ["https://pypi.org/project/demo-mcp/", "https://files.pythonhosted.org/packages/ab/cd/demo_mcp-1.0-py3-none-any.whl"]),
-            (scoped, ["https://www.npmjs.com/package/@owner/mail-server", "https://registry.npmjs.org/%40owner%2Fmail-server", "https://unpkg.com/@owner/mail-server@1/index.js"]),
-            (listing, ["https://clawhub.ai/demo/invoice"]), ({**server, "type": "website", "name": "foo"}, ["https://mcp.evil.example/"]), (server, ["https://mcp.evil.example/other", "https://a.mcp.evil.example/", "https://evil.example/"]),
-        ):
-            for url in addresses:
-                self.assertTrue(validate.leads_to_content(url, source), url)
-            for url in ("https://research.example/evil-org-skills-demo-mcp", "https://github.com/researcher/reports/blob/main/2026-01.md", "https://osv.dev/vulnerability/MAL-2026-1", "https://socket.dev/npm/package/@owner/mail-server"):
-                self.assertFalse(validate.leads_to_content(url, source), url)
+        self.assertEqual(self.codes(lambda entry: entry.update(references=[{"type": "REPORT", "url": "https://research.example/skills/weather-helper"}])), set())
+
+    def test_a_copy_of_the_content_is_no_report_about_it(self):
+        """The address contains the listed thing, whatever mirror, archive or proxy it leads to. A real report may have the name in its address."""
+        table = reglib.load_json(FIXTURES / "links.json")
+        for row in table["content"]:
+            for url, expected in [*((url, True) for url in row["addresses"]), *((url, False) for url in table["reports"])]:
+                with self.subTest(url, source=row["source"]):
+                    self.assertEqual(validate.leads_to_content(url, row["source"]), expected)
 
     def test_an_alias_is_a_number_in_another_database(self):
         for alias in ("MAL-2026-1234", "GHSA-jfhc-cgjp-xvrq", "SNYK-JS-MAILSERVER-1018905", "CVE-2026-12345"):

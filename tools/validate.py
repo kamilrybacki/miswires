@@ -138,13 +138,18 @@ MAKER = re.compile(rf"""
   | (?-i:\b(?:Ltd|GmbH|Inc|LLC|LLP|PLC|Corp|SARL|SRL|Pty|Pvt|Oy|AG|ApS|Kft)\b|\b[A-Z][\w&.-]*\s+(?:Limited|Corporation)\b|\bS\.\s?A\.|\bB\.V\.|\bs\.r\.o\.|\bS\.r\.l\.|\b[Ss]p\.\s?(?:z\s?o\.?\s?o|k)\b)  # a company
 """, re.I | re.X)
 
-# How something was found is nobody's evidence, and it tells the next attacker what to test against.
-METHOD = re.compile(r"""
-    \b(?:risk|threat|danger|trust|malice|confidence)\s+(?:score|rating|level)s?\b | \bscores?\s+of\s+\d | \b\d+\s+detections?\b | \bhigh\s+confidence\b
-  | \bflag(?:s|ged)?\s+(?:this|the|it|these|by|as)\b | \b(?:is|was|were|are|been)\s+flagged\b
-  | \b(?:rule|signature|pattern|detector)s?\s+(?:(?:named|called)\s+)?[\w-]*\s*(?:found|matched|matches|fired|hit|caught|noticed)\b
-  | \b(?:found|caught|noticed|detected|matched)\s+by\s+(?:(?:an?|the|one|its)\s+)?(?:rule|signature|pattern|detector|scan|model|classifier)s?\b
-  | \b(?:AI|model|classifier|detector)\s+(?:called|rated|classified|labell?ed|considers?|considered|thinks)\b
+# How something was found is nobody's evidence, and it tells the next attacker what to test against. What a program does with a
+# score, a flag or a model can be said. So these look for somebody who judges the listed thing itself.
+LISTED = r"(?:(?:this|the|that|these|its)\s+(?:[\w-]+\s+)?(?:versions?|skills?|packages?|servers?|scripts?|code|upload|releases?|line)|it)\b"
+RATING = r"(?:risk|threat|danger|malice|trust|confidence)\s+(?:score|rating|level)s?\b"
+BAD = r"(?:malicious|harmful|dangerous|suspicious|malware)\b"
+METHOD = re.compile(rf"""
+    \b{LISTED}\s+(?:has|had|gets?|got|received|reached)\s+(?:an?\s+)?(?:[\w-]+\s+)?(?:{RATING}|score\s+of\b) | \b{RATING}\s+(?:(?:of|for)\s+{LISTED}|is\s+(?:\d|very|high|low)) | \b\d+\s+detections?\b
+  | \b(?:class|flag|label|list|mark|report)\w*\s+{LISTED}\s+as\s+(?:an?\s+)?{BAD} | \bflag(?:s|ged)?\s+(?:this|these)\b | \b{LISTED}\s+(?:is|was|were|has\s+been)\s+flagged\b | \b{BAD}[^.;]*\bconfidence\b
+  | \b(?:rule|signature|pattern|detector|classifier|scan|scanner|check|comparison|engine)s?\s+(?:[\w-]+\s+){{0,3}}?(?:found|caught|noticed|detected|match(?:ed|es)|compared|rated|marked)\s+{LISTED}
+  | \b{LISTED}\s+(?:is|was|were|has\s+been)\s+(?:found|caught|noticed|detected|matched)\s+(?:because|by\s+(?:[\w-]+\s+){{0,2}}(?:rule|signature|pattern|detector|scan|scanner|model|classifier|check|engine)s?)\b
+  | \b(?:AI|model|classifier|Claude|GPT|ChatGPT|Gemini)s?\s+(?:(?:rated|classified|labell?ed)\s+{LISTED}|(?:called|found|considers?|considered|thinks?)\s+{LISTED}[^.;]*\b{BAD}) | \b(?:models|AIs|Claude|GPT|ChatGPT|Gemini)\s+agreed?\s+that\b
+  | \b(?:rule|signature|detector)s?\s+fired\b | \b(?:static|dynamic)\s+analysis\s+(?:found|showed)\b | \b(?:known|older|earlier|malicious|malware)\s+samples?\b
 """, re.I | re.X)
 
 KINDS = [
@@ -179,21 +184,60 @@ def expected_affected(source: dict) -> list[dict] | None:
     return None
 
 
-# Places that hand out content. A page there with the name of the listed thing is the thing itself and no report about it.
-SERVES = re.compile(
-    r"(?:^|\.)(?:github\.com|githubusercontent\.com|gitlab\.com|bitbucket\.org|codeberg\.org|npmjs\.com|npmjs\.org|unpkg\.com|jsdelivr\.net|esm\.sh|pypi\.org|pythonhosted\.org"
-    r"|crates\.io|clawhub\.ai|clawhub\.com|skills\.sh)$"
+# A link to the listed content would hand it out, and so would a link to a copy at a mirror or in an archive. An address that
+# contains the listed thing is refused wherever it leads. A report has its name in the title, so the name alone is not enough:
+# it needs a place that hands out content before it, the word that registries put there, a version or the end of an archive.
+HANDS_OUT = re.compile(
+    r"(?:^|\.)(?:npmjs\.(?:com|org)|npm\.im|npmmirror\.com|npm\.taobao\.org|yarnpkg\.com|unpkg\.com|jsdelivr\.(?:com|net)|esm\.(?:run|sh)|skypack\.dev|jspm\.(?:dev|io)"
+    r"|pypi\.(?:io|org)|pypi\.python\.org|pythonhosted\.org|crates\.io|docs\.rs|clawhub\.(?:ai|com)|skills\.sh)$"
 )
+SHELVES = {"package", "packages", "project", "projects", "simple", "npm", "pypi", "crate", "crates"}
+REPOSITORIES = re.compile(r"(?:^|\.)(?:github\.com|githubusercontent\.com|gitlab\.com|bitbucket\.org|codeberg\.org)$")
+REPORTS = re.compile(r"(?:^|\.)(?:blog\.pypi\.org|deps\.dev|osv\.dev|secure\.software|snyk\.io|socket\.dev)$")  # have pages with findings that are named after a package; a new one gets its place here
+HIDES = re.compile(r"(?:^|\.)(?:archive\.(?:fo|is|li|md|ph|today|vn)|perma\.cc|bit\.ly|goo\.gl|is\.gd|t\.co|tinyurl\.com)$")  # short addresses that do not show where they lead
+
+
+def layers(url: str) -> list[list[str]]:
+    """The host and the other parts of an address, and of every address inside it: an archive or a proxy has the one that it shows in its own."""
+    found, whole = [], re.sub(r"(archive\.org/web/[^/]+/)(?!https?:)", r"\1https://", unquote(unquote(url)).lower())
+    for layer in re.split(r"https?:/+", whole)[1:]:
+        host, *parts = re.split(r"[/?&=#:,]+", re.sub(r"^(?:[^/@]*@)?([^/:?#]*)(?::\d+)?", r"\1", layer))  # without a user and a port
+        found.append([host.rstrip("."), *(part for part in parts if part != "repos")])  # as in api.github.com/repos/owner/name
+    return found
 
 
 def leads_to_content(url: str, source: dict) -> bool:
-    plain = lambda text: re.sub(r"[-_.]+", "-", unquote(text).lower())  # noqa: E731
-    parts, home = urlsplit(url), (urlsplit(source.get("repo") or source.get("url") or "").hostname or "").lower()
-    host = (parts.hostname or "").lower().rstrip(".").removeprefix("www.")
-    if source["type"] in ("endpoint", "website"):
-        return host == home or host.endswith(f".{home}") or home.endswith(f".{host}")
-    name = urlsplit(source["repo"]).path.strip("/").removesuffix(".git") if source["type"] == "git" else source["name"]
-    return host == f"{name.split('/')[0].lower()}.github.io" or ((host == home or bool(SERVES.search(host))) and plain(name) in plain(parts.path))
+    """Whether an address contains the listed thing, or hides where it leads. With no more than a name on an unknown host it passes: people have to look."""
+    found = layers(url)
+    return any(holds(parts, source) for parts in found) or len(found) == 1 and bool(HIDES.search(found[0][0]))
+
+
+def holds(parts: list[str], source: dict) -> bool:
+    """Whether the listed thing itself stands in the parts of an address."""
+    plain = lambda text: re.sub(r"[-_.]+", "-", text.lower().lstrip("@")).strip("-")  # noqa: E731
+    kind, address = source["type"], urlsplit(source.get("repo") or source.get("url") or "")
+    host, home = parts[0].removeprefix("www."), address.hostname or source.get("marketplace", "")
+    if kind in ("endpoint", "website"):
+        if host == home or host.endswith(f".{home}") or home.endswith(f".{host}"):
+            return True
+        thing = home + address.path.rstrip("/")
+    else:
+        thing = address.path.strip("/").removesuffix(".git") if kind == "git" else source["name"]
+    *owner, name = map(plain, thing.split("/"))
+    if kind == "git" and owner and host == f"{owner[0]}.github.io":
+        return True
+    names = list(map(plain, parts))
+    for place in range(1 + len(owner), len(parts)):
+        before = parts[:place - len(owner)]
+        more = re.fullmatch(re.escape(name) + r"(|-git|@.*|-v?\d.*-(?:bz2|crate|egg|gz|tgz|whl|xz|zip))", names[place])
+        if not more or names[place - len(owner):place] != owner or any(map(REPORTS.search, before)):
+            continue
+        if any(map(REPOSITORIES.search, before)):  # deeper than owner/name it is a file in the repository of somebody else, such as a list of findings
+            if REPOSITORIES.search(before[-1]) or not owner and REPOSITORIES.search(before[-2]):
+                return True
+        elif owner or more[1] or names[place - 1] in SHELVES or any(HANDS_OUT.search(part) or part == home for part in before):
+            return True
+    return False
 
 
 def shape_problems(entry: dict):
@@ -262,8 +306,8 @@ def entry_problems(path: Path, entry: dict):
 
     blocked = {item["value"].split("://")[-1].split("/")[0].split(":")[0].lower() for item in data.get("iocs", [])}
     for item in entry.get("references", []):
-        if defang(urlsplit(item["url"]).hostname or "") in blocked or leads_to_content(item["url"], source):
-            yield "reference-live", "a reference points at the listed content or at an indicator"
+        if any(defang(host) in blocked for host, *_ in layers(item["url"])) or leads_to_content(item["url"], source):
+            yield "reference-live", "a reference points at the listed content, at a copy of it or at an indicator, or its short address does not show where it leads"
 
 
 def set_problems(entries: list[tuple[Path, dict]]):

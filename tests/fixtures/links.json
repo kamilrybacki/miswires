@@ -1,0 +1,56 @@
+{
+  "content": [
+    {
+      "source": { "type": "package", "ecosystem": "npm", "name": "@owner/mail-server" },
+      "addresses": [
+        "https://www.npmjs.com/package/@owner/mail-server", "https://npmjs.com/package/%40owner%2Fmail-server", "https://registry.npmjs.org/%40owner%2Fmail-server", "https://unpkg.com/@owner/mail-server@1/index.js", "https://www.jsdelivr.com/package/npm/@owner/mail-server",
+        "https://cdn.jsdelivr.net/npm/@owner/mail-server@2.1.0/+esm", "https://registry.yarnpkg.com/@owner/mail-server/-/mail-server-2.1.0.tgz", "https://yarnpkg.com/package?name=@owner/mail-server", "https://registry.npmmirror.com/@Owner/Mail-Server/-/mail-server-2.1.0.tgz",
+        "https://npm.im/@owner/mail-server", "https://esm.sh/@owner/mail-server", "https://ga.jspm.io/npm:@owner/mail-server@2.1.0/index.js", "https://a-new-mirror.example/@owner/mail-server", "https://github.com/owner/mail-server", "https://npm.pkg.github.com/@owner/mail-server",
+        "https://web.archive.org/web/20260101000000/https://www.npmjs.com/package/@owner/mail-server", "https://web.archive.org/web/2026/www.npmjs.com/package/@owner/mail-server", "https://archive.ph/2026.01.01-000000/https://npm.im/@owner/mail-server",
+        "https://archive.ph/AbCdE", "https://bit.ly/abc", "https://proxy.example/?url=https%3A%2F%2Fnpm.im%2F%40owner%2Fmail-server"
+      ]
+    },
+    {
+      "source": { "type": "package", "ecosystem": "npm", "name": "mail-server" },
+      "addresses": [
+        "https://www.npmjs.com/package/mail-server", "https://registry.npmjs.org/mail-server", "https://npm.im/mail-server", "https://unpkg.com/browse/mail-server/", "https://registry.yarnpkg.com/mail-server", "https://a-new-mirror.example/npm/mail-server", "https://a-new-mirror.example/mail-server@2.1.0",
+        "https://a-new-mirror.example/mail-server/-/mail-server-2.1.0.tgz", "https://github.com/someone/mail-server/issues/3", "https://api.github.com/repos/someone/mail-server", "https://web.archive.org/web/2026/npm.im/mail-server"
+      ]
+    },
+    {
+      "source": { "type": "package", "ecosystem": "PyPI", "name": "demo_mcp" },
+      "addresses": [
+        "https://pypi.org/project/demo-mcp/", "https://pypi.org/simple/demo-mcp/", "https://files.pythonhosted.org/packages/ab/cd/demo_mcp-1.0-py3-none-any.whl", "https://inspector.pypi.io/project/demo-mcp/1.0/", "https://a-new-mirror.example/pypi/simple/demo_mcp",
+        "https://a-new-mirror.example/files/demo-mcp-1.0.tar.gz#sha256=ab", "https://web.archive.org/web/2026/https://pypi.org/project/demo-mcp/"
+      ]
+    },
+    { "source": { "type": "package", "ecosystem": "crates.io", "name": "some_crate" }, "addresses": ["https://crates.io/crates/some-crate", "https://static.crates.io/crates/some_crate/some_crate-1.0.0.crate", "https://docs.rs/some_crate"] },
+    {
+      "source": { "type": "git", "repo": "https://github.com/evil-org/skills", "path": "skills/helper" },
+      "addresses": [
+        "https://github.com/Evil-Org/skills/blob/main/a.md", "https://www.github.com/evil-org/skills", "https://github.com:443/evil-org/skills.git", "https://raw.githubusercontent.com/evil-org/skills/main/a.md", "https://codeload.github.com/evil-org/skills/zip/main", "https://evil-org.github.io/x",
+        "https://cdn.jsdelivr.net/gh/evil-org/skills@main/a.md", "https://skills.sh/evil-org/skills/helper", "https://a-new-mirror.example/evil-org/skills", "https://proxy.example/https://github.com/evil-org/skills", "https://code.example/github.com/evil-org/skills",
+        "https://web.archive.org/web/2026/https://github.com/evil-org/skills", "https://history.example/origin/?origin_url=https://github.com/evil-org/skills", "https://editor.example/#https://github.com/evil-org/skills"
+      ]
+    },
+    { "source": { "type": "git", "repo": "https://git.example/tools" }, "addresses": ["https://git.example/tools", "https://git.example:8443/tools/raw/main/SKILL.md", "https://web.archive.org/web/2026/https://git.example/tools"] },
+    { "source": { "type": "marketplace", "marketplace": "clawhub", "name": "demo/invoice" }, "addresses": ["https://clawhub.ai/demo/invoice", "https://web.archive.org/web/2026/https://clawhub.ai/demo/invoice"] },
+    { "source": { "type": "marketplace", "marketplace": "market.example", "name": "invoice-maker" }, "addresses": ["https://market.example/skills/invoice-maker"] },
+    {
+      "source": { "type": "endpoint", "url": "https://mcp.evil.example/mcp" },
+      "addresses": [
+        "https://mcp.evil.example/other", "https://a.mcp.evil.example/", "https://evil.example/", "https://web.archive.org/web/2026/https://mcp.evil.example/mcp", "https://web.archive.org/web/2026/mcp.evil.example", "https://archive.ph/mcp.evil.example", "https://proxy.example/mcp.evil.example/mcp",
+        "https://proxy.example/?url=https%3A%2F%2Fmcp.evil.example%2F"
+      ]
+    },
+    { "source": { "type": "website", "url": "https://skills.evil.example/docs", "name": "foo" }, "addresses": ["https://skills.evil.example/", "https://web.archive.org/web/2026/https://skills.evil.example/docs"] }
+  ],
+  "reports": [
+    "https://research.example/evil-org-skills-demo-mcp", "https://research.example/mail-server", "https://research.example/demo-mcp", "https://research.example/blog/demo-mcp.html", "https://research.example/2026/05/demo_mcp/", "https://research.example/posts/mail-server?from=feed#top",
+    "https://research.example/mail-server-2.1.0-steals-keys", "https://research.example/npm/malicious-mail-server", "https://research.example/some-crate/", "https://research.example/invoice-maker", "https://research.example/tools", "https://research.example/clawhub-demo-invoice",
+    "https://research.example/@owner/how-mail-server-steals-keys", "https://reports.example/domain/mcp.evil.example", "https://osv.dev/vulnerability/MAL-2026-1", "https://socket.dev/npm/package/@owner/mail-server", "https://socket.dev/pypi/package/demo-mcp/overview/1.0",
+    "https://security.snyk.io/package/npm/@owner%2Fmail-server", "https://blog.pypi.org/posts/demo-mcp/", "https://github.com/advisories/GHSA-2345-6789-cfgh", "https://github.com/advisories?query=demo-mcp", "https://github.com/researcher/reports/blob/main/2026-01.md",
+    "https://github.com/researcher/findings/tree/main/npm/@owner/mail-server/1.json", "https://raw.githubusercontent.com/researcher/findings/main/pypi/demo-mcp/2.json", "https://github.com/researcher/reports/blob/main/evil-org/skills.md",
+    "https://web.archive.org/web/2026/https://research.example/mail-server", "https://web.archive.org/web/2026/research.example/demo-mcp", "https://archive.ph/2026.01.01-000000/https://research.example/mail-server"
+  ]
+}

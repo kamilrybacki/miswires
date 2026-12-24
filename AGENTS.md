@@ -36,6 +36,7 @@ When you write `summary`, `details` or `note`:
 - Begin with what does it, such as "This version" or "The script". `validate.py` refuses a command, an address, an order to the
   reader and a word about who made it.
 - Write a path or a name that reads like a sentence as `withheld-` and a hash. `validate.py` says which one.
+- Put only reports into `references`, never the content itself, a mirror of it or a copy in an archive.
 
 Never add an author, an account name as a subject, a score, or the name of a scanner, rule, model or prompt.
 Never put samples in this repository, not even in an issue or a commit message.

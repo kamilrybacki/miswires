@@ -90,7 +90,7 @@
       }
     },
     "references": {
-      "description": "Independent reports only. Never a link to the listed content or to an indicator.",
+      "description": "Independent reports only. Never a link to the listed content, to a copy of it or to an indicator.",
       "type": "array",
       "items": {
         "type": "object",

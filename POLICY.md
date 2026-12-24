@@ -28,6 +28,8 @@ Vulnerabilities, bad practice, broad permissions, spam and disclosed security to
 1. Report the content to the platform that hosts it.
 2. Remove personal data, secrets and working payloads from the entry.
 3. Describe the behaviour in our own words and defang every address.
+4. Look for what the format check cannot recognise: a surname at the start of a sentence, and a reference whose address has only
+   the name of the listed content in it and can lead to a copy instead of a report.
 
 ## Appeals
 
