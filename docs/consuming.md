@@ -103,7 +103,8 @@ Codes 2 and 3 are open questions. Never read them as not listed.
   your disk or in a container, an address in your own network, a link that leads out of a folder, and a bare name that no entry has.
   It can appear next to a hit too. Check these parts another way, for example a program on your disk with `--skill` and its folder.
 - A mere word in the arguments of a server can be the name of something listed or just a word. Such a hit has `match` `name` and is only
-  a hint. The other words do not stand in `looked_up`, because one of them can be a password.
+  a hint. The other words do not stand in `looked_up`, because one of them can be a password. What a flag such as `--api-key` calls a
+  key is not looked up at all.
 
 ## Staying up to date
 

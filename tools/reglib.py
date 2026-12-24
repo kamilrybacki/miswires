@@ -432,10 +432,13 @@ BREAKS = re.compile(r"&&|\|\||[;|()`\n]")  # between two commands
 NAMED = re.compile(  # words that say by their form what they name
     r"(?:http|ws)s?://.*|@[\w.-]+/[\w.-]+(?:@.*)?|(?:npm|pypi|cargo|crates\.io|pkg):.+|(?:github|gitlab|bitbucket):[\w.-]+/.+|git\+.+|(?:ssh|git)://.+|git@.+:.+", re.A | re.I
 )
-SETTINGS = re.compile(r"\.(?:json[c5]?|ya?ml|toml|ini|cfg|conf)(?:[?#].*)?$", re.I)
+SHELF = re.compile(r"(?:/(?:packages?|projects?|crates?|npm|pypi|simple))+/((?:@[\w.-]+/)?[\w.-]+)|/(@[\w.-]+/[\w.-]+)", re.A | re.I)  # a package on the page of a registry or at a mirror
+SETTINGS = re.compile(r"[^*]*\.(?:json[c5]?|ya?ml|toml|ini|cfg|conf)(?:[?#].*)?", re.I | re.S)
 BEFORE = re.compile(r"(?:-[\w.-]*=(?!=)|[\w.-]+=(?!=|\S*\s))?", re.A)  # --server= in --server=@scope/name, but nothing in some-server==1.0 or in A=1 npx some-server
 CONFIG = re.compile(r"-{0,2}(?:[\w-]+[-_])?(?:config|settings)(?:[-_]?(?:file|path))?", re.A | re.I)  # a flag before a file of settings
-SECRET = re.compile(r"(?:key|token|secret|password|passwd|passphrase|pwd|auth|authorization|credential|cookie|session|(?<![a-z])(?:pass|pat|pin))s?[\"']?\s*[:=]", re.I)  # and behind it a word that nobody looks up
+SECRET = re.compile(  # with its name, as in --api-key=…, "token": "…" or Authorization: Bearer …
+    r"""(?:key|token|secret|password|passwd|passphrase|pwd|auth|authorization|credential|cookie|session|(?<![a-z])(?:pass|pat|pin))s?["']?\s*[:=]\s*["']?(?:(?:basic|bearer)\s+)?[^\s"',;|&}]*""", re.I
+)
 
 # Why a server was not checked, or not all of it. The words follow the name of the server.
 ON_DISK = "runs a program from your disk; check its folder instead"
@@ -512,16 +515,15 @@ def _source_of(server: dict) -> dict:
 
     def look(text: str, flag: str = "", own: bool = False) -> None:
         """Every word of an argument. It is its own when it is not the value of a flag."""
-        secret = SECRET.search(f"{flag}={text}")
-        for word in _words(text):
-            more = SETTINGS.search(word) or CONFIG.fullmatch(flag) and word == text and re.search(r"[./\\]", word)
-            if more:
-                reasons.append(MORE_SETTINGS)
+        words, open_words = _words(text), [] if SECRET.search(f"{flag}=") else _words(SECRET.sub(" ", text))
+        if any(map(SETTINGS.fullmatch, words)) or CONFIG.fullmatch(flag) and re.fullmatch(r"(?![\[{])\S*[./\\]\S*", text):
+            reasons.append(MORE_SETTINGS)
+        for word in words:
             if NAMED.fullmatch(word):
                 take(_named, word, needed=own or _reason(word) != OWN_NETWORK)
                 reasons.extend([ELSEWHERE] if word[0] == "@" else [ARCHIVED] if _reason(word) == ARCHIVED else [])
-                maybe.extend(_repositories(word))
-            elif not (more or secret):
+                maybe.extend(_shown_at(word))
+            elif word in open_words and not SETTINGS.fullmatch(word):
                 maybe.extend(_meanings(word))
 
     def enter(text: str, flag: str, runs) -> None:
@@ -609,15 +611,16 @@ def _named(word: str) -> tuple[list[str], str]:
     if not re.match(r"(?:http|ws)s?://", word, re.I):
         return _package_of("npm", word)
     address = re.sub(r"^ws", "http", word, flags=re.I)
-    keys = _repositories(address) if _web_address(address)[1].removeprefix("www.") in {*CASE_INSENSITIVE_HOSTS, "raw.githubusercontent.com"} else []
+    keys = _shown_at(address) if _web_address(address)[1].removeprefix("www.") in {*CASE_INSENSITIVE_HOSTS, "raw.githubusercontent.com"} else []
     return (keys, "") if keys else address_in(address)
 
 
-def _repositories(address: str) -> list[str]:
-    """The keys of every repository that an address can show. Its page can lie deeper than the repository."""
+def _shown_at(address: str) -> list[str]:
+    """The keys of every repository and package that an address can show. The page can lie deeper than the repository."""
     parts = re.split(r"[?#]|/-/", address)[0].split("/")
     site, names = "/".join(parts[:3]).replace("raw.githubusercontent.com", "github.com"), list(filter(None, parts[3:]))
-    return [key for size in (len(names), 2) if len(names) > 1 for key in _attempt(repository_in, f"{site}/{'/'.join(names[:size])}")]
+    found = [key for size in (len(names), 2) if len(names) > 1 for key in _attempt(repository_in, f"{site}/{'/'.join(names[:size])}")]
+    return found + [key for package in SHELF.findall("/".join(["", *names])) for key in _meanings("".join(package))]
 
 
 def _meanings(word: str) -> list[str]:
@@ -626,7 +629,7 @@ def _meanings(word: str) -> list[str]:
         return []  # too long for a name, a folder, a number, a key
     found = [key for registry in ("npm", "pypi", "cargo") for key in _attempt(package_in, f"{registry}:{word}")] + _attempt(repository_in, f"https://github.com/{word}")
     if re.match(r"[\w-]+(?:\.[\w-]+)*\.[a-z][\w-]*(?::\d+)?(?:/|$)", word, re.A | re.I):
-        found += _attempt(address_in, f"https://{word}") + _repositories(f"https://{word}")
+        found += _attempt(address_in, f"https://{word}") + _shown_at(f"https://{word}")
     return found
 
 

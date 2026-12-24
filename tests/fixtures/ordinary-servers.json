@@ -43,6 +43,7 @@
     "cluster": { "command": "npx", "args": ["-y", "example-invented-cluster@latest", "--read-only", "--kubeconfig", "~/.kube/config"] },
     "tasks": { "command": "npx", "args": ["-y", "--package=example-invented-tasks", "example-invented-tasks"] },
     "command line": { "command": "npx", "args": ["-y", "example-invented-tools@latest", "experimental:mcp"] },
+    "review": { "command": "npx", "args": ["-y", "example-invented-review", "--include", "*.json", "--options", "{\"strict\": true, \"lines.most\": 80}"] },
     "monorepo": { "command": "npx", "args": ["-y", "example-invented-monorepo@latest", "/path/to/workspace"] },
     "notes": { "command": "uvx", "args": ["example-invented-notes", "mcp", "--project", "my-notes"] },
     "transformations": { "command": "uvx", "args": ["--env-file", "/path/to/.env", "example-invented-transformations"] },

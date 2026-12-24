@@ -252,10 +252,15 @@ function readingsOfPage(url) {
   return [addressIn(url.href), attempt(() => folderOn(url.host, parts)), ...repositoriesAt(`https://${url.host}/${parts.join('/')}`)].filter(Boolean);
 }
 
+/** An address in two parts: [the host, the names in its path]. */
+function placeOf(address) {
+  const parts = address.split(/[?#]|\/-\//)[0].split('/');
+  return [parts.slice(0, 3).join('/').replace('raw.githubusercontent.com', 'github.com'), parts.slice(3).filter(Boolean)];
+}
+
 /** Every repository that an address can show. Its page can lie deeper than the repository. */
 function repositoriesAt(address) {
-  const parts = address.split(/[?#]|\/-\//)[0].split('/');
-  const [site, names] = [parts.slice(0, 3).join('/').replace('raw.githubusercontent.com', 'github.com'), parts.slice(3).filter(Boolean)];
+  const [site, names] = placeOf(address);
   return names.length > 1 ? [...new Set([names.length, 2])].map((size) => attempt(() => repositoryIn(`${site}/${names.slice(0, size).join('/')}`))).filter(Boolean) : [];
 }
 
@@ -343,10 +348,12 @@ const WORDS = /[^\s"'`(){}<>,;|&]*?(?:http|ws)s?:\/\/[^\s"'`<>,;|)]+|[^\s"'`(){}
 const BREAKS = /&&|\|\||[;|()`\n]/; // between two commands
 // Words that say by their form what they name.
 const NAMED = /^(?:(?:http|ws)s?:\/\/.*|@[\w.-]+\/[\w.-]+(?:@.*)?|(?:npm|pypi|cargo|crates\.io|pkg):.+|(?:github|gitlab|bitbucket):[\w.-]+\/.+|git\+.+|(?:ssh|git):\/\/.+|git@.+:.+)$/i;
-const SETTINGS = /\.(?:json[c5]?|ya?ml|toml|ini|cfg|conf)(?:[?#].*)?$/i;
+const SHELF = /(?:\/(?:packages?|projects?|crates?|npm|pypi|simple))+\/((?:@[\w.-]+\/)?[\w.-]+)|\/(@[\w.-]+\/[\w.-]+)/gi; // a package on the page of a registry or at a mirror
+const SETTINGS = /^[^*]*\.(?:json[c5]?|ya?ml|toml|ini|cfg|conf)(?:[?#].*)?$/is;
 const BEFORE = /^(?:-[\w.-]*=(?!=)|[\w.-]+=(?!=|\S*\s))?/; // --server= in --server=@scope/name, but nothing in some-server==1.0 or in A=1 npx some-server
 const CONFIG = /^-{0,2}(?:[\w-]+[-_])?(?:config|settings)(?:[-_]?(?:file|path))?$/i; // a flag before a file of settings
-const SECRET = /(?:key|token|secret|password|passwd|passphrase|pwd|auth|authorization|credential|cookie|session|(?<![a-z])(?:pass|pat|pin))s?["']?\s*[:=]/i; // and behind it a word that nobody looks up
+// With its name, as in --api-key=…, "token": "…" or Authorization: Bearer …
+const SECRET = /(?:key|token|secret|password|passwd|passphrase|pwd|auth|authorization|credential|cookie|session|(?<![a-z])(?:pass|pat|pin))s?["']?\s*[:=]\s*["']?(?:(?:basic|bearer)\s+)?[^\s"',;|&}]*/gi;
 
 // Why a server was not checked, or not all of it. The words follow the name of the server.
 const ON_DISK = 'runs a program from your disk; check its folder instead';
@@ -415,16 +422,15 @@ function sourceOf(server) {
 
   /** Every word of an argument. It is its own when it is not the value of a flag. */
   const look = (text, flag = '', own = false) => {
-    const secret = SECRET.test(`${flag}=${text}`);
-    for (const word of wordsIn(text)) {
-      const more = SETTINGS.test(word) || (CONFIG.test(flag) && word === text && /[./\\]/.test(word));
-      if (more) reasons.push(MORE_SETTINGS);
+    const [words, open] = [wordsIn(text), `${flag}=`.search(SECRET) < 0 ? wordsIn(text.replace(SECRET, ' ')) : []];
+    if (words.some((word) => SETTINGS.test(word)) || (CONFIG.test(flag) && /^(?![[{])\S*[./\\]\S*$/.test(text))) reasons.push(MORE_SETTINGS);
+    for (const word of words) {
       if (NAMED.test(word)) {
         take(named, word, own || reasonFor(word) !== OWN_NETWORK);
         if (word.startsWith('@')) reasons.push(ELSEWHERE);
         else if (reasonFor(word) === ARCHIVED) reasons.push(ARCHIVED);
-        maybe.push(...repositoriesAt(word));
-      } else if (!more && !secret) maybe.push(...meaningsOf(word));
+        maybe.push(...repositoriesAt(word), ...packagesAt(word));
+      } else if (open.includes(word) && !SETTINGS.test(word)) maybe.push(...meaningsOf(word));
     }
   };
 
@@ -508,11 +514,14 @@ function named(word) {
   return repositories.length ? { keys: repositories.flatMap(({ keys }) => keys), version: '' } : addressIn(address);
 }
 
+/** Every package that an address can show, on the page of a registry or at a mirror. */
+const packagesAt = (address) => Array.from(['', ...placeOf(address)[1]].join('/').matchAll(SHELF), ([, name, scoped]) => meaningsOf(name ?? scoped)).flat();
+
 /** Everything that a mere word can name: a package anywhere, a repository on GitHub, an address without https://. */
 function meaningsOf(word) {
   if (word.length > 214 || LOCAL.test(word) || !/[a-z]/i.test(word) || /(?=[a-z]*\d)[a-z\d]{20,}/i.test(word)) return []; // too long for a name, a folder, a number, a key
   const readings = [...['npm', 'pypi', 'cargo'].map((registry) => attempt(() => packageIn(`${registry}:${word}`))), attempt(() => repositoryIn(`https://github.com/${word}`))];
-  if (/^[\w-]+(?:\.[\w-]+)*\.[a-z][\w-]*(?::\d+)?(?:\/|$)/i.test(word)) readings.push(attempt(() => addressIn(`https://${word}`)), ...repositoriesAt(`https://${word}`));
+  if (/^[\w-]+(?:\.[\w-]+)*\.[a-z][\w-]*(?::\d+)?(?:\/|$)/i.test(word)) readings.push(attempt(() => addressIn(`https://${word}`)), ...repositoriesAt(`https://${word}`), ...packagesAt(`https://${word}`));
   return readings.filter(Boolean);
 }
 

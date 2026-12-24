@@ -568,7 +568,7 @@ class Feed(unittest.TestCase):
         for name, server in settings["mcpServers"].items():
             with self.subTest(name, args=server["args"]):
                 self.assertIn(name, found)
-                self.assertTrue(found[name] != "name" or not name.endswith("@example-invented/mail-server"))  # only a mere word is a hint
+                self.assertFalse(found[name] == "name" and re.search(r"[ :]@example-invented/mail-server$", name))  # only a mere word is a hint
         self.assertGreater(len(found), 1500)
 
     def test_ordinary_servers_stay_plainly_not_listed(self):
@@ -586,7 +586,7 @@ class Feed(unittest.TestCase):
         """Nothing in these is listed, and still nobody can say that: there is more, and it was not read."""
         settings, disk, other = "names another file of settings", "runs a program from your disk", "looked up on npm only"
         cases = [
-            (["--config", "mcp.json"], [settings]), (["--config=/home/me/mcp.yaml"], [settings]), (["--gateway-config", "./servers"], [settings]), (["https://host.example/servers.json"], [settings]), (["start", "servers.toml"], [settings]),
+            (["--config", "mcp.json"], [settings]), (["--config=/home/me/mcp.yaml"], [settings]), (["--gateway-config", "./servers"], [settings]), (["--config", "${HOME}/gateway"], [settings]), (["https://host.example/servers.json"], [settings]), (["start", "servers.toml"], [settings]),
             (["--stdio", "some-program --port 3"], [disk]), (["--stdio", "some-program serve"], [disk]), (["--stdio=./serve.sh --port 3"], [disk]), (["--command", "some-program"], [disk]), (["--", "python", "-m", "some_program"], [disk]), (["./start.sh"], [disk]),
             (["--exec", "docker run some-image"], ["runs a container image"]), (["--server", "@owner/other"], [other]), (["--server", "https://${HOST}/mcp"], ["cannot be read"]), (["https://host.example/server-1.0.tgz"], ["installs an archive"]),
             (["--config", "mcp.json", "--stdio", "node server.js"], [settings, disk]),
@@ -610,6 +610,9 @@ class Feed(unittest.TestCase):
         for flag in ("--api-key", "--db-password", "--auth", "--pat"):  # what a flag calls a key is not even looked up
             [server] = reglib.servers_in({"mcpServers": {"x": {"command": "uvx", "args": ["some-program", flag, "hidden-word", f"{flag}=hidden-word", "--header", f"{flag[2:]}: Bearer hidden-word"]}}})
             self.assertEqual(server, {"name": "x", "keys": ["pkg:pypi/some-program"]})
+        beside = {"command": "uvx", "args": ["some-program", "--config", '{"apiKey": "hidden-word", "server": "example-invented-ledger"}', "--header", "Authorization: Bearer hidden-word"]}
+        self.assertEqual(self.ask_about("--mcp-settings", {"mcpServers": {"x": beside}})[1]["result"], "listed-nearby")  # but its neighbours are
+        self.assertNotIn("hidden", json.dumps(reglib.servers_in({"mcpServers": {"x": beside}})))
 
     def test_servers_of_single_projects_are_checked_too(self):
         """~/.claude.json keeps most servers below its projects."""

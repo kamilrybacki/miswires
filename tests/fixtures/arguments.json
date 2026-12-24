@@ -2,6 +2,7 @@
   "things": [
     "@example-invented/mail-server", "@example-invented/mail-server@2.1.0", "npm:@example-invented/mail-server", "pkg:npm/%40example-invented/mail-server",
     "example-invented-ledger", "Example_Invented.ledger", "example-invented-ledger==0.9.3", "example-invented-ledger[extra]", "pypi:example-invented-ledger",
+    "https://www.npmjs.com/package/@example-invented/mail-server", "https://a-mirror.example/simple/example-invented-ledger/",
     "https://mcp.example/mcp", "http://MCP.example:8080/sse?key=a&more=b", "wss://mcp.example/mcp", "mcp.example/mcp", "mcp.example",
     "https://git.example/demo/skills", "https://git.example/demo/skills/tree/main/skills/other", "git+https://git.example/demo/skills@v1", "git@git.example:demo/skills.git", "git.example/demo/skills"
   ],

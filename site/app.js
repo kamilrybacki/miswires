@@ -48,6 +48,7 @@ if (form) {
   /** `asked` is [{ kind, label, hash }]. When a list fails after something was found, the find is what matters. */
   const search = async (asked, skipped) => {
     const found = [];
+    for (const { kind, hash } of asked) list(kind, hash).catch(() => {}); // all lists are asked for at once, and read below in their order
     for (const { kind, hash, ...item } of asked) {
       try {
         for (const row of (await list(kind, hash))[hash] ?? []) found.push({ ...row, ...item }); // a mere word brings its own kind of match, which is only a hint
