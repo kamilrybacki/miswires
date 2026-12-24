@@ -126,7 +126,17 @@ class Website(unittest.TestCase):
         page.wait_for_function("() => document.querySelector('#result h2')?.textContent.startsWith('One file is also part')")
         self.assertEqual((self.answer(page)[0], page.inner_text("#result .stamp").lower()), ("near", "related"))
         self.assertIn("read the evidence", self.answer(page)[2].lower())
-        self.assertNothingLeft("weather", "sync.sh", "mail-server", "secret", "notes", "server-1.0")
+        with tempfile.TemporaryDirectory() as folder:  # a listed skill beside one that nobody knows, and files that belong to neither
+            whole = Path(folder) / "project"
+            shutil.copytree(ROOT / "tests" / "fixtures" / "weather-helper", whole / "skills" / "weather-helper")
+            for name in ("skills/own/SKILL.md", "README.md"):
+                (whole / name).parent.mkdir(parents=True, exist_ok=True)
+                (whole / name).write_text("harmless", encoding="utf-8")
+            page.evaluate("() => document.querySelector('#result').replaceChildren()")
+            page.set_input_files("#folder", str(whole))
+            self.assertEqual(self.answer(page)[0], "listed")
+            self.assertIn("weather-helper", self.answer(page)[2])
+        self.assertNothingLeft("weather", "sync.sh", "mail-server", "secret", "notes", "server-1.0", "project")
 
     def test_a_list_that_does_not_load_is_no_answer(self):
         page = self.open()
