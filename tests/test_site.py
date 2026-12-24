@@ -52,12 +52,14 @@ class Site(unittest.TestCase):
         cls.pages = {path.relative_to(cls.out).as_posix(): Page(path.read_text(encoding="utf-8")) for path in cls.out.rglob("*.html")}
 
     def test_every_internal_link_leads_somewhere(self):
-        base = reglib.config()["base_url"]
+        base, *others = map(reglib.config().get, ("base_url", "repository", "private_contact"))  # the others can lie below our address and do not come from the build
         for name, page in self.pages.items():
             for tag, attributes in page.tags:
                 for target in filter(None, (attributes.get("href"), attributes.get("src"))):
                     address, _, part = target.partition("#")
-                    if address.startswith(base):
+                    if target in others:
+                        continue
+                    if f"{address}/".startswith(f"{base}/"):
                         path = self.out / address.removeprefix(base).lstrip("/")
                     elif re.match(r"[a-z]+:", address):
                         continue
@@ -69,13 +71,14 @@ class Site(unittest.TestCase):
                             self.assertIn(f'id="{part}"', path.read_text(encoding="utf-8"))
 
     def test_pages_load_nothing_from_elsewhere_and_run_nothing_inline(self):
+        base = reglib.config()["base_url"]
         for name, page in self.pages.items():
             with self.subTest(name):
                 self.assertEqual(page.inline, 0)
                 for tag, attributes in page.tags:
                     self.assertFalse([key for key in attributes if key.startswith("on") or key == "style"])
-                    if tag in ("script", "img", "link") and attributes.get("rel") != "canonical":
-                        self.assertNotRegex(attributes.get("src") or attributes.get("href"), r"^(?:https?:)?//(?!registry\.example)")
+                    if tag in ("script", "img", "link"):
+                        self.assertNotRegex((attributes.get("src") or attributes.get("href")).removeprefix(f"{base}/"), r"^(?:https?:)?//")
                 self.assertIn(("meta", {"http-equiv": "Content-Security-Policy", "content": pages.POLICY}), page.tags)
         styles = "".join((self.out / name).read_text(encoding="utf-8") for name in ("tokens.css", "style.css"))
         self.assertNotRegex(styles, r"url\((?!\"fonts/)|@import")
@@ -210,16 +213,16 @@ class Documentation(unittest.TestCase):
         self.assertRegex(text, r"look up both.*//skills/foo` and its repository.*`mcp:host\.example/path` and `host:host\.example`")
 
     def test_the_client_is_where_the_texts_say(self):
-        repository = reglib.config()["repository"]
+        base, repository = map(reglib.config().get, ("base_url", "repository"))
         self.assertFalse(list(self.real.rglob("check.py")))
         for name in ("llms.txt", "consuming.md", "agents.html"):
-            text = (self.real / name).read_text(encoding="utf-8")
+            text = html.unescape((self.real / name).read_text(encoding="utf-8"))
             with self.subTest(name):
                 self.assertIn("tools/check.py", text)
                 self.assertIn(repository, text)
                 self.assertRegex(text, r"This site does\s+not\s+serve it")
         everything = "".join(path.read_text(encoding="utf-8") for path in self.real.rglob("*") if path.suffix in (".html", ".md", ".txt"))
-        self.assertNotRegex(everything, r"registry\.example/(?:tools/|check\.py)|(?:curl|wget)[^\n]*\|\s*(?:python|sh|bash)|\{\{")
+        self.assertNotRegex(everything, rf"{re.escape(base)}/(?:tools/|check\.py)|(?:curl|wget)[^\n]*\|\s*(?:python|sh|bash)|\{{\{{")
 
     def test_every_result_and_exit_code_is_described(self):
         guide = (self.real / "consuming.md").read_text(encoding="utf-8")

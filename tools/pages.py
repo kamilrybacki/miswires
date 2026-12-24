@@ -81,7 +81,7 @@ def steps(items: list[str]) -> str:
 class Site:
     def __init__(self, out: Path, settings: dict, preview: bool = False, changed: str = ""):
         self.out, self.settings, self.preview = out, settings, preview
-        self.base = settings["base_url"].rstrip("/")
+        self.base = settings["base_url"]
         self.version = settings["feed_version"]
         self.revision = changed[:7].replace("-", ".") or "none"  # the month of the last change of any entry
         self.taxonomy = reglib.load_json(reglib.ROOT / "schema" / "taxonomy.json")

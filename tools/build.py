@@ -74,7 +74,7 @@ def guide(name: str, settings: dict, preview: bool = False) -> str:
     """A text from docs/ with our addresses in it. A preview has other files, so its texts say that first."""
     text = (reglib.ROOT / "docs" / name).read_text(encoding="utf-8")
     for field in ("base_url", "repository"):
-        text = text.replace(f"{{{{{field}}}}}", settings[field].rstrip("/"))
+        text = text.replace(f"{{{{{field}}}}}", settings[field])
     title, about, rest = text.split("\n\n", 2)
     return "\n\n".join([title, about, PREVIEW, rest] if preview else [title, about, rest])
 
@@ -98,7 +98,7 @@ def build(out: Path, include_examples: bool = False, preview: bool = False) -> i
     if out.exists():
         shutil.rmtree(out)
     version = settings["feed_version"]
-    base = settings["base_url"].rstrip("/")
+    base = settings["base_url"]
     feed = out / version
 
     for entry in entries:

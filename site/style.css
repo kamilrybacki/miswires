@@ -14,7 +14,7 @@ p, ol, ul { max-width: var(--measure); }
 :is(p, ol, ul, h1, h2, h3) + p, p + :is(ol, ul) { margin-top: var(--s-3); }
 ol, ul { padding-left: var(--s-6); } li + li { margin-top: var(--s-1); }
 b { font-weight: 500; }
-a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; } a:hover { text-decoration-thickness: 2px; } [rel~=nofollow] { overflow-wrap: anywhere; }
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; } a:hover { text-decoration-thickness: 2px; } [rel~=nofollow], .lead a { overflow-wrap: anywhere; }
 code, pre, .number { font: 400 var(--fs-mono)/var(--lh-mono) var(--font-mono); overflow-wrap: anywhere; }
 .number { white-space: nowrap; } .register .number { white-space: normal; }
 .lead { font-size: var(--fs-lead); line-height: var(--lh-lead); }

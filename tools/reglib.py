@@ -25,7 +25,9 @@ def load_json(path: Path):
 
 
 def config() -> dict:
-    return load_json(ROOT / "registry.json")
+    """registry.json. An address in it can end with a slash, and here it never does, because paths are put behind it."""
+    settings = load_json(ROOT / "registry.json")
+    return {**settings, **{name: settings[name].rstrip("/") for name in ("base_url", "repository")}}
 
 
 def entry_files(*folders: Path) -> list[Path]:

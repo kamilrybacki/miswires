@@ -35,10 +35,10 @@ class Website(unittest.TestCase):
     def setUpClass(cls):
         cls.site = Path(cls.enterClassContext(tempfile.TemporaryDirectory())) / "site"
         build.build(cls.site, include_examples=True)
-        cls.base = reglib.config()["base_url"]
         play = cls.enterClassContext(sync_playwright())
         cls.browser = play.chromium.launch(executable_path=CHROME, args=[*QUIET, *(["--no-sandbox"] if os.geteuid() == 0 else [])])
         cls.addClassCleanup(cls.browser.close)
+        cls.base = cls.browser.new_page().evaluate("(address) => new URL(address).href", reglib.config()["base_url"]).rstrip("/")  # as its requests have it, without capital letters in the host
 
     def open(self, path: str = "index.html", width: int = 390, theme: str = "light"):
         context = self.browser.new_context(viewport={"width": width, "height": 844}, color_scheme=theme)
@@ -251,6 +251,12 @@ class Website(unittest.TestCase):
                     self.assertTrue(frame[0] <= box["left"] and box["right"] <= frame[1] and frame[2] <= box["top"] and box["bottom"] <= frame[3], box)
                     for other in boxes:
                         self.assertTrue(other is box or box["right"] <= other["left"] or other["right"] <= box["left"] or box["bottom"] <= other["top"] or other["bottom"] <= box["top"], (box["text"], other["text"]))
+
+    def test_a_long_address_for_reports_fits_a_phone(self):
+        """registry.json can name a form instead of a mail address."""
+        page = self.open("report.html")
+        page.evaluate("() => { document.querySelector('.lead a').textContent = 'https://code.host.example/a-group/a-smaller-group/a-repository/-/issues/new?issue%5Bconfidential%5D=true'; }")
+        self.assertFits(page)
 
     def test_every_page_fits_every_screen(self):
         """S3: three widths, two themes, no sideways scrolling, nothing in the console, under the strict policy."""

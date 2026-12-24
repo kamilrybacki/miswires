@@ -790,9 +790,9 @@ class Feed(unittest.TestCase):
             self.assertNotIn("Invented example", (Path(folder) / "dist" / "v1" / "all.ndjson").read_text())
 
     def test_agent_entry_points_resolve(self):
-        base = reglib.config()["base_url"]
+        base, repository = map(reglib.config().get, ("base_url", "repository"))
         text = (self.dist / "llms.txt").read_text() + (self.dist / "v1" / "manifest.json").read_text()
-        links = set(re.findall(re.escape(base) + r"(/[^\s)\"]+)", text))
+        links = set(re.findall(re.escape(base) + r"(/[^\s)\"]+)", text)) - {repository.removeprefix(base)}
         self.assertGreater(len(links), 8)
         for link in links:
             link = link.replace("{id}", "x_MISWIRE-2026-0001").replace("{first_2_hex}", "00")
