@@ -77,8 +77,8 @@ and `/v1/entries/<id>.json` with a `withdrawn` date and a `withdrawal_reason`. L
 
 ## The client
 
-`tools/check.py` does all of this and prints JSON. It is in the [repository]({{repository}}) and needs only Python. This site does
-not serve it.
+`tools/check.py` does all of this and prints JSON. It is in the [repository]({{repository}}) and needs only Python 3.9 or newer, and
+3.11 for the `config.toml` of Codex. This site does not serve it.
 
 ```bash
 python tools/check.py --feed {{base_url}} --package npm:@scope/name@2.1.0

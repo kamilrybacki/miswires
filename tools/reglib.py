@@ -429,8 +429,10 @@ def load_settings(path: Path) -> dict:
     """Settings of an MCP client. JSON may have comments and commas before a closing bracket; Codex keeps TOML."""
     text = path.read_text(encoding="utf-8-sig")
     if path.suffix == ".toml":
-        import tomllib
-
+        try:
+            import tomllib
+        except ImportError as error:
+            raise ValueError("a TOML file can only be read with Python 3.11 or newer") from error
         return tomllib.loads(text)
     string = r'("(?:[^"\\]|\\.)*")|'
     text = re.sub(string + r"//[^\n]*|/\*.*?\*/", lambda match: match.group(1) or " ", text, flags=re.S)

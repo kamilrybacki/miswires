@@ -509,6 +509,8 @@ class Feed(unittest.TestCase):
             toml = Path(folder) / "config.toml"
             toml.write_text('model = "x"\n[mcp_servers.remote]\nurl = "https://mcp.example/mcp"\n', encoding="utf-8")
             self.assertEqual(self.ask("--mcp-settings", str(toml))[1]["result"], "listed-source")
+            with mock.patch.dict(sys.modules, {"tomllib": None}):  # Python before 3.11
+                self.assertIn("Python 3.11", self.ask("--mcp-settings", str(toml))[1]["message"])
         code, answer = self.ask("--manifest", str(FIXTURES / "remote-manifest.json"))
         self.assertEqual((code, answer["matches"][0]["match"]), (1, "manifest"))
 

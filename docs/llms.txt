@@ -24,7 +24,7 @@ Rules for every reader:
 ## Start
 
 - [How to check something]({{base_url}}/consuming.md): every step, MCP settings, bare names, and what each answer means
-- [Lookup client]({{repository}}): `tools/check.py` in our repository does all of this and prints JSON. It needs only Python. This site does not serve it
+- [Lookup client]({{repository}}): `tools/check.py` in our repository does all of this and prints JSON. It needs only Python 3.9 or newer. This site does not serve it
 - [Feed manifest]({{base_url}}/v1/manifest.json): every endpoint, entry counts and `all_sha256`, which changes whenever an entry does
 
 ## Data
