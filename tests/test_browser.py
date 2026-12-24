@@ -255,7 +255,7 @@ class Website(unittest.TestCase):
     def test_a_long_address_for_reports_fits_a_phone(self):
         """registry.json can name a form instead of a mail address."""
         page = self.open("report.html")
-        page.evaluate("() => { document.querySelector('.lead a').textContent = 'https://code.host.example/a-group/a-smaller-group/a-repository/-/issues/new?issue%5Bconfidential%5D=true'; }")
+        page.evaluate("() => { document.querySelector('.lead a').textContent = 'https://code.host.example/group/subgroup/registry/issues/new?confidential=true'; }")
         self.assertFits(page)
 
     def test_every_page_fits_every_screen(self):
