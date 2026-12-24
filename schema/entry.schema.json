@@ -159,6 +159,17 @@
                 "url": { "type": "string", "pattern": "^https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~%/-]*)?$", "maxLength": 300 },
                 "observed_at": { "$ref": "#/$defs/timestamp" }
               }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "url", "name", "observed_at"],
+              "properties": {
+                "type": { "const": "website" },
+                "url": { "type": "string", "pattern": "^https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~%/-]*)?$", "maxLength": 300, "description": "The site that serves the skill below /.well-known/agent-skills/ or /.well-known/skills/." },
+                "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$", "description": "The name of the skill in the index of that site." },
+                "observed_at": { "$ref": "#/$defs/timestamp" }
+              }
             }
           ]
         },
@@ -310,7 +321,7 @@
         "properties": {
           "database_specific": {
             "properties": {
-              "source": { "properties": { "type": { "enum": ["git", "package", "marketplace"] } } },
+              "source": { "properties": { "type": { "enum": ["git", "package", "marketplace", "website"] } } },
               "digests": { "not": { "required": ["manifest"] } }
             }
           }
@@ -318,7 +329,7 @@
       }
     },
     {
-      "if": { "properties": { "database_specific": { "properties": { "source": { "properties": { "type": { "enum": ["git", "marketplace"] } } } } } } },
+      "if": { "properties": { "database_specific": { "properties": { "source": { "properties": { "type": { "enum": ["git", "marketplace", "website"] } } } } } } },
       "then": { "properties": { "database_specific": { "properties": { "digests": { "anyOf": [{ "required": ["bundle"] }, { "required": ["files"] }] } } } } }
     }
   ],

@@ -61,6 +61,9 @@ export function endpointKey(address) {
   return `mcp:${url.hostname}${url.port ? `:${url.port}` : ''}${url.pathname.replace(/\/+$/, '')}`;
 }
 
+/** A skill that a website serves below /.well-known/. */
+export const websiteKey = (address, skill) => `web:${endpointKey(address).slice(4)}//${skill.toLowerCase()}`;
+
 /** Everything on one host. A server that moves to another path or port keeps this key. */
 export const hostKey = (address) => `host:${webAddress(address).hostname}`;
 
@@ -157,10 +160,14 @@ function listingIn(text) {
   return { keys: names.map((form) => marketplaceKey(read[1], form)), version: read[3] ?? '', withheld: withheldForm((form) => marketplaceKey(read[1], form), names.at(-1)) };
 }
 
-/** A remote MCP server: its exact address, and everything else on the same host. */
+// https://host/.well-known/agent-skills/foo/SKILL.md, or /.well-known/skills/foo.zip
+const SERVED = /^(https?:\/\/[^/?#]+(?:\/[^?#]*?)?)\/\.well-known\/(?:agent-skills|skills)\/([a-z0-9][a-z0-9-]*)(?:[/.?#].*)?$/i;
+
+/** A remote MCP server: its exact address, and everything else on the same host. Or a skill that a website serves. */
 function addressIn(text) {
   if (/[\s{}<>$]/.test(text.trim().split(/[?#]/)[0])) throw new Error('This address is not complete.');
-  const keys = [endpointKey(text.trim()), hostKey(text.trim())];
+  const [, site, skill = 'index'] = SERVED.exec(text.trim()) ?? [];
+  const keys = [skill.toLowerCase() === 'index' ? endpointKey(text.trim()) : websiteKey(site, skill), hostKey(text.trim())];
   if (AT_HOME.test(keys[1].slice(5))) throw new Error('An address in your own network says nothing about the server. Choose its folder or its list of tools instead.');
   return { keys, version: '' };
 }
@@ -175,6 +182,7 @@ function labelOf(key) {
   if (kind === 'market') return first === 'clawhub' ? `ClawHub listing ${more.join('/')}` : `listing ${rest}`;
   if (kind === 'host') return `any address on ${rest}`;
   if (kind === 'mcp') return `MCP server ${rest}`;
+  if (kind === 'web') return `skill ${rest.split('//')[1]} on ${rest.split('//')[0]}`;
   const [repository, folder] = rest.split('//');
   return folder ? `directory ${decodeURIComponent(folder)} in ${repository}` : `repository ${repository}`;
 }
@@ -217,7 +225,7 @@ function readingsOf(given) {
 function readingsOfPage(url) {
   let host = url.hostname.replace(/^www\.|\.$/g, '');
   const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
-  if (AT_HOME.test(host)) return [addressIn(url.href)];
+  if (AT_HOME.test(host) || SERVED.test(url.href)) return [addressIn(url.href)];
   const named = (kind, from, at = '') => {
     const size = parts[from]?.startsWith('@') ? 2 : 1;
     const version = at ? parts[from + size] === at && parts[from + size + 1] : parts[from + size];
@@ -237,6 +245,7 @@ function readingsOfPage(url) {
   }
   if (host === 'github.com' || host === 'skills.sh') {
     if (parts.length < 2) throw new Error(NO_ITEM);
+    if (parts[0].includes('.')) return [addressIn(`https://${parts[0]}/.well-known/skills/${parts[1]}`)]; // no name on GitHub has a dot, so this skill comes from a website
     return [folderOn('github.com', parts) ?? repositoryIn(`https://github.com/${parts[0]}/${parts[1]}`)];
   }
   // Any other address: a remote server, or a repository on a host of its own. Its page can lie deeper than the repository.

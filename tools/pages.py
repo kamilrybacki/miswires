@@ -213,6 +213,7 @@ class Site:
             "package": lambda: [("Package", f'{e(source["ecosystem"])} {attacker(source["name"])}'), ("Versions", f"<code>{versions}</code>")],
             "marketplace": lambda: [("Listing", f'{e(source["marketplace"])} {attacker(source["name"])}'), ("Versions", f"<code>{versions}</code>")],
             "endpoint": lambda: [("Address", attacker(source["url"])), ("Seen on", day(source["observed_at"]))],
+            "website": lambda: [("Website", attacker(source["url"])), ("Skill", attacker(source["name"])), ("Seen on", day(source["observed_at"]))],
         }[source["type"]]()
         where += [("Status", f'{STATES[status["state"]]}, checked on {day(status["checked_at"])}'), ("Hosting platform told", day(data["review"]["source_notified_at"]) if "source_notified_at" in data["review"] else "")]
 

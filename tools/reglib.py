@@ -215,6 +215,11 @@ def endpoint_key(address: str) -> str:
     return f"mcp:{host}{port}{url.path.rstrip('/')}"
 
 
+def website_key(address: str, skill: str) -> str:
+    """A skill that a website serves below /.well-known/."""
+    return f"web:{endpoint_key(address).removeprefix('mcp:')}//{skill.lower()}"
+
+
 def host_key(address: str) -> str:
     """Everything on one host. A server that moves to another path or port keeps this key."""
     return f"host:{_web_address(address)[1]}"
@@ -231,6 +236,8 @@ def source_keys(source: dict) -> list[tuple[str, str]]:
         return [("source", key) for key in package_keys(source["ecosystem"], source["name"])]
     if kind == "marketplace":
         return [("source", marketplace_key(source["marketplace"], source["name"]))]
+    if kind == "website":
+        return [("source", website_key(source["url"], source["name"])), ("host", host_key(source["url"]))]
     return [("source", endpoint_key(source["url"])), ("host", host_key(source["url"]))]
 
 
@@ -375,12 +382,17 @@ def listing_in(text: str) -> tuple[list[str], str]:
     return [marketplace_key(read[1], name) for name in _forms(read[2])], read[3] or ""
 
 
+# https://host/.well-known/agent-skills/foo/SKILL.md, or /.well-known/skills/foo.zip
+SERVED = re.compile(r"(https?://[^/?#]+(?:/[^?#]*?)?)/\.well-known/(?:agent-skills|skills)/([a-z0-9][a-z0-9-]*)(?:[/.?#].*)?", re.I)
+
+
 def address_in(text: str) -> tuple[list[str], str]:
-    """A remote MCP server: its exact address, and everything else on the same host."""
+    """A remote MCP server: its exact address, and everything else on the same host. Or a skill that a website serves."""
     given = text.strip()
     if re.search(r"[\s{}<>$]", re.split(r"[?#]", given)[0]):
         raise ValueError(f"not a complete address: {text!r}")
-    keys = [endpoint_key(given), host_key(given)]
+    served = SERVED.fullmatch(given)
+    keys = [website_key(*served.groups()) if served and served[2].lower() != "index" else endpoint_key(given), host_key(given)]
     if AT_HOME.fullmatch(keys[1].removeprefix("host:")):
         raise ValueError("an address in your own network says nothing about the server; check its folder or its list of tools instead")
     return keys, ""

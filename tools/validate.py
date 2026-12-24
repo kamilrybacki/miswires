@@ -190,7 +190,7 @@ def leads_to_content(url: str, source: dict) -> bool:
     plain = lambda text: re.sub(r"[-_.]+", "-", unquote(text).lower())  # noqa: E731
     parts, home = urlsplit(url), (urlsplit(source.get("repo") or source.get("url") or "").hostname or "").lower()
     host = (parts.hostname or "").lower().rstrip(".").removeprefix("www.")
-    if source["type"] == "endpoint":
+    if source["type"] in ("endpoint", "website"):
         return host == home or host.endswith(f".{home}") or home.endswith(f".{host}")
     name = urlsplit(source["repo"]).path.strip("/").removesuffix(".git") if source["type"] == "git" else source["name"]
     return host == f"{name.split('/')[0].lower()}.github.io" or ((host == home or bool(SERVES.search(host))) and plain(name) in plain(parts.path))

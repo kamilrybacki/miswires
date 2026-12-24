@@ -21,6 +21,7 @@ Check both content and source when you can. Content finds copies under another n
 | npm, PyPI or crates.io package | `pkg:npm/name`, `pkg:pypi/name`, `pkg:cargo/name` |
 | Marketplace listing | `market:clawhub/owner/name` |
 | Remote MCP server | `mcp:host.example/path`, and `host:host.example` for everything else on the host |
+| Skill from a website, `https://host.example/.well-known/agent-skills/foo` | `web:host.example//foo`, and `host:host.example` |
 
 A key never has a version. `npm:@scope/name@2.1.0`, `@scope/name@latest` and `pkg:npm/%40scope/name@2.1.0` are all
 `pkg:npm/%40scope/name`, and `Some_Server[extra]==1.0` is `pkg:pypi/some-server`. A key with a version in it matches nothing.

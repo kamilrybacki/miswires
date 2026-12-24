@@ -207,7 +207,7 @@ def main(arguments: list[str] | None = None) -> int:
     parser.add_argument("--path", help="directory inside --repo")
     parser.add_argument("--package", metavar="PACKAGE", help="npm:name, pypi:name or cargo:name, with or without a version; pkg:npm/name works too")
     parser.add_argument("--marketplace", metavar="MARKETPLACE:NAME")
-    parser.add_argument("--endpoint", help="address of a remote MCP server")
+    parser.add_argument("--endpoint", help="address of a remote MCP server, or of a skill that a website serves below /.well-known/")
     parser.add_argument("--mcp-settings", type=Path, help="settings of an MCP client; only names and addresses are read")
     parser.add_argument("--manifest", type=Path, help="answer of an MCP server to tools/list, together with its prompts")
     parser.add_argument("--name", help="only a name: tried as a package and compared with the names of the entries")

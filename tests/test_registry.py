@@ -56,7 +56,7 @@ class Identifiers(unittest.TestCase):
         manifest = reglib.load_json(FIXTURES / "remote-manifest.json")
         self.assertIn(reglib.manifest_digest(manifest["tools"], manifest["prompts"]), text)
         rows = re.findall(r"^\| `([^`]+)` \| `([0-9a-f]{64})` \|$", text, re.M)
-        self.assertEqual(len(rows), 8)
+        self.assertEqual(len(rows), 9)
         for key, digest in rows:
             self.assertEqual(reglib.key_hash(key), digest)
 
@@ -179,6 +179,8 @@ class Questions(unittest.TestCase):
         self.assertEqual(endpoint("https://mcp.example:8443/"), [("source", "mcp:mcp.example:8443"), ("host", "host:mcp.example")])
         self.assertEqual(reglib.source_keys({"type": "git", "repo": "https://github.com/a/b", "path": "c"}), [("path", "git:github.com/a/b//c"), ("repo", "git:github.com/a/b")])
         self.assertEqual(reglib.source_keys({"type": "package", "ecosystem": "npm", "name": "x"}), [("source", "pkg:npm/x")])
+        site = reglib.source_keys({"type": "website", "url": "https://Skills.example/docs/", "name": "foo"})
+        self.assertEqual(site, [("source", "web:skills.example/docs//foo"), ("host", "host:skills.example")])
 
 
 class Names(unittest.TestCase):
@@ -340,7 +342,7 @@ class Validation(unittest.TestCase):
             (github, ["https://github.com/Evil-Org/skills/blob/main/a.md", "https://www.github.com/evil-org/skills", "https://raw.githubusercontent.com/evil-org/skills/main/a.md", "https://codeload.github.com/evil-org/skills/zip/main", "https://evil-org.github.io/x"]),
             (package, ["https://pypi.org/project/demo-mcp/", "https://files.pythonhosted.org/packages/ab/cd/demo_mcp-1.0-py3-none-any.whl"]),
             (scoped, ["https://www.npmjs.com/package/@owner/mail-server", "https://registry.npmjs.org/%40owner%2Fmail-server", "https://unpkg.com/@owner/mail-server@1/index.js"]),
-            (listing, ["https://clawhub.ai/demo/invoice"]), (server, ["https://mcp.evil.example/other", "https://a.mcp.evil.example/", "https://evil.example/"]),
+            (listing, ["https://clawhub.ai/demo/invoice"]), ({**server, "type": "website", "name": "foo"}, ["https://mcp.evil.example/"]), (server, ["https://mcp.evil.example/other", "https://a.mcp.evil.example/", "https://evil.example/"]),
         ):
             for url in addresses:
                 self.assertTrue(validate.leads_to_content(url, source), url)
@@ -475,6 +477,25 @@ class Feed(unittest.TestCase):
                 self.assertEqual((code, answer["result"]), (2, "error"))
                 self.assertRegex(answer["message"], r"^could not check: \S")
                 self.assertNotRegex(answer["message"], r"positional argument|object has no|Traceback")
+
+    def test_a_skill_that_a_website_serves(self):
+        """Not every skill lies in a repository: installers also take it from /.well-known/ of any site."""
+        source = {"type": "website", "url": "https://skills.example/docs", "name": "weather-helper", "observed_at": "2026-01-10T00:00:00Z"}
+
+        def change(entry: dict) -> None:
+            entry.pop("affected")
+            entry["database_specific"]["source"] = source
+
+        entry = copy.deepcopy(reglib.load_json(SKILL))
+        change(entry)
+        self.assertEqual(list(validate.shape_problems(entry)), [])
+        with feed_with(change) as feed:
+            for address, result in (
+                ("https://skills.example/docs/.well-known/agent-skills/weather-helper/SKILL.md", "listed-source"), ("https://skills.example/docs/.well-known/skills/Weather-Helper.zip?x=1", "listed-source"),
+                ("https://skills.example/docs/.well-known/skills/other/SKILL.md", "listed-nearby"), ("https://skills.example/.well-known/agent-skills/index.json", "listed-nearby"), ("https://other.example/docs", "not-listed"),
+            ):
+                with self.subTest(address):
+                    self.assertEqual(self.ask("--endpoint", address, feed=feed)[1]["result"], result)
 
     def test_another_address_on_a_listed_host(self):
         """R4: moving the server to another path, port or a root address does not hide it, and is not called the same source."""

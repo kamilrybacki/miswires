@@ -63,7 +63,8 @@ The lookup hash is the SHA-256 of the key as UTF-8 text.
 | Package | `pkg:npm/`, `pkg:pypi/` or `pkg:cargo/` + name. npm: lowercase, `@` becomes `%40`. PyPI: lowercase, runs of `-`, `_` and `.` become `-`. crates.io: as it is. |
 | Marketplace | `market:` + marketplace + `/` + name, all lowercase |
 | Remote MCP | `mcp:` + host + path. Drop the scheme, a dot at the end of the host, default port, query, fragment and final slash. Lowercase the host only. |
-| Host of a remote MCP | `host:` + host. Drop everything else, the port too. Lowercase. Another subdomain is another host. |
+| Skill on a website | `web:` + host + path as for a remote MCP, for the part of the address before `/.well-known/`, then `//` + its name in the index of that site |
+| Host of a remote MCP or a website | `host:` + host. Drop everything else, the port too. Lowercase. Another subdomain is another host. |
 
 A key never has a version, a tag, a range or extras: `npm:@scope/server@1.2.0`, `@scope/server@latest` and `pkg:npm/%40scope/server@1.2.0`
 all become `pkg:npm/%40scope/server`, and `some_server[extra]==2.0` becomes `pkg:pypi/some-server`. Compare the version with the entry.
@@ -71,7 +72,7 @@ all become `pkg:npm/%40scope/server`, and `some_server[extra]==2.0` becomes `pkg
 Three kinds of entries have a second key, so that moving the content or writing it in another way does not hide it:
 
 - An entry for a directory is also listed under its repository, with match type `repo`.
-- An entry for a remote MCP server is also listed under its host, with match type `host`.
+- An entry for a remote MCP server or for a skill on a website is also listed under its host, with match type `host`.
 - An entry for a crate is also listed under its name in lowercase with `-` in place of `_`, with match type `source`, because crates.io
   serves a crate under every spelling.
 
@@ -84,6 +85,7 @@ Three kinds of entries have a second key, so that moving the content or writing 
 | `pkg:cargo/some-crate` | `95f84a1652a43287550449594a297de5fa5db57d3bf58ef002b38143114d38a8` |
 | `market:clawhub/owner/skill` | `e713c1b611572711640288528870335fe1765f3575fad50becf1618bad947f47` |
 | `mcp:mcp.example/mcp` | `a6dd950c5a5d3db599e560573d45844af36582be32e7fb3233634a7fd9940180` |
+| `web:skills.example//weather-helper` | `9a83b063b1d0a946b5ad0499e07c7c638cd9ccb9350c3b44b6d8d71333083ea0` |
 | `host:mcp.example` | `f54244f38d897b8e57b1f031a84ecf1305579a73f91151dad7015510537bb929` |
 
 ## The `affected` field
@@ -92,4 +94,4 @@ It repeats the source in OSV form, so that OSV tools can read it:
 
 - `git`: one `GIT` range with `introduced` = `commit` and, if known, `fixed` = `fixed_commit`
 - `package`: the package and its versions
-- `marketplace` and `endpoint`: no `affected`, because OSV has no form for them
+- `marketplace`, `endpoint` and `website`: no `affected`, because OSV has no form for them
