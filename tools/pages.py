@@ -103,6 +103,7 @@ class Site:
         self.revision = changed[:7].replace("-", ".") or "none"  # the month of the last change of any entry
         self.taxonomy = reglib.load_json(reglib.ROOT / "schema" / "taxonomy.json")
         self.pages: list[str] = []
+        self.apart: dict[str, str] = {}  # see reglib.names_apart
 
     def write(self, path: str, title: str, description: str, body: str, current: str = "") -> None:
         up = "../" * path.count("/")
@@ -142,7 +143,7 @@ class Site:
         """The table of entries. The link is our number, and the name beside it is not a link."""
         rows = [[
             f'<a class="number" href="{up}entries/{entry["id"]}.html">{entry["id"]}</a>',
-            attacker(reglib.entry_name(entry)) + (' <span class="mark">Withdrawn</span>' if "withdrawn" in entry else ""),
+            attacker(self.apart.get(entry["id"]) or reglib.entry_name(entry)) + (' <span class="mark">Withdrawn</span>' if "withdrawn" in entry else ""),
             e(entry["summary"]), KINDS[data["kind"]], "<br>".join(map(fault, data["behaviors"])), day(entry["published"]),
         ] for entry in entries for data in [entry["database_specific"]]]
         return table(["ID", "Name", "What it does", "Kind", "Category", "Added"], rows, "register").replace("<tbody", f"<tbody{body}", 1)
@@ -373,6 +374,7 @@ class Site:
 def write(out: Path, settings: dict, entries: list[dict], preview: bool = False) -> None:
     site = Site(out, settings, preview, max((entry["modified"] for entry in entries), default=""))
     newest = sorted(entries, key=lambda entry: (entry["published"], entry["id"]), reverse=True)
+    site.apart = reglib.names_apart(entries)
     site.home(newest, sum("withdrawn" not in entry for entry in entries))
     site.listing(newest)
     for entry in entries:

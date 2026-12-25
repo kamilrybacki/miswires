@@ -172,7 +172,9 @@ def build(out: Path, include_examples: bool = False, preview: bool = False, bund
 
     for entry in entries:
         write_json(feed / "entries" / f"{entry['id']}.json", entry)
-    write_json(feed / "index.json", {"not_listed_means": "unknown", "entries": [index_row(entry) for entry in entries]})
+    apart = reglib.names_apart(entries)
+    rows = [index_row(entry) | ({"address": apart[entry["id"]]} if entry["id"] in apart else {}) for entry in entries]
+    write_json(feed / "index.json", {"not_listed_means": "unknown", "entries": rows})
     everything = "".join(map(line, entries)).encode()
     whole = not bundled or len(everything) <= FILE_LIMIT  # past that, the packs are the only full copy
     if whole:

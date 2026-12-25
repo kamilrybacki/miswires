@@ -791,6 +791,12 @@ class Feed(unittest.TestCase):
             self.assertEqual(reglib.entry_name({"database_specific": {"source": source}}), name)
             self.assertEqual(reglib.entry_name({"database_specific": {"source": source, "display_name": "shown"}}), "shown")
 
+    def test_a_repeated_name_is_told_apart_by_the_repository(self):
+        repo = lambda number, address, **more: {"id": number, "database_specific": {"source": {"type": "git", "repo": address, **more}}}
+        entries = [repo("1", "https://github.com/one/ledger"), repo("2", "https://github.com/two/ledger.git"),
+                   repo("3", "https://github.com/three/skills", path="skills/ledger"), repo("4", "https://github.com/four/alone")]
+        self.assertEqual(reglib.names_apart(entries), {"1": "one/ledger", "2": "two/ledger", "3": "three/skills/skills/ledger"})
+
     def test_a_copy_stays_complete_by_the_documented_steps(self):
         """An entry can be merged after a newer one. The latest date says nothing then, the hash of everything does."""
         entries = sorted((reglib.load_json(path) for path in reglib.entry_files(ROOT / "examples")), key=lambda entry: entry["modified"])

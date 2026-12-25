@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import re
+from collections import Counter
 from functools import partial
 from pathlib import Path
 from urllib.parse import SplitResult, quote, unquote, unquote_to_bytes, urlsplit
@@ -271,6 +272,22 @@ def entry_name(entry: dict) -> str:
         return ".".join(map(_withheld, (urlsplit(source["url"]).hostname or "").split(".")))
     whole = source.get("path") or source.get("repo") or source["name"]
     return _withheld(whole.rstrip("/").rpartition("/")[2].removesuffix(".git"))
+
+
+def names_apart(entries: list[dict]) -> dict[str, str]:
+    """Where a name repeats, the address of the repository tells the entries apart in a list. By the id of the entry.
+
+    Only for those: elsewhere the name is enough, and an account stays out of it.
+    """
+    named = Counter(map(entry_name, entries))
+    apart = {}
+    for entry in entries:
+        source = entry["database_specific"]["source"]
+        if source["type"] != "git" or named[entry_name(entry)] < 2:
+            continue
+        parts = f"{urlsplit(source['repo']).path.removesuffix('.git')}/{source.get('path', '')}".split("/")
+        apart[entry["id"]] = "/".join(_withheld(part) for part in parts if part)
+    return apart
 
 
 def plain_name(name: str) -> str:

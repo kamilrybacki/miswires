@@ -263,7 +263,7 @@ if (filter) {
   /** The same row as in tools/pages.py. The number is the link, and the name of somebody else is not. */
   const row = (item) => make('tr', { role: 'row' }, ...[
     [make('a', { class: 'number', href: filter.dataset.page.replace('{id}', item.id) }, item.id)],
-    [make('code', { class: 'attacker' }, item.name), item.state === 'withdrawn' ? ' ' : '', item.state === 'withdrawn' ? make('span', { class: 'mark' }, 'Withdrawn') : ''],
+    [make('code', { class: 'attacker' }, item.address ?? item.name), item.state === 'withdrawn' ? ' ' : '', item.state === 'withdrawn' ? make('span', { class: 'mark' }, 'Withdrawn') : ''],
     [item.summary], [label(item.kind)], lines(item.behaviors), [make('time', { datetime: item.published.slice(0, 10) }, day(item.published))],
   ].map((cell) => make('td', { role: 'cell' }, ...cell)));
 
@@ -284,7 +284,7 @@ if (filter) {
     const { kind, category, status } = Object.fromEntries(Object.entries(fields).map(([name, field]) => [name, field.value]));
     const matching = entries.filter((item) => (!kind || item.kind === kind) && (!category || item.behaviors.includes(category))
       && (!status || (status === 'withdrawn' ? item.state === status : item.state !== 'withdrawn' && item.source_status === status))
-      && words.every((word) => `${item.id} ${item.name} ${item.summary} ${item.behaviors.map(label).join(' ')}`.toLowerCase().includes(word))).sort(ORDER[fields.sort.value]);
+      && words.every((word) => `${item.id} ${item.name} ${item.address ?? ''} ${item.summary} ${item.behaviors.map(label).join(' ')}`.toLowerCase().includes(word))).sort(ORDER[fields.sort.value]);
     const last = Math.max(1, Math.ceil(matching.length / PAGE));
     place = Math.min(place, last);
     body.replaceChildren(...matching.slice(wide.matches ? (place - 1) * PAGE : 0, place * PAGE).map(row));
