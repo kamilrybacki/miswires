@@ -3,8 +3,8 @@
   "description": "Registry of malicious agent skills and MCP servers, identified by source and content hash.",
   "id_prefix": "x_MISWIRE",
   "feed_version": "v1",
-  "base_url": "https://registry.example",
-  "repository": "https://git.example/miswires",
-  "private_contact": "mailto:security@registry.example",
+  "base_url": "https://kamilrybacki.github.io/miswires",
+  "repository": "https://github.com/kamilrybacki/miswires",
+  "private_contact": "https://github.com/kamilrybacki/miswires/security/advisories/new",
   "license": "Apache-2.0"
 }
