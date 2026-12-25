@@ -2,7 +2,7 @@
   "schema_version": "1.9.3",
   "id": "x_MISWIRE-2026-0086",
   "published": "2026-12-25T12:55:56Z",
-  "modified": "2026-12-25T12:55:56Z",
+  "modified": "2026-12-25T13:10:13Z",
   "aliases": [
     "MAL-2026-20295"
   ],
@@ -49,8 +49,8 @@
       }
     ],
     "source_status": {
-      "state": "live",
-      "checked_at": "2026-12-25T12:55:56Z"
+      "state": "removed",
+      "checked_at": "2026-12-25T13:10:13Z"
     },
     "review": {
       "reviewers": 0
