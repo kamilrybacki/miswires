@@ -224,6 +224,19 @@ class Documentation(unittest.TestCase):
         everything = "".join(path.read_text(encoding="utf-8") for path in self.real.rglob("*") if path.suffix in (".html", ".md", ".txt"))
         self.assertNotRegex(everything, rf"{re.escape(base)}/(?:tools/|check\.py)|(?:curl|wget)[^\n]*\|\s*(?:python|sh|bash)|\{{\{{")
 
+    def test_the_prompt_for_scouts_is_the_skill_and_its_mail_is_the_one_of_the_form(self):
+        settings, text = reglib.config(), (self.real / "miswires-scout" / "SKILL.md").read_text(encoding="utf-8")
+        page = html.unescape((self.real / "support.html").read_text(encoding="utf-8"))
+        self.assertIn(text.split("---\n", 2)[2].strip(), page)
+        self.assertIn(f'href="{settings["support"]}"', page)
+        self.assertIn(f"{settings['base_url']}/llms.txt", text)
+        self.assertIn(settings["private_contact"].removeprefix("mailto:"), text)
+        form = (self.real / "report.html").read_text(encoding="utf-8").partition('data-kind="report"')[2].partition("</form>")[0]
+        fields = re.findall(r' name="([^"]+)"', form)
+        if form:  # there is none when the contact is a page
+            self.assertEqual(re.findall(r"(?m)^(Kind|Address|Version|File or tool|What I saw):", text), ["Kind", *fields])
+        self.assertIn("[miswires] report", text)
+
     def test_every_result_and_exit_code_is_described(self):
         guide = (self.real / "consuming.md").read_text(encoding="utf-8")
         use = (self.real / "agents.html").read_text(encoding="utf-8")

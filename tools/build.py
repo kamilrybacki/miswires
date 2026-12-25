@@ -144,6 +144,7 @@ def guide(name: str, settings: dict, preview: bool = False) -> str:
     text = (reglib.ROOT / "docs" / name).read_text(encoding="utf-8")
     for field in ("base_url", "repository"):
         text = text.replace(f"{{{{{field}}}}}", settings[field])
+    text = text.replace("{{mail}}", settings["private_contact"].removeprefix("mailto:"))
     title, about, rest = text.split("\n\n", 2)
     return "\n\n".join([title, about, PREVIEW, rest] if preview else [title, about, rest])
 
@@ -226,6 +227,8 @@ def build(out: Path, include_examples: bool = False, preview: bool = False, bund
 
     for name in ("llms.txt", "consuming.md", "identifiers.md"):
         (out / name).write_text(guide(name, settings, preview), encoding="utf-8")
+    (out / "miswires-scout").mkdir()
+    (out / "miswires-scout" / "SKILL.md").write_text(guide("scout.md", settings, preview), encoding="utf-8")  # a skill, for people who let their own agent look for new cases
     pages.write(out, settings, entries, preview)
     if preview:
         pages.merge_lookups(feed)

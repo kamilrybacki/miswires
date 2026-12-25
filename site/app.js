@@ -379,10 +379,10 @@ theme.addEventListener('click', () => {
   } catch { /* the choice holds for this page only */ }
 });
 
-// What scrolls sideways can be reached with the keyboard, but only while it does.
+// What scrolls can be reached with the keyboard, but only while it does.
 const reach = new ResizeObserver((boxes) => {
   for (const { target } of boxes) {
-    if (target.scrollWidth > target.clientWidth) target.tabIndex = 0;
+    if (target.scrollWidth > target.clientWidth || target.scrollHeight > target.clientHeight) target.tabIndex = 0;
     else target.removeAttribute('tabindex');
   }
 });

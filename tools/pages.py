@@ -26,7 +26,7 @@ CODES = {
     "financial-redirection": "FR-07", "malware-delivery": "MD-08", "persistence": "PS-09", "remote-code-execution": "RC-10", "tool-poisoning": "TP-11",
 }
 POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
-SHEETS = [("entries/index.html", "Entries"), ("rules.html", "Rules"), ("agents.html", "For agents"), ("report.html", "Report")]  # sheet 1 is the front page
+SHEETS = [("entries/index.html", "Entries"), ("rules.html", "Rules"), ("agents.html", "For agents"), ("report.html", "Report"), ("support.html", "Support us")]  # sheet 1 is the front page
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 NEWEST = 100  # rows in the HTML; the script loads the rest
 e = html.escape
@@ -134,7 +134,7 @@ class Site:
     def footer(self, up: str) -> str:
         return (
             f'<footer><p>Not listed means unknown, not safe.</p><nav aria-label="More"><a href="{e(self.settings["repository"])}">Repository</a>'
-            f'<a href="{up}report.html">Report or appeal</a><a href="{up}feed.xml">Feed of new entries</a><span>{e(self.settings["license"])}</span></nav></footer>'
+            f'<a href="{up}report.html">Report or appeal</a><a href="{up}support.html">How to support</a><a href="{up}feed.xml">Feed of new entries</a><span>{e(self.settings["license"])}</span></nav></footer>'
         )
 
     # --- parts ---------------------------------------------------------------------
@@ -356,6 +356,21 @@ class Site:
 <p>A wrong entry is withdrawn with a date and a reason, and it stops matching. If you have cleaned the source, tell us the version, and the entry records it as fixed.</p>{appeal_form}</div></section></div>"""
         self.write("report.html", "Report or appeal", "How to report a malicious skill or MCP server, and how to correct an entry.", body, "report.html")
 
+    def support(self) -> None:
+        prompt = (self.out / "miswires-scout" / "SKILL.md").read_text(encoding="utf-8").split("---\n", 2)[2].strip()  # without the lines that only a skill needs
+        address = e(self.settings["private_contact"].removeprefix("mailto:"))
+        money = e(self.settings["support"])
+        body = f"""<section><h1>How to support Miswires</h1>
+<p class="lead">The registry is free and stays open. You can help in two ways: let your own agent look for new cases, or chip in for the costs.</p></section>
+<div class="parts"><section id="scout"><h2 class="label">01 · Send your agent</h2><div><p>Your agent searches public reports for malicious skills and MCP servers that are not listed yet, and writes a draft mail for each. It only needs to search and read the web.</p>
+{steps(["Read the prompt below, as you should with every skill.", "Give it to your agent. If your agent uses skills, save <a href='miswires-scout/SKILL.md'>SKILL.md</a> in a folder named <code>miswires-scout</code>.", f"Check each draft against the report it names, and send the good ones to <a href='{e(self.settings['private_contact'])}'>{address}</a>."])}
+<div class="code"><pre id="scout-prompt" class="long">{e(prompt)}</pre><button type="button" data-copy="scout-prompt" hidden>Copy</button></div>
+<p>Use an agent without access to your keys and private files, because it will read about hostile content. A report is a lead and not yet an entry: the evidence is checked first. If you already know of a case, use the <a href="report.html#report">report form</a>.</p></div></section>
+<section id="ko-fi"><h2 class="label">02 · Ko-fi</h2><div><p>Money helps to pay for hosting and for the search for new cases. The Ko-fi page belongs to the maintainer and also covers other projects.</p>
+<p><a href="{money}">{money.removeprefix("https://")}</a></p>
+<p>Support never changes what is listed or how an appeal is decided.</p></div></section></div>"""
+        self.write("support.html", "How to support", "Let your own agent look for malicious skills and MCP servers, or support the registry on Ko-fi.", body, "support.html")
+
     def feeds(self, entries: list[dict]) -> None:
         updated = entries[0]["modified"] if entries else "2026-01-01T00:00:00Z"
         items = "".join(
@@ -382,6 +397,7 @@ def write(out: Path, settings: dict, entries: list[dict], preview: bool = False)
     site.rules()
     site.agents()
     site.report()
+    site.support()
     site.write("404.html", "Page not found", "There is no page at this address.", '<section><p class="stamp">Void</p><h1>There is no page here</h1><p class="lead">The address may be old or mistyped. Entries are never deleted, so you can find them in the list.</p><p><a href="' + e(site.base) + '/entries/">All entries</a></p></section>')
     site.feeds(entries)
     shutil.copytree(SITE, out, dirs_exist_ok=True)

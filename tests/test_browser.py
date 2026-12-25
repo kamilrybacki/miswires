@@ -277,7 +277,7 @@ class Website(unittest.TestCase):
     def test_every_page_fits_every_screen(self):
         """S3: three widths, two themes, no sideways scrolling, nothing in the console, under the strict policy."""
         numbers = ("0001", "0002", "0004", "0008")  # a skill, a remote server, a package and a withdrawn entry
-        pages = ["index.html", "entries/index.html", "rules.html", "agents.html", "report.html", *(f"entries/x_MISWIRE-2026-{number}.html" for number in numbers)]
+        pages = ["index.html", "entries/index.html", "rules.html", "agents.html", "report.html", "support.html", *(f"entries/x_MISWIRE-2026-{number}.html" for number in numbers)]
         for width in (390, 720, 1280):
             for theme in ("light", "dark"):
                 page = self.open(width=width, theme=theme)

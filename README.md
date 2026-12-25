@@ -4,7 +4,7 @@
 
 A miswire looks like a normal connection but does something else. Each entry names the source and the content, says what it does, and points to the evidence. It never names an author.
 
-**Status: draft.** There are no entries yet. The addresses in `registry.json` are placeholders.
+**Status:** live at [miswires.fyi](https://miswires.fyi). The entries were imported from public advisories and reports, and an entry that was not checked again here says so.
 
 **Not listed means unknown. It never means safe.**
 
@@ -18,6 +18,7 @@ A miswire looks like a normal connection but does something else. Each entry nam
 | A developer checking MCP servers | `python tools/check.py --feed <address> --mcp-settings ~/.claude.json` checks every server in the file, and names those it cannot check |
 | A script | The same client. It exits with 0 not listed, 1 listed, 2 not checked, 3 only partly checked |
 | A tool that reads OSV | `v1/all.ndjson`; every line is a valid OSV record. Leave out those with `withdrawn` |
+| Someone who wants to help | `support.html` on the published site: send your agent to look for new cases, or use Ko-fi |
 | Someone whose project is listed | [POLICY.md](POLICY.md#appeals) |
 
 The feed is a set of static JSON files. There is no API key, no rate limit of our own and no query log.

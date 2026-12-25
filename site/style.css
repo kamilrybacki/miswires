@@ -49,7 +49,7 @@ main > section > h1 + .lead { margin-top: var(--s-4); }
 .three > div { border-top: var(--rule-hair); padding-top: var(--s-4); }
 .two { display: grid; gap: var(--s-6); }
 .parts h3 { margin-top: var(--s-6); } .parts h3 + dl { margin-top: var(--s-3); }
-.parts p + table, .parts table + p, .parts dl + p, .parts p + .code, .parts .code + dl, .parts table + table, .parts p + dl { margin-top: var(--s-4); }
+.parts p + table, .parts table + p, .parts dl + p, .parts :is(p, ol) + .code, .parts .code + :is(dl, p), .parts table + table, .parts p + dl { margin-top: var(--s-4); }
 
 /* --- the check --- */
 form { margin-top: var(--s-6); }
@@ -108,6 +108,7 @@ dl { border-top: var(--rule-hair); } dl > div { display: grid; gap: 2px; padding
 .entry h1 { font-size: var(--fs-h2); line-height: var(--lh-h2); }
 
 .code { position: relative; } pre { margin: 0; padding: var(--s-4); border: var(--rule-strong); background: var(--surface); overflow-x: auto; overflow-wrap: normal; } .code button { margin-top: -1px; }
+.long { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 28rem; overflow-y: auto; }
 
 /* --- the list --- */
 #filter { display: grid; gap: var(--s-4); } #filter[hidden] { display: none; } #filter :is(input, select) { margin-top: var(--s-1); }
