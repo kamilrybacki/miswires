@@ -118,6 +118,8 @@ export const day = (moment) => `${Number(moment.slice(8, 10))} ${MONTHS[moment.s
 /** Which versions an entry is about: [label, value]. */
 export function versionsOf(source) {
   if (source.versions) return ['Versions', list(source.versions, 8)];
-  if (source.type === 'endpoint') return ['Seen on', day(source.observed_at)];
+  if (source.observed_at) return ['Seen on', day(source.observed_at)];
+  // An imported entry may say neither: it names the source and nothing else.
+  if (!source.commit) return [source.type === 'git' ? 'Commit' : 'Versions', 'Not recorded'];
   return ['Commit', source.fixed_commit ? `${source.commit.slice(0, 12)}, fixed in ${source.fixed_commit.slice(0, 12)}` : source.commit.slice(0, 12)];
 }

@@ -660,9 +660,9 @@ class BrowserCode(unittest.TestCase):
         self.assertEqual(parts[len(labels):], [["mail: npm package", "a b"], ["", "a/b/SKILL.md"], ["", "SKILL.md"], ["the name", "package manager"], *[[label, ""] for label in rest[4:]]])
 
     def test_versions_in_a_few_words(self):
-        sources = [{"versions": ["1", "2"]}, {"versions": [str(number) for number in range(12)]}, {"type": "endpoint", "observed_at": "2026-01-09T10:00:00Z"}, {"type": "git", "commit": "a" * 40}, {"type": "git", "commit": "a" * 40, "fixed_commit": "b" * 40}]
+        sources = [{"versions": ["1", "2"]}, {"versions": [str(number) for number in range(12)]}, {"type": "endpoint", "observed_at": "2026-01-09T10:00:00Z"}, {"type": "git", "commit": "a" * 40}, {"type": "git", "commit": "a" * 40, "fixed_commit": "b" * 40}, {"type": "git"}, {"type": "website", "observed_at": "2026-01-09T10:00:00Z"}, {"type": "marketplace"}]
         found = self.run_js(f"console.log(JSON.stringify({json.dumps(sources)}.map(words.versionsOf)))")
-        self.assertEqual(found, [["Versions", "1, 2"], ["Versions", "0, 1, 2, 3, 4, 5, 6, 7 and 4 more"], ["Seen on", "9 Jan 2026"], ["Commit", "a" * 12], ["Commit", f"{'a' * 12}, fixed in {'b' * 12}"]])
+        self.assertEqual(found, [["Versions", "1, 2"], ["Versions", "0, 1, 2, 3, 4, 5, 6, 7 and 4 more"], ["Seen on", "9 Jan 2026"], ["Commit", "a" * 12], ["Commit", f"{'a' * 12}, fixed in {'b' * 12}"], ["Commit", "Not recorded"], ["Seen on", "9 Jan 2026"], ["Versions", "Not recorded"]])
 
     def test_settings_with_comments(self):
         text = '{ // a "comment"\n "a": "http://x // not a comment", /* , } */ "b": [1, 2,], "c": "\\\\\\",}", }'
