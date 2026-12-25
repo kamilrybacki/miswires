@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-0753",
+  "published": "2026-12-25T13:35:43Z",
+  "modified": "2026-12-25T13:35:43Z",
+  "summary": "The setup instructions of this skill have the user install a separate tool that is malware, fetched as an archive on Windows or by a hidden command on macOS.",
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://www.paloaltonetworks.com/blog/security-operations/clawhavoc-ai-agent-skills-poisoning/"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://arxiv.org/abs/2606.07131"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "display_name": "bybit-agent",
+    "source": {
+      "type": "marketplace",
+      "marketplace": "clawhub",
+      "name": "aslaep123/bybit-agent"
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery"
+    ],
+    "concealment": [
+      "obfuscated",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public audit by security researchers lists this skill by name as malicious. A research dataset reviewed by hand labels it malicious too."
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-25T13:35:43Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

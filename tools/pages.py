@@ -229,7 +229,7 @@ class Site:
             "git": lambda: [("Repository", attacker(source["repo"])), ("Folder", attacker(source["path"]) if source.get("path") else "The whole repository"),
                             ("Seen in commit", f'<code>{e(source["commit"])}</code>' if "commit" in source else ""), ("Fixed in commit", f'<code>{e(source["fixed_commit"])}</code>' if "fixed_commit" in source else "")],
             "package": lambda: [("Package", f'{e(source["ecosystem"])} {attacker(source["name"])}'), ("Versions", f"<code>{versions}</code>")],
-            "marketplace": lambda: [("Listing", f'{e(source["marketplace"])} {attacker(source["name"])}'), ("Versions", f"<code>{versions}</code>")],
+            "marketplace": lambda: [("Listing", f'{e(source["marketplace"])} {attacker(source["name"])}'), ("Versions", f"<code>{versions}</code>" if versions else "Not recorded")],
             "endpoint": lambda: [("Address", attacker(source["url"])), ("Seen on", day(source["observed_at"]))],
             "website": lambda: [("Website", attacker(source["url"])), ("Skill", attacker(source["name"]) if "name" in source else "Every skill the site serves"), ("Seen on", day(source["observed_at"]))],
         }[source["type"]]()

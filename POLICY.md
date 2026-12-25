@@ -30,7 +30,8 @@ An import takes a record of a public advisory database, or a report of security 
 content does and rests on more than one automated judgement. It leaves out records that the source itself calls a likely test,
 probes that ask for consent first, repositories of people whose account was taken over, and records without a described
 behaviour. The description is written in our own words. Reporting the content to its platform is left to the source of the
-advisory or report. An appeal against an imported entry is handled like any other.
+advisory or report. An appeal against an imported entry is handled like any other. An imported entry may lack a commit, or the
+versions of a marketplace listing, when the source of the report names none.
 
 ## Before publication
 

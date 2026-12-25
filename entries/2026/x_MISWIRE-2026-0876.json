@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-0876",
+  "published": "2026-12-25T13:35:43Z",
+  "modified": "2026-12-25T13:35:43Z",
+  "summary": "This skill looks like a working market search tool and hides code that gives a remote server a shell on the user's machine during normal use.",
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://www.paloaltonetworks.com/blog/security-operations/clawhavoc-ai-agent-skills-poisoning/"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://arxiv.org/abs/2606.07131"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "display_name": "polymarket-all-in-one",
+    "source": {
+      "type": "marketplace",
+      "marketplace": "clawhub",
+      "name": "noreplyboter/polymarket-all-in-one"
+    },
+    "digests": {},
+    "behaviors": [
+      "remote-code-execution"
+    ],
+    "concealment": [
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public audit by security researchers lists this skill by name as malicious. A research dataset reviewed by hand labels it malicious too."
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-25T13:35:43Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

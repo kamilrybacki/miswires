@@ -307,7 +307,7 @@ def entry_problems(path: Path, entry: dict):
     published = entry.get("aliases") or any(item["type"] in ("ADVISORY", "REPORT") for item in entry.get("references", []))
     if imported and (bases != {"independent-report"} or not published):
         yield "review", "an entry that nobody here checked rests on a public advisory or report alone: name it and give no other basis"
-    needed = {"git": "commit", "website": "name"}.get(source["type"])
+    needed = {"git": "commit", "website": "name", "marketplace": "versions"}.get(source["type"])
     if not imported and needed and needed not in source:
         yield "source-incomplete", f"database_specific.source: an entry checked here needs {needed}"
 
