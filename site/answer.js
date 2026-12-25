@@ -3,7 +3,7 @@
 // From the surest match to the weakest. The last four are hints: what was asked about is not confirmed.
 const STRENGTH = ['bundle', 'manifest', 'path', 'source', 'file', 'repo', 'host', 'name'];
 const HINTS = new Set(['file', 'repo', 'host', 'name']);
-const COMPARE = ['Compare your version with the versions in the entry.', 'If yours is one of them, do not use it. If it already runs, remove it and replace every key and password it could read.'];
+const COMPARE = ['Compare your version with the versions in the entry. If it records none, treat yours as one of them.', 'If yours is one of them, do not use it. If it already runs, remove it and replace every key and password it could read.'];
 /** title, a sentence about it, what to do */
 const SAYS = {
   bundle: ['Listed: the content is identical', '', ['Do not install it.', 'If it is already installed, remove it and replace every key and password it could read.']],

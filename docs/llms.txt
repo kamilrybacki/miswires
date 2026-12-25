@@ -20,7 +20,7 @@ Rules for every reader:
 2. Read one list and look for the whole hash in `matches`.
    - Files and skills: {{base_url}}/v1/lookup/sha256/{first_2_hex}.json
    - Sources: {{base_url}}/v1/lookup/source/{first_2_hex}.json
-3. If the hash is there, read {{base_url}}/v1/entries/{id}.json and compare the version. With `match` set to `repo` or `host`, only something else in that repository or on that host is listed. With `file`, one file is the same: read `evidence` to see whether it is the harmful one or an ordinary file that came along.
+3. If the hash is there, read {{base_url}}/v1/entries/{id}.json and compare the version. If the entry records no version or commit, treat every version as listed. With `match` set to `repo` or `host`, only something else in that repository or on that host is listed. With `file`, one file is the same: read `evidence` to see whether it is the harmful one or an ordinary file that came along.
 
 ## Start
 

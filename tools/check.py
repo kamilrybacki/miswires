@@ -39,7 +39,7 @@ LISTED = [("listed-content", {"bundle", "manifest"}), ("listed-source", {"path",
 SAYS = {
     "not-listed": "Nothing is listed. That means unknown, not safe.",
     "listed-content": "Identical content is listed. Do not install or connect it.",
-    "listed-source": "This source is listed. Compare your version with the versions in the entry before you use it.",
+    "listed-source": "This source is listed. Compare your version with the versions in the entry. Do not use it if yours is one of them, or if the entry records none.",
     "listed-file": "One of your files is also part of a listed item. It can be the harmful one or an ordinary file that came along, so read the evidence in the entry before you install anything.",
     "listed-nearby": "Something else in the same repository, on the same host or with the same name is listed. What you asked about is not confirmed, so read the entry before you decide.",
     "error": "could not check: none of it can be looked up, see not_checked",

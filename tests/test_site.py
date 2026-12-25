@@ -606,6 +606,7 @@ class BrowserCode(unittest.TestCase):
         ])
         self.assertIn("You gave version 2.1.0", listed["text"][0])
         self.assertIn("Compare your version with the versions in the entry", listed["steps"][0])
+        self.assertIn("If it records none, treat yours as one of them", listed["steps"][0])
         self.assertIn("no version of it is listed", clean["text"][0])
         self.assertNotIn("version", plain["text"][0])
         self.assertEqual((clean["text"][1], plain["text"][1]), ("Checked as: npm and PyPI package x.", "Checked as: npm package x."))
