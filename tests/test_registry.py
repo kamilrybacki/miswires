@@ -795,15 +795,30 @@ class Feed(unittest.TestCase):
         """An entry can be merged after a newer one. The latest date says nothing then, the hash of everything does."""
         entries = sorted((reglib.load_json(path) for path in reglib.entry_files(ROOT / "examples")), key=lambda entry: entry["modified"])
         late, gone = entries[0], entries[-2]
-        read = lambda feed: (reglib.load_json(feed / "v1" / "manifest.json"), {row["id"]: row["modified"] for row in reglib.load_json(feed / "v1" / "index.json")["entries"]})  # noqa: E731
-        with feed_of(*entries[1:]) as before, feed_of(*(entry for entry in entries if entry is not gone)) as after:
-            (old, mine), (new, rows) = read(before), read(after)
+        def update(feed, copy):  # the documented steps; what is kept of each pack is its hash and its entries
+            manifest = reglib.load_json(feed / "v1" / "manifest.json")
+            listed = {pack["url"]: pack["sha256"] for pack in manifest["packs"]}
+            changed = [url for url, digest in listed.items() if copy.get(url, ("", None))[0] != digest]
+            for url in changed:
+                lines = (feed / "v1" / "packs" / url.rsplit("/", 1)[1]).read_text(encoding="utf-8").splitlines()
+                copy[url] = (listed[url], {row["id"]: row["modified"] for row in map(json.loads, lines)})
+            for url in set(copy) - set(listed):
+                del copy[url]
+            return manifest, changed
+
+        copy = {}
+        with mock.patch.object(build, "PACK", 2), feed_of(*entries[1:]) as before, feed_of(*(entry for entry in entries if entry is not gone)) as after:
+            (old, _), (new, changed) = update(before, copy), update(after, copy)
         self.assertEqual(old["latest_modified"], new["latest_modified"])
         self.assertNotEqual(old["all_sha256"], new["all_sha256"])
-        self.assertEqual([name for name, modified in rows.items() if mine.get(name) != modified], [late["id"]])
-        self.assertEqual(set(mine) - set(rows), {gone["id"]})
+        self.assertLess(len(changed), len(new["packs"]))
+        self.assertEqual(
+            {name: modified for _, rows in copy.values() for name, modified in rows.items()},
+            {entry["id"]: entry["modified"] for entry in entries if entry is not gone},
+        )
+        self.assertIn(late["id"], [name for _, rows in copy.values() for name in rows])
         steps = (ROOT / "docs" / "consuming.md").read_text(encoding="utf-8").partition("## Staying up to date")[2].partition("\n## ")[0]
-        self.assertRegex(steps, r"(?s)manifest\.json.*all_sha256.*index\.json.*`id` is new.*`modified`\s+differs.*gone")
+        self.assertRegex(steps, r"(?s)manifest.*all_sha256.*pack whose `sha256` differs.*no\s+longer lists")
         self.assertNotRegex(steps, r"compare `latest_modified`|stop at the first row")
 
     def test_examples_are_never_published(self):

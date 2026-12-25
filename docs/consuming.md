@@ -108,14 +108,20 @@ Codes 2 and 3 are open questions. Never read them as not listed.
 
 ## Staying up to date
 
-1. Read `/v1/manifest.json` and compare `all_sha256` with the value you stored. If it is the same, nothing changed.
-2. If it differs, read `/v1/index.json`. Read every entry whose `id` is new to you or whose `modified` differs from yours, and drop
-   the entries whose row is gone.
-3. Store the new `all_sha256` last, so that an update that breaks off is done again.
+`/v1/manifest.json` lists the packs: the whole feed, cut by where the source is (`git`, `marketplace`, `npm`, `pypi`, `website` and so
+on), with at most 1000 entries in each. Each has its `group`, `url`, number of `entries` and `sha256`. A line of a pack is one entry.
+
+1. Read the manifest and compare `all_sha256` with the value you stored. If it is the same, nothing changed.
+2. If it differs, read every pack whose `sha256` differs from the one you stored for its `url`. Replace what you had from that pack
+   with what is in it, and drop what you had from a pack that the manifest no longer lists.
+3. Store the new hashes last, so that an update that breaks off is done again.
+
+A tool that needs only some groups, for example only packages, can leave the rest.
 
 Do not go by dates. An entry can be added after one with a newer date, and then `latest_modified` stays the same.
 
-For a full copy, read `/v1/all.ndjson`. Its SHA-256 is `all_sha256`.
+For a full copy, read every pack. `/v1/all.ndjson` is the same in one file for as long as it fits in one: then the manifest gives its
+address as `endpoints.all`, and its SHA-256 is `all_sha256`.
 
 ## Safety
 

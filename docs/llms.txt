@@ -31,7 +31,8 @@ Rules for every reader:
 ## Data
 
 - [Index]({{base_url}}/v1/index.json): one short row per entry with its name, newest change first
-- [All entries]({{base_url}}/v1/all.ndjson): one OSV record per line, withdrawn ones included
+- Packs: the same entries cut by source (git, marketplace, npm, pypi, website), one OSV record per line. The feed manifest lists each pack with its `sha256`, so read only what changed
+- [All entries]({{base_url}}/v1/all.ndjson): one OSV record per line, withdrawn ones included, for as long as they fit in one file
 - [Taxonomy]({{base_url}}/v1/schema/taxonomy.json): meaning of kinds, behaviours and match types
 - [Entry schema]({{base_url}}/v1/schema/entry.schema.json): JSON Schema with field descriptions
 

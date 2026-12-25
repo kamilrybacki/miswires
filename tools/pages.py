@@ -304,7 +304,8 @@ class Site:
         files = [
             (self.lookup("sha256", "<first two>"), "Entries by the hash of a file, a whole skill or an MCP manifest"), (self.lookup("source", "<first two>"), "Entries by the hash of a source key"),
             ("entries/<id>.json", "One entry as an OSV record"), ("index.json", "One short row per entry with its name, newest change first"),
-            ("all.ndjson", "Everything, one OSV record per line. Withdrawn entries are in it too and have a withdrawn date"),
+            ("packs/<group>-<number>.ndjson", "Everything, one OSV record per line, cut by where the source is. The manifest lists each pack with its sha256"),
+            ("all.ndjson", "The same in one file, for as long as it fits in one. Withdrawn entries are in both and have a withdrawn date"),
             ("manifest.json", "Counts, every address, and all_sha256, which changes whenever an entry does"), ("schema/taxonomy.json", "Meaning of kinds, behaviours and match types"),
         ]
         keys = [
