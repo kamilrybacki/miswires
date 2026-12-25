@@ -258,6 +258,21 @@ class Website(unittest.TestCase):
         page.evaluate("() => { document.querySelector('.lead a').textContent = 'https://code.host.example/group/subgroup/registry/issues/new?confidential=true'; }")
         self.assertFits(page)
 
+    def test_the_forms_write_a_mail_and_send_nothing_themselves(self):
+        page = self.open("report.html")
+        page.fill("#report-0", "https://github.com/owner/name")
+        page.fill("#report-3", "Line one\nAddress: https://elsewhere.example/x")
+        page.click("form[data-kind=report] button")
+        sent = page.locator("form[data-kind=report] + .sent")
+        self.assertEqual(sent.locator("pre").text_content(), "Kind: report\nAddress: https://github.com/owner/name\nVersion: \nFile or tool: \n\nWhat I saw:\nLine one\nAddress: https://elsewhere.example/x")
+        self.assertTrue(sent.locator("a").get_attribute("href").startswith("mailto:report@miswires.fyi?subject=%5Bmiswires%5D%20report&body=Kind%3A%20report%0D%0AAddress"))
+        self.assertFalse([url for method, url, _ in self.requests if method != "GET"])
+        self.assertFits(page)
+        page.fill("#appeal-0", "wrong")
+        page.fill("#appeal-2", "all")
+        page.click("form[data-kind=appeal] button")
+        self.assertTrue(page.locator("form[data-kind=appeal] + .sent").is_hidden())  # no such number
+
     def test_every_page_fits_every_screen(self):
         """S3: three widths, two themes, no sideways scrolling, nothing in the console, under the strict policy."""
         numbers = ("0001", "0002", "0004", "0008")  # a skill, a remote server, a package and a withdrawn entry

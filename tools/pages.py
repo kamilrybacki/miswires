@@ -78,6 +78,23 @@ def steps(items: list[str]) -> str:
     return f'<ol>{"".join(f"<li>{item}</li>" for item in items)}</ol>'
 
 
+def mail_form(to: str, kind: str, fields: list[tuple[str, str, str]]) -> str:
+    """A form that writes a mail and sends nothing by itself. The script shows it, so without the script the text above is all there is.
+
+    A field is its name in the mail, its label and its attributes. One without attributes is the long one, and the others hold one word or line.
+    """
+    rows = "".join(
+        f'<label for="{kind}-{place}">{label}</label>' + (f'<input type="text" id="{kind}-{place}" name="{name}" maxlength="500" autocomplete="off" {attributes}>' if attributes
+                                                          else f'<textarea id="{kind}-{place}" name="{name}" maxlength="1500" required></textarea>')
+        for place, (name, label, attributes) in enumerate(fields)
+    )
+    return (
+        f'<form class="send" data-mail="{e(to)}" data-kind="{kind}" hidden>{rows}<button>Write the mail</button></form>'
+        f'<div class="sent" hidden><p>Your mail program should open. Press send there. If nothing opened, <a>try this link</a>, or copy the text and mail it to {e(to)} '
+        f'with the subject <code>[miswires] {kind}</code>.</p><div class="code"><pre id="{kind}-text"></pre><button type="button" data-copy="{kind}-text" hidden>Copy</button></div></div>'
+    )
+
+
 class Site:
     def __init__(self, out: Path, settings: dict, preview: bool = False, changed: str = ""):
         self.out, self.settings, self.preview = out, settings, preview
@@ -313,13 +330,27 @@ class Site:
 
     def report(self) -> None:
         contact = e(self.settings["private_contact"])
-        address = e(self.settings["private_contact"].removeprefix("mailto:"))
+        address = self.settings["private_contact"].removeprefix("mailto:")
+        by_mail = address != self.settings["private_contact"]  # a registry can name a page instead, and then it has no forms
+        report_form = mail_form(address, "report", [
+            ("Address", "Address of the skill or server", r'required pattern="\s*\S+\s*" placeholder="https://github.com/owner/name"'),
+            ("Version", "Version or commit, if you know it", 'placeholder="1.4.2"'),
+            ("File or tool", "File, or name of the tool", 'placeholder="SKILL.md"'),
+            ("What I saw", "What you saw there", ""),
+        ]) if by_mail else ""
+        number = f'{self.settings["id_prefix"]}-2026-0001'
+        appeal_form = mail_form(address, "appeal", [
+            ("Entry", "Number of the entry", f'required pattern="\\s*{e(self.settings["id_prefix"])}-[0-9]{{4}}-[0-9]{{4,}}\\s*" placeholder="{e(number)}"'),
+            ("Clean version", "Version you have cleaned, if it is yours", 'placeholder="1.4.3"'),
+            ("What is wrong", "What is wrong", ""),
+        ]) if by_mail else ""
+        kept = " Your mail is forwarded to a mailbox at Google, and what you write is not published." if by_mail else ""
         body = f"""<section><h1>Report something, or appeal an entry</h1>
-<p class="lead">Both go to <a href="{contact}">{address}</a> and stay private.</p></section>
+<p class="lead">Both go to <a href="{contact}">{e(address)}</a> and stay private.{kept}</p></section>
 <div class="parts"><section id="report"><h2 class="label">01 · Report</h2><div><p>Send these four things:</p>{steps(["The address of the skill or server.", "The version or commit.", "The file, or the name of the tool.", "What you saw there."])}
-<p>Do not open a public issue, because that accuses someone before the evidence is checked. Do not attach the files.</p></div></section>
+<p>Do not open a public issue, because that accuses someone before the evidence is checked. Do not attach the files.</p>{report_form}</div></section>
 <section id="appeal"><h2 class="label">02 · Appeal</h2><div><p>Write the number of the entry and what is wrong. You do not have to prove who you are to point out a mistake.</p>
-<p>A wrong entry is withdrawn with a date and a reason, and it stops matching. If you have cleaned the source, tell us the version, and the entry records it as fixed.</p></div></section></div>"""
+<p>A wrong entry is withdrawn with a date and a reason, and it stops matching. If you have cleaned the source, tell us the version, and the entry records it as fixed.</p>{appeal_form}</div></section></div>"""
         self.write("report.html", "Report or appeal", "How to report a malicious skill or MCP server, and how to correct an entry.", body, "report.html")
 
     def feeds(self, entries: list[dict]) -> None:

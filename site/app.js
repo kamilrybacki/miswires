@@ -336,6 +336,30 @@ if (filter) {
   });
 }
 
+// --- reports and appeals ------------------------------------------------------------
+
+// Nothing is sent from here. A form writes a mail, and the person sends it with their own program.
+for (const sender of document.querySelectorAll('form[data-mail]')) {
+  sender.hidden = false;
+  sender.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const { mail, kind } = sender.dataset;
+    const fields = [...sender.elements].filter((field) => field.name);
+    const long = fields.filter((field) => field.tagName === 'TEXTAREA');
+    const text = [
+      `Kind: ${kind}`,
+      ...fields.filter((field) => !long.includes(field)).map((field) => `${field.name}: ${field.value.trim()}`),
+      ...long.flatMap((field) => ['', `${field.name}:`, field.value.trim()]),
+    ].join('\n');
+    const address = `mailto:${mail}?subject=${encodeURIComponent(`[miswires] ${kind}`)}&body=${encodeURIComponent(text.replace(/\r?\n/g, '\r\n'))}`;
+    const sent = sender.nextElementSibling;
+    find('pre', sent).textContent = text;
+    find('a', sent).href = address;
+    sent.hidden = false;
+    location.href = address;
+  });
+}
+
 // --- small helpers ------------------------------------------------------------------
 
 const theme = find('#theme');

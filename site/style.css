@@ -54,10 +54,13 @@ main > section > h1 + .lead { margin-top: var(--s-4); }
 /* --- the check --- */
 form { margin-top: var(--s-6); }
 label { font-size: var(--fs-small); line-height: var(--lh-small); font-weight: 500; }
-textarea, input[type=search], select { display: block; width: 100%; min-height: var(--field-h); padding: 11px var(--s-3); border: var(--rule-strong); border-radius: 0; background: var(--surface); color: var(--ink); font: 400 16px/24px var(--font-mono); }
+textarea, input[type=search], input[type=text], select { display: block; width: 100%; min-height: var(--field-h); padding: 11px var(--s-3); border: var(--rule-strong); border-radius: 0; background: var(--surface); color: var(--ink); font: 400 16px/24px var(--font-mono); }
 select { font-family: var(--font-body); font-size: var(--fs-body); } ::placeholder { color: var(--ink-muted); opacity: 1; }
 textarea { field-sizing: content; resize: none; max-height: 240px; overflow-wrap: anywhere; }
 .line { display: grid; grid-template-columns: 1fr auto; margin-top: var(--s-2); } .line textarea { border-right: 0; }
+.send { display: grid; gap: var(--s-2); margin-top: var(--s-6); max-width: 36rem; } .send[hidden], .sent[hidden] { display: none; }
+.send textarea { min-height: 120px; } .send button { justify-self: start; margin-top: var(--s-2); }
+.sent { margin-top: var(--s-4); } .sent .code { margin-top: var(--s-3); } .sent pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 button { min-height: 44px; padding: 0 var(--s-4); border: var(--rule-strong); border-radius: 0; background: var(--surface); color: var(--ink); font: 500 var(--fs-small)/var(--lh-small) var(--font-display); letter-spacing: var(--ls-label); text-transform: uppercase; cursor: pointer; }
 button:hover { background: var(--ink); color: var(--paper); }
 .main { min-height: var(--field-h); padding-inline: var(--s-6); border-color: var(--accent); background: var(--accent); color: var(--accent-text); } .main:hover { border-color: var(--ink); }
