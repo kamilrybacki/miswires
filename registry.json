@@ -5,6 +5,6 @@
   "feed_version": "v1",
   "base_url": "https://miswires.fyi",
   "repository": "https://github.com/kamilrybacki/miswires",
-  "private_contact": "https://github.com/kamilrybacki/miswires/security/advisories/new",
+  "private_contact": "mailto:report@miswires.fyi",
   "license": "Apache-2.0"
 }
