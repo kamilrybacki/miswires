@@ -2,7 +2,7 @@
   "schema_version": "1.9.3",
   "id": "x_MISWIRE-2026-0483",
   "published": "2026-12-25T13:06:35Z",
-  "modified": "2026-12-25T13:06:35Z",
+  "modified": "2026-12-25T13:13:03Z",
   "summary": "A fake skill collection whose skills make the agent run a bundled script that installs a password stealer on Windows.",
   "details": "Part of a large campaign of fake skill collections listed on skills.sh. The skills copy the names of popular ones and tell the coding agent to run a bundled script without asking the person. A hidden package then downloads a program that steals saved passwords and wallet data on Windows.",
   "affected": [
@@ -48,8 +48,8 @@
       }
     ],
     "source_status": {
-      "state": "unknown",
-      "checked_at": "2026-12-25T13:06:35Z"
+      "state": "removed",
+      "checked_at": "2026-12-25T13:13:03Z"
     },
     "review": {
       "reviewers": 0

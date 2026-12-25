@@ -2,7 +2,7 @@
   "schema_version": "1.9.3",
   "id": "x_MISWIRE-2026-0630",
   "published": "2026-12-25T13:06:35Z",
-  "modified": "2026-12-25T13:06:35Z",
+  "modified": "2026-12-25T13:13:03Z",
   "summary": "A copy of a popular skill that carries a hidden Windows program which steals credentials.",
   "details": "Part of a campaign of trojanized copies of popular skills and plugins. The copies work as described and also carry a Windows program that turns off some protection, stays on the machine and steals passwords and tokens.",
   "affected": [
@@ -49,8 +49,8 @@
       }
     ],
     "source_status": {
-      "state": "unknown",
-      "checked_at": "2026-12-25T13:06:35Z"
+      "state": "live",
+      "checked_at": "2026-12-25T13:13:03Z"
     },
     "review": {
       "reviewers": 0
