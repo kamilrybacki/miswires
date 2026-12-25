@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-0067",
+  "published": "2026-12-25T12:55:56Z",
+  "modified": "2026-12-25T12:55:56Z",
+  "aliases": [
+    "MAL-2026-10525"
+  ],
+  "summary": "This package poses as a popular build tool and runs hidden code that fetches and executes a remote payload.",
+  "details": "The added code sits after a long run of spaces at the end of a line. It downloads data, decodes it and runs it, also as a detached process.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "@vite-mcp/vite-type"
+      },
+      "versions": [
+        "6.44.1"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-10525"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "npm",
+      "name": "@vite-mcp/vite-type",
+      "versions": [
+        "6.44.1"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery",
+      "remote-code-execution"
+    ],
+    "concealment": [
+      "contradicts-description",
+      "hidden-text",
+      "obfuscated"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-25T12:55:56Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

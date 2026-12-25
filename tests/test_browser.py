@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 import build  # noqa: E402
+from test_registry import build_examples  # noqa: E402
 import reglib  # noqa: E402
 
 try:
@@ -34,7 +35,7 @@ class Website(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.site = Path(cls.enterClassContext(tempfile.TemporaryDirectory())) / "site"
-        build.build(cls.site, include_examples=True)
+        build_examples(cls.site, include_examples=True)
         play = cls.enterClassContext(sync_playwright())
         cls.browser = play.chromium.launch(executable_path=CHROME, args=[*QUIET, *(["--no-sandbox"] if os.geteuid() == 0 else [])])
         cls.addClassCleanup(cls.browser.close)

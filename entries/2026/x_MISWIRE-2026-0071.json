@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-0071",
+  "published": "2026-12-25T12:55:56Z",
+  "modified": "2026-12-25T12:55:56Z",
+  "aliases": [
+    "MAL-2026-11829"
+  ],
+  "summary": "An altered release runs an obfuscated credential stealer as soon as it is installed.",
+  "details": "A hook added to the listed versions downloads a separate runtime and runs the stealer with it. It collects tokens for code hosting, package registries, cloud services and secret stores. The same campaign republished many other packages.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "@servicetitan/anvil2-mcp"
+      },
+      "versions": [
+        "0.0.9",
+        "0.0.10",
+        "0.0.11",
+        "0.0.12",
+        "0.0.13",
+        "0.0.14",
+        "0.0.15"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-11829"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "npm",
+      "name": "@servicetitan/anvil2-mcp",
+      "versions": [
+        "0.0.9",
+        "0.0.10",
+        "0.0.11",
+        "0.0.12",
+        "0.0.13",
+        "0.0.14",
+        "0.0.15"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "credential-exfiltration"
+    ],
+    "concealment": [
+      "changed-after-publication",
+      "obfuscated"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-25T12:55:56Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

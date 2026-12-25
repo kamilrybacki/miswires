@@ -178,7 +178,7 @@ class Site:
         body = f"""<section class="hero"><div>
 <p class="label">01 · Pre-install check</p>
 <h1>Check a skill or MCP server before you install it</h1>
-<p class="lead">{e(self.settings["name"])} lists agent skills and MCP servers that people have confirmed to be malicious. {amount}</p>
+<p class="lead">{e(self.settings["name"])} lists agent skills and MCP servers reported as malicious, after its own review or from public advisories and reports. {amount}</p>
 <form id="check" data-lookup="{self.version}/{self.lookup("{kind}", "{shard}")}" data-index="{self.version}/index.json" data-entry="{self.version}/entries/{{id}}.json" data-page="entries/{{id}}.html" data-list="entries/index.html" data-prefix="{e(self.settings["id_prefix"])}" data-codes="{e(json.dumps(CODES))}">
 <label for="subject">Address, package, name or MCP settings</label>
 <div class="line"><textarea id="subject" rows="1" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="github.com/owner/skills"></textarea><button class="main">Check</button></div>
@@ -222,15 +222,16 @@ class Site:
         data, withdrawn = entry["database_specific"], entry.get("withdrawn")
         source, digests, kind, status = data["source"], data["digests"], data["kind"], data["source_status"]
         summary, people = e(entry["summary"]), data["review"]["reviewers"]
-        checked = f'{ {1: "One person", 2: "Two people"}.get(people, f"{people} people") } checked the evidence'
+        checked = f'{ {1: "One person", 2: "Two people"}.get(people, f"{people} people") } checked the evidence' if people else (
+            "Imported from a public advisory or report. Nobody here has checked the content again")
         versions = ", ".join(e(version) for version in source.get("versions", []))
         where = {
             "git": lambda: [("Repository", attacker(source["repo"])), ("Folder", attacker(source["path"]) if source.get("path") else "The whole repository"),
-                            ("Seen in commit", f'<code>{e(source["commit"])}</code>'), ("Fixed in commit", f'<code>{e(source["fixed_commit"])}</code>' if "fixed_commit" in source else "")],
+                            ("Seen in commit", f'<code>{e(source["commit"])}</code>' if "commit" in source else ""), ("Fixed in commit", f'<code>{e(source["fixed_commit"])}</code>' if "fixed_commit" in source else "")],
             "package": lambda: [("Package", f'{e(source["ecosystem"])} {attacker(source["name"])}'), ("Versions", f"<code>{versions}</code>")],
             "marketplace": lambda: [("Listing", f'{e(source["marketplace"])} {attacker(source["name"])}'), ("Versions", f"<code>{versions}</code>")],
             "endpoint": lambda: [("Address", attacker(source["url"])), ("Seen on", day(source["observed_at"]))],
-            "website": lambda: [("Website", attacker(source["url"])), ("Skill", attacker(source["name"])), ("Seen on", day(source["observed_at"]))],
+            "website": lambda: [("Website", attacker(source["url"])), ("Skill", attacker(source["name"]) if "name" in source else "Every skill the site serves"), ("Seen on", day(source["observed_at"]))],
         }[source["type"]]()
         where += [("Status", f'{STATES[status["state"]]}, checked on {day(status["checked_at"])}'), ("Hosting platform told", day(data["review"]["source_notified_at"]) if "source_notified_at" in data["review"] else "")]
 
@@ -286,10 +287,10 @@ class Site:
         codes = [[f"<code>{CODES[name]}</code>", words(name), e(text)] for name, text in self.taxonomy["behaviors"].items()]
         hidden = facts([(words(name), e(text)) for name, text in self.taxonomy["concealment"].items()])
         body = f"""<section><h1>What gets listed, and who decides</h1>
-<p class="lead">A miswire looks like a normal connection and leads somewhere else. Some agent skills and MCP servers are like that: the label says weather, and the wire runs to someone else's server. This registry records the ones that people have confirmed.</p></section>
+<p class="lead">A miswire looks like a normal connection and leads somewhere else. Some agent skills and MCP servers are like that: the label says weather, and the wire runs to someone else's server. This registry records the ones that have been confirmed here or by a public advisory or report.</p></section>
 <div class="parts"><section><h2 class="label">01 · What gets listed</h2><div><p>Only content that harms on purpose, hides it or misdescribes it, and can be shown in a named file, version or manifest.</p>
 <p>Vulnerabilities, bad habits, broad permissions, spam and openly risky tools are out of scope.</p></div></section>
-<section><h2 class="label">02 · How decisions are made</h2><div><p>A person decides on every entry. When the only evidence is the content itself, two people check it separately. An automatic signal or a similarity is never enough.</p>
+<section><h2 class="label">02 · How decisions are made</h2><div><p>An entry is made in one of two ways. In our own review a person decides, and when the only evidence is the content itself, two people check it separately. An imported entry repeats what a public advisory or report says in our own words: its page says so, and nobody here has checked the content again. An automatic signal or a similarity alone is never enough.</p>
 <p>We do not publish how suspicious content is found, because attackers would use it to test their next version. You do not have to trust it: each entry has to stand on its own evidence.</p></div></section>
 <section><h2 class="label">03 · Source, not author</h2><div><p>An entry describes a version of some content at an address. It makes no claim about who wrote it. Accounts get taken over and repositories change hands, so the person behind an address may be a victim. There are no author fields, rankings or lists by account.</p></div></section>
 <section><h2 class="label">04 · Fault codes</h2><div>{table(["Code", "Category", "Meaning"], codes, "stack changes")}</div></section>

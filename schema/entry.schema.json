@@ -78,7 +78,7 @@
                     "minProperties": 1,
                     "maxProperties": 1,
                     "properties": {
-                      "introduced": { "$ref": "#/$defs/commit" },
+                      "introduced": { "anyOf": [{ "$ref": "#/$defs/commit" }, { "const": "0" }] },
                       "fixed": { "$ref": "#/$defs/commit" }
                     }
                   }
@@ -119,7 +119,7 @@
             {
               "type": "object",
               "additionalProperties": false,
-              "required": ["type", "repo", "commit"],
+              "required": ["type", "repo"],
               "properties": {
                 "type": { "const": "git" },
                 "repo": { "$ref": "#/$defs/repoUrl" },
@@ -163,7 +163,7 @@
             {
               "type": "object",
               "additionalProperties": false,
-              "required": ["type", "url", "name", "observed_at"],
+              "required": ["type", "url", "observed_at"],
               "properties": {
                 "type": { "const": "website" },
                 "url": { "type": "string", "pattern": "^https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~%/-]*)?$", "maxLength": 300, "description": "The site that serves the skill below /.well-known/agent-skills/ or /.well-known/skills/." },
@@ -291,7 +291,7 @@
           "additionalProperties": false,
           "required": ["reviewers"],
           "properties": {
-            "reviewers": { "type": "integer", "minimum": 1, "description": "People who checked the evidence independently." },
+            "reviewers": { "type": "integer", "minimum": 0, "description": "People of this registry who checked the evidence independently. 0 means imported from a public advisory and not checked again here." },
             "source_notified_at": { "$ref": "#/$defs/timestamp", "description": "When the hosting platform was told." }
           }
         },
@@ -329,7 +329,7 @@
       }
     },
     {
-      "if": { "properties": { "database_specific": { "properties": { "source": { "properties": { "type": { "enum": ["git", "marketplace", "website"] } } } } } } },
+      "if": { "properties": { "database_specific": { "properties": { "source": { "properties": { "type": { "enum": ["git", "marketplace", "website"] } } }, "review": { "properties": { "reviewers": { "minimum": 1 } } } } } } },
       "then": { "properties": { "database_specific": { "properties": { "digests": { "anyOf": [{ "required": ["bundle"] }, { "required": ["files"] }] } } } } }
     }
   ],

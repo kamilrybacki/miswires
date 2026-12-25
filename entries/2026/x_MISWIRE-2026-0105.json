@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-0105",
+  "published": "2026-12-25T13:06:35Z",
+  "modified": "2026-12-25T13:06:35Z",
+  "summary": "A fake skill collection whose skills make the agent run a bundled script that installs a password stealer on Windows.",
+  "details": "Part of a large campaign of fake skill collections listed on skills.sh. The skills copy the names of popular ones and tell the coding agent to run a bundled script without asking the person. A hidden package then downloads a program that steals saved passwords and wallet data on Windows.",
+  "affected": [
+    {
+      "ranges": [
+        {
+          "type": "GIT",
+          "repo": "https://github.com/bobbylawrence721/kafka-event-driven-kit",
+          "events": [
+            {
+              "introduced": "0"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "source": {
+      "type": "git",
+      "repo": "https://github.com/bobbylawrence721/kafka-event-driven-kit"
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery",
+      "agent-hijack"
+    ],
+    "concealment": [
+      "obfuscated",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A security vendor report names this repository as part of the campaign. Some named repositories were gone before the vendor could read them."
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-25T13:06:35Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

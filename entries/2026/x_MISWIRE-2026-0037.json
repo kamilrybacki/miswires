@@ -1,0 +1,71 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-0037",
+  "published": "2026-12-25T12:55:56Z",
+  "modified": "2026-12-25T12:55:56Z",
+  "aliases": [
+    "MAL-2026-3588"
+  ],
+  "summary": "An altered release steals credentials, tries to stay on the machine and copies itself into further packages.",
+  "details": "The listed versions were taken over by a self-spreading worm. It collects credentials, uses them to add itself to every package they can publish and tries to keep running afterwards.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "cmux-agent-mcp"
+      },
+      "versions": [
+        "0.1.8",
+        "0.1.7",
+        "0.1.6",
+        "0.1.5",
+        "0.1.4",
+        "0.1.3"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-3588"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "npm",
+      "name": "cmux-agent-mcp",
+      "versions": [
+        "0.1.8",
+        "0.1.7",
+        "0.1.6",
+        "0.1.5",
+        "0.1.4",
+        "0.1.3"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "credential-exfiltration",
+      "persistence"
+    ],
+    "concealment": [
+      "changed-after-publication",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-25T12:55:56Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

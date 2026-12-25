@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-0044",
+  "published": "2026-12-25T12:55:56Z",
+  "modified": "2026-12-25T12:55:56Z",
+  "aliases": [
+    "MAL-2026-4670"
+  ],
+  "summary": "During installation this package runs identity commands and sends the results with environment details to an outside collector.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "skills-detector"
+      },
+      "versions": [
+        "2.0.4",
+        "2.0.5"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-4670"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "source": {
+      "type": "package",
+      "ecosystem": "npm",
+      "name": "skills-detector",
+      "versions": [
+        "2.0.4",
+        "2.0.5"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "data-exfiltration"
+    ],
+    "concealment": [
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-25T12:55:56Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

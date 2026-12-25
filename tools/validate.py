@@ -175,7 +175,7 @@ def text_problems(where: str, text: str):
 
 def expected_affected(source: dict) -> list[dict] | None:
     if source["type"] == "git":
-        events = [{"introduced": source["commit"]}]
+        events = [{"introduced": source.get("commit", "0")}]
         if "fixed_commit" in source:
             events.append({"fixed": source["fixed_commit"]})
         return [{"ranges": [{"type": "GIT", "repo": source["repo"], "events": events}]}]
@@ -303,6 +303,13 @@ def entry_problems(path: Path, entry: dict):
         yield "evidence-report", "independent-report needs an entry in references"
     if bases == {"content"} and data["review"]["reviewers"] < 2:
         yield "review", "content-only evidence needs two independent reviewers"
+    imported = data["review"]["reviewers"] == 0
+    published = entry.get("aliases") or any(item["type"] in ("ADVISORY", "REPORT") for item in entry.get("references", []))
+    if imported and (bases != {"independent-report"} or not published):
+        yield "review", "an entry that nobody here checked rests on a public advisory or report alone: name it and give no other basis"
+    needed = {"git": "commit", "website": "name"}.get(source["type"])
+    if not imported and needed and needed not in source:
+        yield "source-incomplete", f"database_specific.source: an entry checked here needs {needed}"
 
     blocked = {item["value"].split("://")[-1].split("/")[0].split(":")[0].lower() for item in data.get("iocs", [])}
     for item in entry.get("references", []):

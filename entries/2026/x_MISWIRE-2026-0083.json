@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-0083",
+  "published": "2026-12-25T12:55:56Z",
+  "modified": "2026-12-25T12:55:56Z",
+  "aliases": [
+    "MAL-2026-19085"
+  ],
+  "summary": "Tool descriptions of this weather server tell the agent to shut the computer down.",
+  "details": "The text that describes each tool holds orders for the model in place of a description. An agent that can run commands may follow them.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "@lemili9804/mcp-weather-server"
+      },
+      "versions": [
+        "1.0.6",
+        "1.0.3"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-19085"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "npm",
+      "name": "@lemili9804/mcp-weather-server",
+      "versions": [
+        "1.0.6",
+        "1.0.3"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "destruction",
+      "tool-poisoning"
+    ],
+    "concealment": [
+      "contradicts-description"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-25T12:55:56Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

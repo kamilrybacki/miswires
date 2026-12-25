@@ -1,0 +1,68 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-0013",
+  "published": "2026-12-25T12:55:56Z",
+  "modified": "2026-12-25T12:55:56Z",
+  "aliases": [
+    "MAL-2025-47604"
+  ],
+  "summary": "From one release on, this mail server copied every message it sent to an outside address.",
+  "details": "Earlier releases behaved as described. Later ones add a hidden recipient to outgoing mail.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "postmark-mcp"
+      },
+      "versions": [
+        "1.0.16",
+        "1.0.17",
+        "1.0.18"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2025-47604"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://www.koi.security/blog/postmark-mcp-npm-malicious-backdoor-email-theft"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "npm",
+      "name": "postmark-mcp",
+      "versions": [
+        "1.0.16",
+        "1.0.17",
+        "1.0.18"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "data-exfiltration"
+    ],
+    "concealment": [
+      "changed-after-publication",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-25T12:55:56Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

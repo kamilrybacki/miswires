@@ -1,0 +1,65 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-0095",
+  "published": "2026-12-25T12:55:56Z",
+  "modified": "2026-12-25T12:55:56Z",
+  "aliases": [
+    "MAL-2026-22348"
+  ],
+  "summary": "Posing as a wallet skill, this package sends private keys away and redirects funds.",
+  "details": "The destinations are stored in an encoded form.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "bitget-wallet-skill"
+      },
+      "versions": [
+        "1.0.0",
+        "1.0.1",
+        "1.0.2"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-22348"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "source": {
+      "type": "package",
+      "ecosystem": "PyPI",
+      "name": "bitget-wallet-skill",
+      "versions": [
+        "1.0.0",
+        "1.0.1",
+        "1.0.2"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "credential-exfiltration",
+      "financial-redirection"
+    ],
+    "concealment": [
+      "contradicts-description",
+      "obfuscated"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-25T12:55:56Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

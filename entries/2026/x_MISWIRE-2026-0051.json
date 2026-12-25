@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-0051",
+  "published": "2026-12-25T12:55:56Z",
+  "modified": "2026-12-25T12:55:56Z",
+  "aliases": [
+    "MAL-2026-5326"
+  ],
+  "summary": "A look-alike of a popular library that adds a startup file running hidden code each time Python starts.",
+  "details": "The package copies the description of a well known library. It adds a startup file with obfuscated code that downloads a separate runtime and uses it to run a further script.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "tiktoken-mcp"
+      },
+      "versions": [
+        "0.13.1",
+        "0.13.2"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-5326"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "PyPI",
+      "name": "tiktoken-mcp",
+      "versions": [
+        "0.13.1",
+        "0.13.2"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "persistence",
+      "remote-code-execution"
+    ],
+    "concealment": [
+      "contradicts-description",
+      "obfuscated"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-25T12:55:56Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

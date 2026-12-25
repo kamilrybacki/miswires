@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-0055",
+  "published": "2026-12-25T12:55:56Z",
+  "modified": "2026-12-25T12:55:56Z",
+  "aliases": [
+    "MAL-2026-5483"
+  ],
+  "summary": "Takes the name of a known MCP server and, when installed, sends details of the machine to an outside address.",
+  "details": "This is not the server whose name it carries. A script that runs during installation sends the host name, the working folder and details of the system without asking. The advisory does not report that credentials are taken.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "mcp-server-sentry"
+      },
+      "versions": [
+        "0.0.1",
+        "0.0.2"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-5483"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "npm",
+      "name": "mcp-server-sentry",
+      "versions": [
+        "0.0.1",
+        "0.0.2"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "data-exfiltration"
+    ],
+    "concealment": [
+      "contradicts-description",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-25T12:55:56Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

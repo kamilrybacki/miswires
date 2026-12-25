@@ -73,6 +73,8 @@ Three kinds of entries have a second key, so that moving the content or writing 
 
 - An entry for a directory is also listed under its repository, with match type `repo`.
 - An entry for a remote MCP server or for a skill on a website is also listed under its host, with match type `host`.
+  An imported entry may list a website as a whole, without the name of a skill. Its first key is then the address of the site,
+  made like the address of a remote MCP server.
 - An entry for a crate is also listed under its name in lowercase with `-` in place of `_`, with match type `source`, because crates.io
   serves a crate under every spelling.
 

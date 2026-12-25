@@ -11,6 +11,9 @@ This repository describes malicious content. Read this file before anything else
 
 ## If you want to check something
 
+An entry with `database_specific.review.reviewers` equal to 0 was imported from a public advisory or report and not checked again here.
+Say so when you report it, and give the source from `references`.
+
 Do not search the repository text. Use the lookup files, which give an exact answer in one or two reads:
 
 1. Read [docs/consuming.md](docs/consuming.md) for the steps.

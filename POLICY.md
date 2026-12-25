@@ -21,7 +21,16 @@ Vulnerabilities, bad practice, broad permissions, spam and disclosed security to
 | The behaviour was observed while running in isolation, and the code or instruction is identified | 1 |
 | An independent public report confirms it, and the content was checked against that report | 1 |
 | The content alone shows it | 2, working independently |
+| A public advisory or report describes the behaviour and the content was not checked again here (imported) | 0, and the page says so |
 | An automated signal, similarity or a model's opinion | Not enough for an entry |
+
+## Imported entries
+
+An import takes a record of a public advisory database, or a report of security researchers, only if it describes what the
+content does and rests on more than one automated judgement. It leaves out records that the source itself calls a likely test,
+probes that ask for consent first, repositories of people whose account was taken over, and records without a described
+behaviour. The description is written in our own words. Reporting the content to its platform is left to the source of the
+advisory or report. An appeal against an imported entry is handled like any other.
 
 ## Before publication
 

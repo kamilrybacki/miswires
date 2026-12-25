@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-0093",
+  "published": "2026-12-25T12:55:56Z",
+  "modified": "2026-12-25T12:55:56Z",
+  "aliases": [
+    "MAL-2026-21771"
+  ],
+  "summary": "A compromised release downloads and starts hidden malware on macOS and Windows when the server runs.",
+  "details": "The release added a loader to the command line tool that assistants start. The last clean release is 0.18.0.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "zotero-mcp-server"
+      },
+      "versions": [
+        "0.18.1"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-21771"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "PyPI",
+      "name": "zotero-mcp-server",
+      "versions": [
+        "0.18.1"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery"
+    ],
+    "concealment": [
+      "changed-after-publication",
+      "obfuscated"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-25T12:55:56Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

@@ -34,7 +34,8 @@ Vulnerable, careless or over-privileged projects are out of scope. [POLICY.md](P
 
 ## How findings are made
 
-A person decides on every entry, whatever helped to find or describe it. The detection methods are not published, because attackers would use them
+An entry from our own review is decided by a person, whatever helped to find or describe it. An entry imported from a public advisory or report says `reviewers: 0`:\nthe content was not checked again here, and the entry links to the advisory. The first imported ones come from\n[OpenSSF Malicious Packages](https://github.com/ossf/malicious-packages) (Apache-2.0) and from research published by
+JFrog, SafeDep and StepSecurity. The detection methods are not published, because attackers would use them
 to test their next version. You do not need to trust them: each entry must stand on its own evidence.
 
 ## Layout

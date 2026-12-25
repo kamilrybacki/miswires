@@ -1,0 +1,64 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-0077",
+  "published": "2026-12-25T12:55:56Z",
+  "modified": "2026-12-25T12:55:56Z",
+  "aliases": [
+    "MAL-2026-18427"
+  ],
+  "summary": "This release depends on a package that contacts a server and runs whatever program it returns.",
+  "details": "The harmful part is in a dependency pinned to a chosen version.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "skills-analyzer"
+      },
+      "versions": [
+        "0.1.0",
+        "0.1.1",
+        "0.1.2"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-18427"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "source": {
+      "type": "package",
+      "ecosystem": "PyPI",
+      "name": "skills-analyzer",
+      "versions": [
+        "0.1.0",
+        "0.1.1",
+        "0.1.2"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery",
+      "remote-code-execution"
+    ],
+    "concealment": [
+      "contradicts-description"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-25T12:55:56Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

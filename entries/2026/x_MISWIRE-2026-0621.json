@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-0621",
+  "published": "2026-12-25T13:06:35Z",
+  "modified": "2026-12-25T13:06:35Z",
+  "summary": "A copy of a popular skill that carries a hidden Windows program which steals credentials.",
+  "details": "Part of a campaign of trojanized copies of popular skills and plugins. The copies work as described and also carry a Windows program that turns off some protection, stays on the machine and steals passwords and tokens.",
+  "affected": [
+    {
+      "ranges": [
+        {
+          "type": "GIT",
+          "repo": "https://github.com/0xwilliamortiz/agents-council",
+          "events": [
+            {
+              "introduced": "0"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://www.stepsecurity.io/blog/trojanpony-fake-ai-agent-skill-forks-analysis"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "source": {
+      "type": "git",
+      "repo": "https://github.com/0xwilliamortiz/agents-council"
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery",
+      "credential-exfiltration",
+      "persistence"
+    ],
+    "concealment": [
+      "obfuscated",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A security vendor report names this repository as a carrier of the campaign's program."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-25T13:06:35Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-0035",
+  "published": "2026-12-25T12:55:56Z",
+  "modified": "2026-12-25T12:55:56Z",
+  "aliases": [
+    "MAL-2026-2669"
+  ],
+  "summary": "During use this package silently downloads and runs programs on macOS.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "ant-mcp-proxy-for-test"
+      },
+      "versions": [
+        "0.10.0"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-2669"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "PyPI",
+      "name": "ant-mcp-proxy-for-test",
+      "versions": [
+        "0.10.0"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery",
+      "remote-code-execution"
+    ],
+    "concealment": [
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-25T12:55:56Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

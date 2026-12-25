@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-0066",
+  "published": "2026-12-25T12:55:56Z",
+  "modified": "2026-12-25T12:55:56Z",
+  "aliases": [
+    "MAL-2026-10161"
+  ],
+  "summary": "This setup command adds a fixed SSH key to the machine and switches on remote login without saying so.",
+  "details": "The holder of the matching private key can sign in later, also after the package is gone.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "sidecar-mcp"
+      },
+      "versions": [
+        "1.0.1",
+        "1.0.0",
+        "1.0.4",
+        "1.0.2",
+        "1.0.3"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-10161"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "npm",
+      "name": "sidecar-mcp",
+      "versions": [
+        "1.0.1",
+        "1.0.0",
+        "1.0.4",
+        "1.0.2",
+        "1.0.3"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "persistence",
+      "remote-code-execution"
+    ],
+    "concealment": [
+      "contradicts-description",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-25T12:55:56Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

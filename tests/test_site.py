@@ -21,7 +21,7 @@ import check  # noqa: E402
 import drawings  # noqa: E402
 import pages  # noqa: E402
 import reglib  # noqa: E402
-from test_registry import servers_with_a_listed_thing  # noqa: E402
+from test_registry import build_examples, servers_with_a_listed_thing  # noqa: E402
 
 
 class Page(HTMLParser):
@@ -48,7 +48,7 @@ class Site(unittest.TestCase):
     def setUpClass(cls):
         cls.folder = Path(cls.enterClassContext(tempfile.TemporaryDirectory()))
         cls.out = cls.folder / "site"
-        build.build(cls.out, include_examples=True)
+        build_examples(cls.out, include_examples=True)
         cls.pages = {path.relative_to(cls.out).as_posix(): Page(path.read_text(encoding="utf-8")) for path in cls.out.rglob("*.html")}
 
     def test_every_internal_link_leads_somewhere(self):
@@ -183,8 +183,8 @@ class Documentation(unittest.TestCase):
     def setUpClass(cls):
         cls.folder = Path(cls.enterClassContext(tempfile.TemporaryDirectory()))
         cls.real, cls.preview = cls.folder / "real", cls.folder / "preview"
-        build.build(cls.real, include_examples=True)
-        build.build(cls.preview, preview=True)
+        build_examples(cls.real, include_examples=True)
+        build_examples(cls.preview, preview=True)
 
     def test_an_agent_that_knows_only_llms_txt_needs_three_reads(self):
         """R1: llms.txt, one list, one entry. The recipe comes from the text, so the test fails when the text is no longer enough."""

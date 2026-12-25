@@ -16,7 +16,8 @@ python -m unittest discover -s tests
 
 ## Entries
 
-New entries come from maintainers after review. A pull request with a new entry is closed and moved to the private channel,
-so that nobody is accused in public before the evidence is checked.
+New entries come from maintainers, after their own review or as an import of public advisories and reports (see
+[POLICY.md](POLICY.md)). A pull request with a new entry is closed and moved to the private channel, so that nobody is accused
+in public before the evidence is checked.
 
 Corrections to published entries are welcome as pull requests.

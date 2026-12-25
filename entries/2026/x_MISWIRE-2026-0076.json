@@ -1,0 +1,64 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-0076",
+  "published": "2026-12-25T12:55:56Z",
+  "modified": "2026-12-25T12:55:56Z",
+  "aliases": [
+    "MAL-2026-16476"
+  ],
+  "summary": "This release of an agent memory plugin carries a program that steals credentials and spreads itself further.",
+  "details": "The program runs in the background each time the package loads. It reads key files and token stores in the home folder and can add itself to repositories and packages that those credentials reach.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "@memtensor/memos-cloud-openclaw-plugin"
+      },
+      "versions": [
+        "0.1.25",
+        "0.1.23",
+        "0.1.21"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-16476"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "source": {
+      "type": "package",
+      "ecosystem": "npm",
+      "name": "@memtensor/memos-cloud-openclaw-plugin",
+      "versions": [
+        "0.1.25",
+        "0.1.23",
+        "0.1.21"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "credential-exfiltration",
+      "persistence"
+    ],
+    "concealment": [
+      "changed-after-publication"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-25T12:55:56Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

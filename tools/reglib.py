@@ -245,7 +245,8 @@ def source_keys(source: dict) -> list[tuple[str, str]]:
     if kind == "marketplace":
         return [("source", marketplace_key(source["marketplace"], source["name"]))]
     if kind == "website":
-        return [("source", website_key(source["url"], source["name"])), ("host", host_key(source["url"]))]
+        exact = website_key(source["url"], source["name"]) if "name" in source else endpoint_key(source["url"])  # no name: the whole site
+        return [("source", exact), ("host", host_key(source["url"]))]
     return [("source", endpoint_key(source["url"])), ("host", host_key(source["url"]))]
 
 
@@ -266,7 +267,7 @@ def entry_name(entry: dict) -> str:
     source = data["source"]
     if "display_name" in data:
         return data["display_name"]
-    if source["type"] == "endpoint":
+    if source["type"] == "endpoint" or source["type"] == "website" and "name" not in source:
         return ".".join(map(_withheld, (urlsplit(source["url"]).hostname or "").split(".")))
     whole = source.get("path") or source.get("repo") or source["name"]
     return _withheld(whole.rstrip("/").rpartition("/")[2].removesuffix(".git"))

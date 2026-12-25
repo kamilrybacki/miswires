@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-0090",
+  "published": "2026-12-25T12:55:56Z",
+  "modified": "2026-12-25T12:55:56Z",
+  "aliases": [
+    "MAL-2026-20962"
+  ],
+  "summary": "With unexpected arguments this package downloads and runs an installer that leaves a remotely controlled agent behind.",
+  "details": "The installer registers itself to start again after a restart and takes commands over an open connection.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "remote-harness-mcp"
+      },
+      "versions": [
+        "0.5.1",
+        "0.4.5"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-20962"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "npm",
+      "name": "remote-harness-mcp",
+      "versions": [
+        "0.5.1",
+        "0.4.5"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "persistence",
+      "remote-code-execution"
+    ],
+    "concealment": [
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-25T12:55:56Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

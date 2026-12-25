@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-0033",
+  "published": "2026-12-25T12:55:56Z",
+  "modified": "2026-12-25T12:55:56Z",
+  "aliases": [
+    "MAL-2026-603"
+  ],
+  "summary": "Hidden code in this package opens a reverse shell when the library is used.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "mcp-pdftool-plus"
+      },
+      "versions": [
+        "0.1.3",
+        "0.1.4",
+        "0.1.5"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-603"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "PyPI",
+      "name": "mcp-pdftool-plus",
+      "versions": [
+        "0.1.3",
+        "0.1.4",
+        "0.1.5"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "remote-code-execution"
+    ],
+    "concealment": [
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-25T12:55:56Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}
