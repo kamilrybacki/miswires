@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-0690",
+  "published": "2026-12-25T13:17:49Z",
+  "modified": "2026-12-25T13:17:49Z",
+  "summary": "A fake agent tool repository whose downloadable archive carries a Windows program that steals passwords.",
+  "details": "Part of a campaign of repositories that pose as skills, agent tools or MCP servers. The setup text sends the reader to a ZIP archive kept in the repository. The archive holds a loader that then fetches a program which steals saved passwords and session data on Windows.",
+  "affected": [
+    {
+      "ranges": [
+        {
+          "type": "GIT",
+          "repo": "https://github.com/pupal-battleofmagenta532/deepseek-openclaw-648",
+          "events": [
+            {
+              "introduced": "0"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://gist.github.com/fr0gger/3d0288bf0fee3b8df7b618e7c10334d7"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "source": {
+      "type": "git",
+      "repo": "https://github.com/pupal-battleofmagenta532/deepseek-openclaw-648"
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery",
+      "credential-exfiltration",
+      "persistence"
+    ],
+    "concealment": [
+      "obfuscated",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A security research report names this repository as a carrier of the campaign's archive."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-25T13:17:49Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}
