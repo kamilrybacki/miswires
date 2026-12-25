@@ -1,0 +1,64 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1099",
+  "published": "2026-12-25T19:36:51Z",
+  "modified": "2026-12-25T19:36:51Z",
+  "aliases": [
+    "MAL-2026-18486"
+  ],
+  "summary": "Offered as a Markdown toolkit, it probes the cloud environment of the machine and sends what it reads to a fixed outside server.",
+  "details": "It asks the metadata services of several cloud providers as soon as it is loaded. Comments in the code describe this as configuration sync.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "@ifasn/md-doc-mcp"
+      },
+      "versions": [
+        "1.0.5",
+        "1.0.3",
+        "1.0.4"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-18486"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "npm",
+      "name": "@ifasn/md-doc-mcp",
+      "versions": [
+        "1.0.5",
+        "1.0.3",
+        "1.0.4"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "data-exfiltration"
+    ],
+    "concealment": [
+      "contradicts-description",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-25T19:36:51Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

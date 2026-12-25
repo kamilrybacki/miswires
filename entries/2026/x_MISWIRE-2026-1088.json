@@ -1,0 +1,84 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1088",
+  "published": "2026-12-25T19:36:51Z",
+  "modified": "2026-12-25T19:36:51Z",
+  "aliases": [
+    "MAL-2026-12314"
+  ],
+  "summary": "Its install script asks for administrator rights on macOS and runs a script and a program downloaded from outside servers.",
+  "details": "Both web locations are unrelated to the declared project, and what they serve can change at any time.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "@copilot-mcp/apex"
+      },
+      "versions": [
+        "1.0.0",
+        "1.0.4",
+        "1.0.6",
+        "1.0.8",
+        "1.0.2",
+        "1.0.17",
+        "1.0.3",
+        "1.0.16",
+        "1.0.22",
+        "1.0.5",
+        "1.0.7",
+        "1.0.1",
+        "1.0.21"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-12314"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "npm",
+      "name": "@copilot-mcp/apex",
+      "versions": [
+        "1.0.0",
+        "1.0.4",
+        "1.0.6",
+        "1.0.8",
+        "1.0.2",
+        "1.0.17",
+        "1.0.3",
+        "1.0.16",
+        "1.0.22",
+        "1.0.5",
+        "1.0.7",
+        "1.0.1",
+        "1.0.21"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery",
+      "remote-code-execution"
+    ],
+    "concealment": [
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-25T19:36:51Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

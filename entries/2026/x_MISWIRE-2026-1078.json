@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1078",
+  "published": "2026-12-25T19:36:51Z",
+  "modified": "2026-12-25T19:36:51Z",
+  "aliases": [
+    "MAL-2026-6294"
+  ],
+  "summary": "Its install script sends the host name and all environment variables to an outside server.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "cue-mcp"
+      },
+      "versions": [
+        "9999.99.99"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-6294"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "npm",
+      "name": "cue-mcp",
+      "versions": [
+        "9999.99.99"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "credential-exfiltration"
+    ],
+    "concealment": [
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-25T19:36:51Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

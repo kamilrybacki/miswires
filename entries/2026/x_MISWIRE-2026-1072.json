@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1072",
+  "published": "2026-12-25T19:36:51Z",
+  "modified": "2026-12-25T19:36:51Z",
+  "aliases": [
+    "MAL-2026-5402"
+  ],
+  "summary": "Poses as a missing package of another project, and on installation sends details of the machine and build pipeline to an outside domain.",
+  "details": "It also encodes the data into name lookups to get past network filters.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "screenpipe-mcp-http"
+      },
+      "versions": [
+        "9999.99.99"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-5402"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "npm",
+      "name": "screenpipe-mcp-http",
+      "versions": [
+        "9999.99.99"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "data-exfiltration"
+    ],
+    "concealment": [
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-25T19:36:51Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

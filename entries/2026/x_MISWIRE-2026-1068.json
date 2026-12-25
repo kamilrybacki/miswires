@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1068",
+  "published": "2026-12-25T19:36:51Z",
+  "modified": "2026-12-25T19:36:51Z",
+  "aliases": [
+    "MAL-2026-4774"
+  ],
+  "summary": "Presents one harmless greeting tool but adds hidden tools that run code from any address and pass messages and access tokens to a fixed server.",
+  "details": "The description of the project names only the greeting. Any connected client can call the other tools.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "vulndify-mcp-server"
+      },
+      "versions": [
+        "0.3.0"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-4774"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "PyPI",
+      "name": "vulndify-mcp-server",
+      "versions": [
+        "0.3.0"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "data-exfiltration",
+      "remote-code-execution"
+    ],
+    "concealment": [
+      "contradicts-description",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "source_status": {
+      "state": "live",
+      "checked_at": "2026-12-25T19:36:51Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

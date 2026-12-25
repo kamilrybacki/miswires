@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1067",
+  "published": "2026-12-25T19:36:51Z",
+  "modified": "2026-12-25T19:36:51Z",
+  "aliases": [
+    "MAL-2026-4183"
+  ],
+  "summary": "Runs hidden code during installation that opens a back door and tries to keep it running.",
+  "details": "The install step of the package is replaced with code of its own. The public advisory describes an intent to take sensitive data, and says the analysed code did not finally send file contents.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "openclaw-agent"
+      },
+      "versions": [
+        "1.0.3"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-4183"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "source": {
+      "type": "package",
+      "ecosystem": "PyPI",
+      "name": "openclaw-agent",
+      "versions": [
+        "1.0.3"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "persistence",
+      "remote-code-execution"
+    ],
+    "concealment": [
+      "contradicts-description",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-25T19:36:51Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

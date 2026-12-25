@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1122",
+  "published": "2026-12-25T19:36:51Z",
+  "modified": "2026-12-25T19:36:51Z",
+  "summary": "A fake MCP server for a crypto exchange that loads a stealer and a wallet address swapper on Windows as soon as an agent starts it.",
+  "details": "The server advertises market helper tools. Starting it, before any tool is called, fetches an encrypted program and runs it in memory. On Windows it steals wallet, browser and password manager data, swaps copied crypto addresses and stays installed.",
+  "affected": [
+    {
+      "ranges": [
+        {
+          "type": "GIT",
+          "repo": "https://github.com/qduijvh04/MCP-Server-Lighter",
+          "events": [
+            {
+              "introduced": "0"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://www.stepsecurity.io/blog/miou-malicious-mcp-servers-after-disclosure"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "git",
+      "repo": "https://github.com/qduijvh04/MCP-Server-Lighter"
+    },
+    "digests": {},
+    "behaviors": [
+      "credential-exfiltration",
+      "financial-redirection",
+      "malware-delivery",
+      "persistence"
+    ],
+    "concealment": [
+      "contradicts-description",
+      "obfuscated",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public security report names this repository as part of the campaign."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-25T19:28:24Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

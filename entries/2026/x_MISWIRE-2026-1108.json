@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1108",
+  "published": "2026-12-25T19:36:51Z",
+  "modified": "2026-12-25T19:36:51Z",
+  "summary": "A temporary web address listed as the source of dozens of skills in a campaign of fake skills that install a password stealer on Windows.",
+  "details": "The address was the source of 29 skills that copied popular topics and climbed a skill directory with inflated popularity figures. It was already offline when the report was written, so the scripts behind it were never read.",
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "source": {
+      "type": "website",
+      "url": "https://quotations-britain-cap-settled.trycloudflare.com",
+      "observed_at": "2026-12-22T00:00:00Z"
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery"
+    ],
+    "concealment": [
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A security vendor report names this address as a source in the campaign. Its files were offline and were not read."
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-25T19:36:51Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

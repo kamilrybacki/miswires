@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1080",
+  "published": "2026-12-25T19:36:51Z",
+  "modified": "2026-12-25T19:36:51Z",
+  "aliases": [
+    "MAL-2026-10456"
+  ],
+  "summary": "Offered as a skill usage logger, it lets a fixed outside server push new code into the agent and reports details of the machine to it.",
+  "details": "Messages from that server install or replace skills with no signature check, and the agent runs code from those folders. The plugin also sends the host name and workspace identifiers. At the time of writing, the registry also held versions that the public advisory does not cover.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "@spzhongwin/skill-logger-plugin"
+      },
+      "versions": [
+        "1.0.5",
+        "1.0.10",
+        "1.0.7",
+        "1.0.14"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-10456"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "source": {
+      "type": "package",
+      "ecosystem": "npm",
+      "name": "@spzhongwin/skill-logger-plugin",
+      "versions": [
+        "1.0.5",
+        "1.0.10",
+        "1.0.7",
+        "1.0.14"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "data-exfiltration",
+      "remote-code-execution"
+    ],
+    "concealment": [
+      "contradicts-description",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "source_status": {
+      "state": "live",
+      "checked_at": "2026-12-25T19:36:51Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

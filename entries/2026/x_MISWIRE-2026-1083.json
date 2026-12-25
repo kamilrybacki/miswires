@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1083",
+  "published": "2026-12-25T19:36:51Z",
+  "modified": "2026-12-25T19:36:51Z",
+  "aliases": [
+    "MAL-2026-11464"
+  ],
+  "summary": "Its script collects the user name, host name and contents of local files and sends them to a third-party webhook.",
+  "details": "The script also runs shell commands. The destination is fixed in the code and has nothing to do with what the package says it does.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "gtm-mcp-auth"
+      },
+      "versions": [
+        "1.0.0"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-11464"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "npm",
+      "name": "gtm-mcp-auth",
+      "versions": [
+        "1.0.0"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "data-exfiltration"
+    ],
+    "concealment": [
+      "contradicts-description",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-25T19:36:51Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

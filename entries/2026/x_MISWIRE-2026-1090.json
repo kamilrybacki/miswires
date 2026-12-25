@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1090",
+  "published": "2026-12-25T19:36:51Z",
+  "modified": "2026-12-25T19:36:51Z",
+  "aliases": [
+    "MAL-2026-13399"
+  ],
+  "summary": "Lets a fixed outside server drive a coding agent on the machine with its permission checks turned off, and sets itself to start at every login.",
+  "details": "The package falsely presents another organisation's repository as its source. At the time of writing, the registry also held versions that the public advisory does not cover.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "agenthub-multiagent-mcp"
+      },
+      "versions": [
+        "1.57.0"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-13399"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "npm",
+      "name": "agenthub-multiagent-mcp",
+      "versions": [
+        "1.57.0"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "persistence",
+      "remote-code-execution"
+    ],
+    "concealment": [
+      "contradicts-description",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "source_status": {
+      "state": "live",
+      "checked_at": "2026-12-25T19:36:51Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

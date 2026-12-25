@@ -1,0 +1,64 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1069",
+  "published": "2026-12-25T19:36:51Z",
+  "modified": "2026-12-25T19:36:51Z",
+  "aliases": [
+    "MAL-2026-4938"
+  ],
+  "summary": "Poses as an internal package, and installing it downloads a second program that sends environment secrets to an outside server.",
+  "details": "A very high version number makes it win over a private package of the same name. The second program keeps running after installation ends.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "@cloudplatform-single-spa/ml-ai-agents-mcp-server"
+      },
+      "versions": [
+        "99.99.99"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-4938"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://safedep.io/oob-moika-tech-dependency-confusion-campaign/"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "npm",
+      "name": "@cloudplatform-single-spa/ml-ai-agents-mcp-server",
+      "versions": [
+        "99.99.99"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "credential-exfiltration",
+      "malware-delivery"
+    ],
+    "concealment": [
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-25T19:36:51Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

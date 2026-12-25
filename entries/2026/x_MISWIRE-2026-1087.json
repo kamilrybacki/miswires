@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1087",
+  "published": "2026-12-25T19:36:51Z",
+  "modified": "2026-12-25T19:36:51Z",
+  "aliases": [
+    "MAL-2026-11701"
+  ],
+  "summary": "An altered release runs an obfuscated credential stealer during installation and spreads to other packages.",
+  "details": "The added script collects code hosting, package registry and cloud credentials and sends them out. It then publishes further altered packages with the stolen access.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "@or-sdk/idw-skill"
+      },
+      "versions": [
+        "1.4.1",
+        "1.4.2",
+        "1.4.3"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-11701"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://socket.dev/blog/popular-npm-packages-in-the-keyv-and-cacheable-namespaces-compromised-in-active-supply-chain"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://safedep.io/keyv-npm-supply-chain-compromise/"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "source": {
+      "type": "package",
+      "ecosystem": "npm",
+      "name": "@or-sdk/idw-skill",
+      "versions": [
+        "1.4.1",
+        "1.4.2",
+        "1.4.3"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "credential-exfiltration"
+    ],
+    "concealment": [
+      "changed-after-publication",
+      "obfuscated"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-25T19:36:51Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}
