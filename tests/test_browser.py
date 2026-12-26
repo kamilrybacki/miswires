@@ -96,13 +96,13 @@ class Website(unittest.TestCase):
             ("npm:@example-invented/mail-server@2.1.0", "listed", "This source is listed"), ("pypi:Example_Invented.ledger==0.9.3", "listed", "This source is listed"),
             ("https://mcp.example/mcp", "listed", "This source is listed"), ("https://mcp.example/sse", "near", "Something else on this host is listed"), (long, "near", "Something else on this host is listed"),
             ("x_MISWIRE-2026-0004", "near", "This is an entry"), ("x_miswire-2026-0008", "unknown", "This entry was withdrawn"), ("x_MISWIRE-2026-9999", "failed", "There is no entry with this number"),
-            ("mail-server", "near", "An entry has this name"), ("Weather Helper", "near", "An entry has this name"), ("backup-notes", "partly", "Only a withdrawn entry has this name"), ("some-unheard-name", "partly", "No entry has this name"),
-            ("npm:some-unheard-name", "unknown", "Not listed"), ("npx -y some-unheard-name", "failed", "Not checked"), ("https://github.com/some-unheard-name", "failed", "Not checked"), ("http://localhost:3000/mcp", "failed", "Not checked"),
+            ("mail-server", "near", "Same name, unconfirmed match"), ("Weather Helper", "near", "Same name, unconfirmed match"), ("backup-notes", "partly", "Only a withdrawn entry has this name"), ("some-unheard-name", "partly", "No entry has this name"),
+            ("npm:some-unheard-name", "unknown", "Safety is unknown"), ("npx -y some-unheard-name", "failed", "Not checked"), ("https://github.com/some-unheard-name", "failed", "Not checked"), ("http://localhost:3000/mcp", "failed", "Not checked"),
             (json.dumps({"mcpServers": {"mail": MAIL, "clock": CLOCK}}), "listed", "Listed: mail"), (json.dumps({"mcpServers": {"clock": CLOCK}}), "failed", "Not checked"),
             (json.dumps({"mcpServers": {"some-unheard-name": {"command": "npx", "args": ["some-unheard-name"]}, "clock": CLOCK}}), "partly", "Only partly checked"), ('{"a": 1}', "failed", "Not checked"),
-            (json.dumps({"mcpServers": {"x": {"command": "npx", "args": ["some-unheard-name", "--server", "@example-invented/mail-server"]}}}), "listed", "Listed: x"), (json.dumps({"mcpServers": {"x": {"command": "uvx", "args": ["some-unheard-name", "example-invented-ledger"]}}}), "near", "An entry has this name"),
-            (json.dumps({"mcpServers": {"x": {"command": "npx", "args": ["some-unheard-name", "--config", "mcp.json"]}}}), "partly", "Only partly checked"), (json.dumps({"mcpServers": {"x": {"command": "npx", "args": ["some-unheard-name", "secret-value", "--port", "3"]}}}), "unknown", "Not listed"),
-            (json.dumps({"tools": [{"name": "add"}]}), "partly", "Only partly checked"), (json.dumps({"tools": [{"name": "add"}], "prompts": []}), "unknown", "Not listed"),
+            (json.dumps({"mcpServers": {"x": {"command": "npx", "args": ["some-unheard-name", "--server", "@example-invented/mail-server"]}}}), "listed", "Listed: x"), (json.dumps({"mcpServers": {"x": {"command": "uvx", "args": ["some-unheard-name", "example-invented-ledger"]}}}), "near", "Same name, unconfirmed match"),
+            (json.dumps({"mcpServers": {"x": {"command": "npx", "args": ["some-unheard-name", "--config", "mcp.json"]}}}), "partly", "Only partly checked"), (json.dumps({"mcpServers": {"x": {"command": "npx", "args": ["some-unheard-name", "secret-value", "--port", "3"]}}}), "unknown", "Safety is unknown"),
+            (json.dumps({"tools": [{"name": "add"}]}), "partly", "Only partly checked"), (json.dumps({"tools": [{"name": "add"}], "prompts": []}), "unknown", "Safety is unknown"),
         ]
         for text, state, title in cases:
             with self.subTest(text[:60]):
@@ -118,7 +118,7 @@ class Website(unittest.TestCase):
         harmless = {"name": "notes.md", "mimeType": "text/plain", "buffer": b"harmless"}
         cases = [
             ("#folder", str(ROOT / "tests" / "fixtures" / "weather-helper"), "listed", "Listed: the content is identical"), ("#file", settings, "listed", "Listed: mail"),
-            ("#file", codex, "failed", "Not checked"), ("#file", packed, "partly", "Only partly checked"), ("#file", harmless, "unknown", "Not listed"),
+            ("#file", codex, "failed", "Not checked"), ("#file", packed, "partly", "Only partly checked"), ("#file", harmless, "unknown", "Safety is unknown"),
         ]
         for field, content, state, title in cases:
             with self.subTest(title, file=content if isinstance(content, str) else content["name"]):
@@ -148,7 +148,7 @@ class Website(unittest.TestCase):
         self.broken = "/index.json"
         self.assertEqual(self.ask(page, "mail-server")[:2], ("failed", "Not checked"))
         self.broken = ""
-        self.assertEqual(self.ask(page, "npm:some-server")[:2], ("unknown", "Not listed"))
+        self.assertEqual(self.ask(page, "npm:some-server")[:2], ("unknown", "Safety is unknown"))
         # What was found stays found when a later list is missing.
         self.broken = f"/lookup/source/{reglib.key_hash('pkg:npm/some-other-server')[:2]}.json"
         state, title, text = self.ask(page, json.dumps({"mcpServers": {"mail": MAIL, "other": {"command": "npx", "args": ["some-other-server"]}}}))
@@ -228,15 +228,28 @@ class Website(unittest.TestCase):
         for width in (320, 360, 390, 430, 559, 560):
             with self.subTest(width=width):
                 page = self.open("support.html", width=width)
-                above, pages = page.eval_on_selector_all(".title span", boxes), page.eval_on_selector_all("header nav > *", boxes)
-                self.assertEqual({height for *_, height in above}, {above[0][2]})
-                self.assertLess(above[0][2], 40)  # one line
+                above, pages = page.eval_on_selector_all(".title > span", boxes), page.eval_on_selector_all("header nav > *", boxes)
+                self.assertTrue(all(height == 0 for *_, height in above))
+                self.assertEqual(page.locator(".title a").bounding_box()["height"], 44)
                 if width < 560:
-                    self.assertEqual([left for left, *_ in pages], [left for left, *_ in above] * 2)
+                    self.assertEqual([left for left, *_ in pages], [left for left, *_ in pages[:3]] * 2)
                     self.assertEqual(len({top for _, top, _ in pages}), 2)
                     self.assertTrue(all(height >= 44 for *_, height in pages))
                 else:
                     self.assertLess(max(top for _, top, _ in pages) - min(top for _, top, _ in pages), 10)  # one row
+
+    def test_checker_on_narrow_screens(self):
+        page = self.open()
+        page.evaluate("() => document.fonts.ready")
+        for width in (320, 360, 390, 680):
+            with self.subTest(width=width):
+                page.set_viewport_size({"width": width, "height": 844})
+                self.assertFits(page)
+                self.assertEqual(page.locator("#subject").bounding_box()["height"], 48)
+                self.assertLess(page.locator("#subject").bounding_box()["y"], 440)
+                self.assertTrue(page.is_visible("#privacy"))
+                self.assertLess(page.locator(".title a > span").bounding_box()["height"], 30)
+                self.assertEqual(page.is_visible(".title > span"), width >= 680)
 
     def test_the_theme_can_be_chosen(self):
         page = self.open(theme="light")
@@ -276,6 +289,13 @@ class Website(unittest.TestCase):
 
     def test_the_forms_write_a_mail_and_send_nothing_themselves(self):
         page = self.open("report.html")
+        # Observe the outgoing link without opening a mail client or a browser policy error page.
+        page.evaluate("""() => navigation.addEventListener('navigate', event => {
+            if (event.destination.url.startsWith('mailto:')) {
+                window.mailTarget = event.destination.url;
+                event.preventDefault();
+            }
+        })""")
         page.fill("#report-0", "https://github.com/owner/name")
         page.fill("#report-3", "Line one\nAddress: https://elsewhere.example/x")
         page.click("form[data-kind=report] button")

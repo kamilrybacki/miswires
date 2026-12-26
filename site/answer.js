@@ -9,11 +9,11 @@ const SAYS = {
   bundle: ['Listed: the content is identical', '', ['Do not install it.', 'If it is already installed, remove it and replace every key and password it could read.']],
   manifest: ['Listed: the tools are identical', '', ['Do not connect to it.', 'If you already did, remove it and replace every key it could read.']],
   file: ['One file is also part of a listed item', 'It can be the harmful one or an ordinary file that came along.', ['Read the evidence in the entry before you install anything.']],
-  path: ['This source is listed', 'The version may differ.', COMPARE],
-  source: ['This source is listed', 'The version may differ.', COMPARE],
+  path: ['This source is listed', 'Check which versions are affected. Yours may differ.', COMPARE],
+  source: ['This source is listed', 'Check which versions are affected. Yours may differ.', COMPARE],
   repo: ['Something else in this repository is listed', 'What you asked about is not confirmed.', ['Open the entry and see which part of the repository it names.', 'Read what yours does before you install it.']],
   host: ['Something else on this host is listed', 'The address you asked about is not confirmed. The same server can answer at another address.', ['Open the entry and compare its address with yours.', 'Do not connect before you know whether it is the same server.']],
-  name: ['An entry has this name', 'A name is not an address, and different things can share one.', ['Compare the source in the entry with yours.', 'For a sure answer, paste the address, or choose the folder or file.']],
+  name: ['Same name, unconfirmed match', 'Different sources can share a name. Paste the address to check yours.', ['Compare your source with the one in the entry.', 'Choose a folder or file to compare the content.']],
 };
 const UNKNOWN_MATCH = ['Something close to this is listed', 'What you asked about is not confirmed.', ['Look at the entry before you decide.']];
 /** What is stamped on the answer. Only a confirmed match gets the red one, see [data-state] in style.css. */
@@ -45,7 +45,7 @@ function readings(labels) {
  * asked    what was looked up: [{ label, version, server, match }]. With `match` it is only a word that can be a name, and does not count as checked
  * found    the rows that matched: [{ id, match, label, version, server }]
  * skipped  what could not be looked up, or not all of it: [{ name, why }]
- * what     what the question was about, for "Nobody has confirmed … as malicious here"
+ * what     what the question was about, for "No registry entry matched …"
  * name     the bare name, when the question was nothing more than that
  * withdrawn  entries with this name that no longer count: [{ id, summary }]
  * typed    whether to repeat how the text was read
@@ -81,7 +81,7 @@ export function answerFor({ asked = [], found = [], skipped = [], what = 'this s
   const versions = unique(asked.map((item) => item.version));
   const every = versions.length === 1 ? ` You gave version ${versions[0]}, and no version of it is listed.` : '';
   const steps = ['Read what it does before you install it.', ...(typed ? ['Choose its folder or file here to compare the content as well.'] : [])];
-  const answered = answer('unknown', 'Not listed', steps, `Nobody has confirmed ${what} as malicious here.${every} That does not make it safe.`);
+  const answered = answer('unknown', 'Safety is unknown', steps, `No registry entry matched ${what}.${every}`);
   // A page in a directory of servers reads like the address of a server, and only the person knows which of them it is.
   if (typed && asked.some((item) => item.label?.startsWith('MCP server '))) answered.text.push('It was checked as the address of a server. If it is only a page about one, paste the address of its repository or package.');
   return answered;

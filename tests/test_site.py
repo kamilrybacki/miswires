@@ -146,12 +146,12 @@ class Site(unittest.TestCase):
     def test_the_numbers_of_entries_explain_each_other(self):
         """The front page counts what is active, the list shows withdrawn entries as well. Both say so."""
         front, full = ((self.out / name).read_text(encoding="utf-8") for name in ("index.html", "entries/index.html"))
-        self.assertIn("It has 7 entries. The list also shows 1 that was withdrawn.", front)
+        self.assertIn("Search 7 entries for skills and MCP servers reported as malicious. The list also shows 1 that was withdrawn.", front)
         self.assertIn(">8 entries, 1 of them withdrawn<", full)
         self.assertEqual((full.count('<a class="number"'), front.count('<a class="number"'), "Withdrawn" in front), (8, 6, False))  # the front page shows the newest ones that count
         entries = [reglib.load_json(path) for path in sorted((ROOT / "examples").glob("*.json"))]
         active, gone = [entry for entry in entries if "withdrawn" not in entry], [entry for entry in entries if "withdrawn" in entry]
-        cases = [([], "There are no entries yet."), (active[:1], "It has 1 entry.</p>"), (active, "It has 7 entries.</p>"), (gone, "It has 0 entries. The list also shows 1 that was withdrawn."), (active + gone * 2, "The list also shows 2 that were withdrawn.")]
+        cases = [([], "There are no entries yet."), (active[:1], "Search 1 entry for skills and MCP servers reported as malicious.</p>"), (active, "Search 7 entries for skills and MCP servers reported as malicious.</p>"), (gone, "No active entries. The list also shows 1 that was withdrawn."), (active + gone * 2, "The list also shows 2 that were withdrawn.")]
         for shown, sentence in cases:
             with self.subTest(sentence), mock.patch.object(pages.Site, "write", lambda self, path, title, description, body, current="": setattr(self, "body", body)):
                 site = pages.Site(self.folder, reglib.config())
@@ -577,7 +577,7 @@ class BrowserCode(unittest.TestCase):
         for question, answer in zip(questions, self.answers(questions)):
             complete = any("match" not in item for item in question["asked"]) and not (question["skipped"] or question["name"] or question["found"])
             with self.subTest(question):
-                self.assertEqual(answer["title"] == "Not listed", complete)
+                self.assertEqual(answer["title"] == "Safety is unknown", complete)
                 self.assertEqual((answer["state"] == "unknown", answer["stamp"] == "Not listed"), (complete, complete))
                 self.assertNotRegex(json.dumps(answer), r"(?i)\bis safe\b|no problem|all clear|success")
                 self.assertEqual([row["id"] for row in answer["rows"]], [row["id"] for row in question["found"]])
@@ -586,7 +586,7 @@ class BrowserCode(unittest.TestCase):
     def test_hints_are_not_called_listed(self):
         ask = lambda match, **more: {"asked": [{"label": "x"}], "found": [{"id": "x_MISWIRE-2026-0001", "match": match, "label": "x", **more}]}  # noqa: E731
         repo, host, name, future, source = self.answers([ask("repo"), ask("host"), ask("name"), ask("future"), ask("source")])
-        for answer, words in ((repo, "Something else in this repository is listed"), (host, "Something else on this host is listed"), (name, "An entry has this name"), (future, "Something close to this is listed")):
+        for answer, words in ((repo, "Something else in this repository is listed"), (host, "Something else on this host is listed"), (name, "Same name, unconfirmed match"), (future, "Something close to this is listed")):
             self.assertEqual(answer["title"], words)
         for answer in (repo, host, future):
             self.assertIn("not confirmed", answer["text"][0])
@@ -642,7 +642,7 @@ class BrowserCode(unittest.TestCase):
         ])
         self.assertEqual((alone["state"], alone["title"], [row["id"] for row in alone["rows"]]), ("partly", "Only a withdrawn entry has this name", ["x_MISWIRE-2026-0008"]))
         self.assertIn("counts against nothing", alone["text"][0])
-        self.assertEqual((beside["title"], [row["id"] for row in beside["rows"]]), ("An entry has this name", ["x_MISWIRE-2026-0001"]))
+        self.assertEqual((beside["title"], [row["id"] for row in beside["rows"]]), ("Same name, unconfirmed match", ["x_MISWIRE-2026-0001"]))
 
     def test_one_name_is_not_repeated_for_every_registry(self):
         labels = ["npm package a-b", "PyPI package a-b", "crates.io package a-b", "any address on a.b", "name of an entry"]
