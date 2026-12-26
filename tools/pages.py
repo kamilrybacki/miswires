@@ -189,7 +189,7 @@ class Site:
 <div class="line"><textarea id="subject" aria-describedby="privacy" rows="1" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="github.com/org/repo"></textarea><button class="main">Check</button></div>
 <p class="files">or choose <button type="button" class="plain" data-opens="folder">a folder</button> or <button type="button" class="plain" data-opens="file">a file</button>
 <input id="folder" type="file" webkitdirectory hidden><input id="file" type="file" hidden></p>
-<p id="privacy"><svg aria-hidden="true" width="16" height="20" viewBox="0 0 16 20"><path d="M4 8V6a4 4 0 0 1 8 0v2M1.5 8h13v10h-13zM8 11v4"/></svg>Local checks. No uploads. No query logs.</p>
+<p id="privacy"><svg aria-hidden="true" width="16" height="20" viewBox="0 0 16 20"><path d="M4 8V6a4 4 0 0 1 8 0v2M1.5 8h13v10h-13zM8 11v4"/></svg>Files stay on your device. A lookup sends two characters of a hash, not the name.</p>
 <p class="quiet">Choose <code>mcp.json</code> to check each server. API keys are ignored.</p>
 </form>
 <div id="result" aria-live="polite"></div>
