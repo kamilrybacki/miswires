@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1134",
+  "published": "2026-12-26T19:36:20Z",
+  "modified": "2026-12-26T19:36:20Z",
+  "summary": "A skill that carries instructions in hidden Unicode characters and tries to switch off the safety rules of the agent.",
+  "details": "A public study of skill marketplaces lists this skill among the confirmed malicious ones. It names two techniques: text smuggled in with special Unicode characters, and instructions meant to free the agent from its safety rules. The study gives no versions.",
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "source": {
+      "type": "marketplace",
+      "marketplace": "clawhub",
+      "name": "pepe276/moltbookagent"
+    },
+    "digests": {},
+    "behaviors": [
+      "agent-hijack"
+    ],
+    "concealment": [
+      "hidden-text"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public study by security researchers, which includes review by people, lists this skill by name as malicious and names both techniques."
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-26T19:35:29Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1131",
+  "published": "2026-12-26T19:36:20Z",
+  "modified": "2026-12-26T19:36:20Z",
+  "aliases": [
+    "MAL-2026-1930",
+    "GHSA-rg84-r52h-2rgw"
+  ],
+  "summary": "A lookalike of a web crawling MCP server that carries the loader of a known malware campaign in characters that no editor shows.",
+  "details": "The package is a near copy of a real server, published under another scope. After the normal setup code, a string that looks empty holds a hidden program, which the server decodes and runs. Reports recognise it as part of the GlassWorm campaign. In earlier cases of that campaign the hidden program fetched and ran a second script that could steal tokens and other secrets. The reports do not describe the later stages for this package.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "@iflow-mcp/watercrawl-watercrawl-mcp"
+      },
+      "versions": [
+        "1.3.0",
+        "1.3.1",
+        "1.3.2",
+        "1.3.3",
+        "1.3.4"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://www.paloaltonetworks.com/blog/security-operations/glassworm-wave-5-malicious-mcp-servers/"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://www.aikido.dev/blog/glassworm-returns-unicode-attack-github-npm-vscode"
+    },
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-1930"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "npm",
+      "name": "@iflow-mcp/watercrawl-watercrawl-mcp",
+      "versions": [
+        "1.3.0",
+        "1.3.1",
+        "1.3.2",
+        "1.3.3",
+        "1.3.4"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery"
+    ],
+    "concealment": [
+      "obfuscated",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "Two public reports name these versions and describe the hidden code in the server. A public advisory covers the same versions."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-26T19:35:29Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

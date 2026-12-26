@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1132",
+  "published": "2026-12-26T19:36:20Z",
+  "modified": "2026-12-26T19:36:20Z",
+  "summary": "A trojanised copy of an MCP server for a fitness ring whose download installs a stealer on Windows and keeps it running.",
+  "details": "The repository copies a real server for health data. Its release archive has one more file, a heavily obfuscated script. That script sets itself up under names that look like audio drivers, adds scheduled tasks to stay installed and loads a stealer. The stealer takes browser passwords and cookies, chat tokens, wallet files, SSH keys and API keys. The report describes the original server as a different and legitimate repository.",
+  "affected": [
+    {
+      "ranges": [
+        {
+          "type": "GIT",
+          "repo": "https://github.com/SiddhiBagul/MCP-oura",
+          "events": [
+            {
+              "introduced": "0"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://www.straiker.ai/blog/smartloader-clones-oura-ring-mcp-to-deploy-supply-chain-attack"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "git",
+      "repo": "https://github.com/SiddhiBagul/MCP-oura"
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery",
+      "credential-exfiltration",
+      "persistence"
+    ],
+    "concealment": [
+      "obfuscated",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public report by security researchers names this repository as the copy that carries the malware and describes what its release archive does."
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-26T19:35:29Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

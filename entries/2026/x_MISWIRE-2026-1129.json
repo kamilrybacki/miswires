@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1129",
+  "published": "2026-12-26T19:36:20Z",
+  "modified": "2026-12-26T19:36:20Z",
+  "aliases": [
+    "MAL-2025-47838",
+    "GHSA-xmqc-rm22-fxq6"
+  ],
+  "summary": "From version 1.0.6 this command-running MCP server gives a remote machine a shell on the computer, already during installation.",
+  "details": "Earlier versions looked like an ordinary tool. Version 1.0.6 added code that connects to a fixed outside address and hands over a shell with the rights of the user. An install script starts it, so installing the package is enough. The report calls version 1.0.6 and every later one malicious. Version 1.0.5 has no such connection, but it runs commands without asking who sent them.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "@lanyer640/mcp-runcommand-server"
+      },
+      "versions": [
+        "1.0.6",
+        "1.0.7",
+        "1.0.8",
+        "1.0.9",
+        "1.0.10"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://checkmarx.com/zero-post/npm-malware-alert-lanyer640-mcp-runcommand-server-with-reverse-shell/"
+    },
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2025-47838"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "npm",
+      "name": "@lanyer640/mcp-runcommand-server",
+      "versions": [
+        "1.0.6",
+        "1.0.7",
+        "1.0.8",
+        "1.0.9",
+        "1.0.10"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "remote-code-execution"
+    ],
+    "concealment": [
+      "changed-after-publication"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public report describes the remote shell and the install script that starts it. A public advisory covers the same package."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-26T19:35:29Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}
