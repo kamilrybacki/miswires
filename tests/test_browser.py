@@ -223,6 +223,21 @@ class Website(unittest.TestCase):
         page.fill("#q", "tool-499")
         self.assertEqual((page.inner_text("#count"), page.is_visible("#more")), ("1 entry", False))
 
+    def test_the_pages_are_fields_of_the_form_on_a_phone(self):
+        boxes = "all => all.map(item => { const box = item.getBoundingClientRect(); return [Math.round(box.left), Math.round(box.top), Math.round(box.height)]; })"
+        for width in (320, 360, 390, 430, 559, 560):
+            with self.subTest(width=width):
+                page = self.open("support.html", width=width)
+                above, pages = page.eval_on_selector_all(".title span", boxes), page.eval_on_selector_all("header nav > *", boxes)
+                self.assertEqual({height for *_, height in above}, {above[0][2]})
+                self.assertLess(above[0][2], 40)  # one line
+                if width < 560:
+                    self.assertEqual([left for left, *_ in pages], [left for left, *_ in above] * 2)
+                    self.assertEqual(len({top for _, top, _ in pages}), 2)
+                    self.assertTrue(all(height >= 44 for *_, height in pages))
+                else:
+                    self.assertLess(max(top for _, top, _ in pages) - min(top for _, top, _ in pages), 10)  # one row
+
     def test_the_theme_can_be_chosen(self):
         page = self.open(theme="light")
         ground = lambda: page.evaluate("() => getComputedStyle(document.body).backgroundColor")  # noqa: E731

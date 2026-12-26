@@ -124,7 +124,15 @@ footer p { font: 600 var(--fs-h3)/var(--lh-h3) var(--font-display); max-width: n
   svg :is(path, rect, circle) { stroke: CanvasText; } svg text { fill: CanvasText; } svg .plug { fill: Canvas; }
   :is(figure, .hit) .fault :is(path, circle) { stroke: Highlight; } :is(figure, .hit) .fault text { fill: Highlight; } #pager [aria-current] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
 }
-@media (max-width: 479px) { #theme span { position: absolute; right: 0; clip-path: inset(50%); } .frame { padding-inline: 0; } }
+@media (max-width: 559px) { /* the pages do not fit in one row, so they are fields of the form, under the three above them */
+  .title, header nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  header nav { display: grid; gap: 0; align-items: stretch; padding: 0; }
+  header nav > :is(a, #theme) { display: flex; align-items: center; min-height: 44px; margin: 0; padding: 0 var(--s-3); } header nav > #theme[hidden] { display: none; }
+  header nav > :not(:nth-child(3n + 1)) { border-left: var(--rule-strong); } header nav > :nth-child(n + 4) { border-top: var(--rule-strong); }
+  #theme { white-space: pre; }
+}
+@media (max-width: 479px) { .frame { padding-inline: 0; } }
+@media (max-width: 359px) { .title > *, header nav > :is(a, #theme) { padding-inline: var(--s-2); } .title span { letter-spacing: .02em; } }
 @media (min-width: 640px) {
   .title { grid-template-columns: 1fr auto auto auto; } .title a { grid-column: auto; border-bottom: 0; } .title span { border-left: var(--rule-strong); }
   .cells { grid-template-columns: 1fr 1fr 1fr; } .cells > div:nth-child(-n + 2) { grid-column: auto; }
