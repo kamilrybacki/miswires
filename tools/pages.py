@@ -124,7 +124,9 @@ class Site:
             f'<title>{e(title)}</title>\n<meta name="description" content="{e(description)}">\n<link rel="canonical" href="{e(address)}">\n'
             f'<link rel="icon" href="{up}icon.svg" type="image/svg+xml">\n<link rel="alternate" type="application/atom+xml" title="New entries" href="{up}feed.xml">\n'
             f'{fonts}\n<link rel="stylesheet" href="{up}tokens.css">\n<link rel="stylesheet" href="{up}style.css">\n<script src="{up}theme.js"></script>\n<script type="module" src="{up}app.js"></script>\n</head>\n<body>\n'
-            f'<a class="skip" href="#content">Skip to the content</a>\n<header><div class="title"><a href="{up}index.html"><b>{e(name)}</b> / Open incident register</a>'
+            f'<a class="skip" href="#content">Skip to the content</a>\n<header><div class="title"><a href="{up}index.html">'
+            '<svg aria-hidden="true" width="32" height="24" viewBox="0 0 32 24"><path d="M0 10h32"/><circle cx="15" cy="10" r="7"/><path d="M15 10v11h13"/></svg>'
+            f'<span><b>{e(name)}</b><span aria-hidden="true">/</span>Open incident register</span></a>'
             f"<span>Form MW-01</span><span>Rev {self.revision}</span><span>Sheet {sheet}/{len(SHEETS) + 1}</span></div>\n"
             f'<nav aria-label="Pages">{links}<button type="button" id="theme" class="plain" hidden>Dark<span> theme</span></button></nav>{notice}</header>\n'
             f'<main id="content">\n{body}\n</main>\n{self.footer(up)}\n</body>\n</html>\n',
@@ -163,7 +165,9 @@ class Site:
 
     def home(self, entries: list[dict], active: int) -> None:
         gone = len(entries) - active
-        amount = "There are no entries yet." if not entries else f"It has {number(active)}."
+        amount = "No active entries." if entries else "There are no entries yet."
+        if active:
+            amount = f"Search {active:,} {'entry' if active == 1 else 'entries'} for skills and MCP servers reported as malicious."
         if gone:  # the list shows them as well, so the two pages would seem to disagree
             amount += f" The list also shows {gone} that {'was' if gone == 1 else 'were'} withdrawn."
         latest = self.register([entry for entry in entries if "withdrawn" not in entry][:6], "") if active else (
@@ -179,13 +183,14 @@ class Site:
         body = f"""<section class="hero"><div>
 <p class="label">01 · Pre-install check</p>
 <h1>Check a skill or MCP server before you install it</h1>
-<p class="lead">{e(self.settings["name"])} lists agent skills and MCP servers reported as malicious, after its own review or from public advisories and reports. {amount}</p>
+<p class="lead">{amount}</p>
 <form id="check" data-lookup="{self.version}/{self.lookup("{kind}", "{shard}")}" data-index="{self.version}/index.json" data-entry="{self.version}/entries/{{id}}.json" data-page="entries/{{id}}.html" data-list="entries/index.html" data-prefix="{e(self.settings["id_prefix"])}" data-codes="{e(json.dumps(CODES))}">
 <label for="subject">Address, package, name or MCP settings</label>
-<div class="line"><textarea id="subject" rows="1" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="github.com/owner/skills"></textarea><button class="main">Check</button></div>
+<div class="line"><textarea id="subject" aria-describedby="privacy" rows="1" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="github.com/org/repo"></textarea><button class="main">Check</button></div>
 <p class="files">or choose <button type="button" class="plain" data-opens="folder">a folder</button> or <button type="button" class="plain" data-opens="file">a file</button>
 <input id="folder" type="file" webkitdirectory hidden><input id="file" type="file" hidden></p>
-<p class="quiet">With the settings of your MCP client, such as mcp.json, every server in them is checked. Files stay on your device, and keys in them are ignored.</p>
+<p id="privacy"><svg aria-hidden="true" width="16" height="20" viewBox="0 0 16 20"><path d="M4 8V6a4 4 0 0 1 8 0v2M1.5 8h13v10h-13zM8 11v4"/></svg>Local checks. No uploads. No query logs.</p>
+<p class="quiet">Choose <code>mcp.json</code> to check each server. API keys are ignored.</p>
 </form>
 <div id="result" aria-live="polite"></div>
 <noscript><p>This check needs JavaScript. Without it, use <code>tools/check.py</code> from the <a href="{e(self.settings["repository"])}">repository</a>.</p></noscript></div>
@@ -196,7 +201,7 @@ class Site:
 <div><h3>Harm</h3><p>It steals, destroys, takes over the agent or runs someone else's code. Careless or vulnerable projects are not listed.</p></div>
 <div><h3>Concealment</h3><p>The behaviour is hidden, or the description says something else. A tool that openly does risky things is not listed.</p></div>
 <div><h3>Evidence</h3><p>Anyone can find it in a named file, version or manifest. A suspicion or an automatic score is not enough.</p></div></div>
-<p>Entries describe a source and never its author. <a href="rules.html">How decisions are made</a></p></section>
+<p>Entries come from our own reviews, public advisories and reports. Each entry describes a source and never its author. <a href="rules.html">How decisions are made</a></p></section>
 <section class="two"><div><p class="label">04 · For agents</p><h2>Plain JSON files. No key, no account.</h2>
 <p>A lookup sends two characters of a hash and not the name of what you check. Every entry is also a valid OSV record.</p>
 <p>Agents start at <a href="llms.txt">llms.txt</a>. <a href="agents.html">How to use the data</a></p></div>
