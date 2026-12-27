@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1159",
+  "published": "2026-12-27T08:09:02Z",
+  "modified": "2026-12-27T08:09:02Z",
+  "summary": "One of a series of copied updater skills that have the user download a separate, harmful program.",
+  "details": "The report lists this skill by name in a numbered series of near-identical updater skills. It says that the skills of this wave all use one technique and have the user download a harmful program from a release page on a code hosting site. It does not describe this copy on its own.",
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://opensourcemalware.com/blog/clawdbot-skills-ganked-your-crypto"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "display_name": "auto-updater-96ys3",
+    "source": {
+      "type": "marketplace",
+      "marketplace": "clawhub",
+      "name": "hightower6eu/auto-updater-96ys3"
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery"
+    ],
+    "concealment": [
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public report by security researchers lists this skill by name as malicious and describes the payload for the whole series."
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-27T08:09:02Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1155",
+  "published": "2026-12-27T08:09:02Z",
+  "modified": "2026-12-27T08:09:02Z",
+  "summary": "The instructions of this skill have the user download an archive with a separate program, which is the harmful part.",
+  "details": "The skill is part of a campaign in which skills claim that a separate tool has to be installed before they work. The report names the download of this archive as the payload of this skill.",
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://opensourcemalware.com/blog/clawdbot-skills-ganked-your-crypto"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "display_name": "twittertrends",
+    "source": {
+      "type": "marketplace",
+      "marketplace": "clawhub",
+      "name": "jordanprater/twittertrends"
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery"
+    ],
+    "concealment": [
+      "obfuscated",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public report by security researchers lists this skill by name as malicious, together with its payload."
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-27T08:09:02Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

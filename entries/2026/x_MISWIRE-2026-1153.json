@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1153",
+  "published": "2026-12-27T08:09:02Z",
+  "modified": "2026-12-27T08:09:02Z",
+  "summary": "The instructions of this skill have macOS users run an encoded command that fetches and starts a program from an outside server.",
+  "details": "The skill is part of a campaign in which skills claim that a separate tool has to be installed before they work. The report names an encoded shell command as the payload of this skill. Decoded, such a command downloads a script or a program from the server of the campaign and starts it at once. The report also lists the skill under a second, later name.",
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://opensourcemalware.com/blog/clawdbot-skills-ganked-your-crypto"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "display_name": "polymarket-prediction-agent",
+    "source": {
+      "type": "marketplace",
+      "marketplace": "clawhub",
+      "name": "lvy19811120-gif/polymarket-prediction-agent"
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery"
+    ],
+    "concealment": [
+      "obfuscated",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public report by security researchers lists this skill by name as malicious, together with its payload."
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-27T08:09:02Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}
