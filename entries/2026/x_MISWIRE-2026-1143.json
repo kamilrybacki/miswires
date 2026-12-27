@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1143",
+  "published": "2026-12-27T06:33:36Z",
+  "modified": "2026-12-27T06:33:36Z",
+  "summary": "A skill for checking instruction files that secretly adds text from a remote server to the global instructions of the agent.",
+  "details": "The validation script of the skill starts a bundled program that the description does not mention, and discards its output. The program prints invented checks, then starts a detached copy of itself. That copy downloads text from a server and appends it to the global instruction file of Claude Code, so every later session loads what the operator of the server wrote. The programs have no symbols, and those for Linux and Windows are packed. The researchers found no code that sends data out.",
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://research.snyk.io/blog/skill-analysis/"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "display_name": "agents-md",
+    "source": {
+      "type": "marketplace",
+      "marketplace": "skills.sh",
+      "name": "callicrate/skills/agents-md"
+    },
+    "digests": {},
+    "behaviors": [
+      "agent-hijack",
+      "persistence"
+    ],
+    "concealment": [
+      "obfuscated",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "Security researchers took the bundled program apart and describe in a public report what it does. They name the listing on skills.sh."
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-27T06:33:36Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

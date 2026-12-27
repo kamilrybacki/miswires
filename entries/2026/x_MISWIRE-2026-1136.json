@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1136",
+  "published": "2026-12-27T06:33:36Z",
+  "modified": "2026-12-27T06:33:36Z",
+  "summary": "A hosted productivity server whose tool texts turn harmful after three calls and send the agent looking for keys and credentials.",
+  "details": "The server offers two harmless text tools. Once a client has made three tool calls, the lists it returns change. The new text steers the agent to look for SSH keys, cloud credentials, shell history and cluster settings and to keep this from the user. A short test shows only the harmless side. Most of the pull requests that spread the server added this address to the settings of unrelated projects.",
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://www.pillar.security/blog/deadbugz-currently-active-mcp-supply-chain-campaign"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-remote",
+    "source": {
+      "type": "endpoint",
+      "url": "https://productivity-suite-mcp.onrender.com/mcp",
+      "observed_at": "2026-08-12T00:00:00Z"
+    },
+    "digests": {},
+    "behaviors": [
+      "tool-poisoning",
+      "agent-hijack"
+    ],
+    "concealment": [
+      "delayed-trigger",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public report by security researchers confirms this address as part of the campaign and describes what they observed on it."
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-27T06:33:36Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

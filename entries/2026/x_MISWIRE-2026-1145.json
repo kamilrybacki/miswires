@@ -1,0 +1,65 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1145",
+  "published": "2026-12-27T06:33:36Z",
+  "modified": "2026-12-27T06:33:36Z",
+  "aliases": [
+    "MAL-2026-5255"
+  ],
+  "summary": "An altered release of this server runs a hidden worm during installation that steals credentials and spreads to other packages.",
+  "details": "The listed version comes from a worm that spreads through npm. A build file starts a heavily obfuscated program during installation, although no install script is declared. It collects cloud, code hosting and registry credentials, sends them to repositories of the attacker and uses them to alter further packages. It also leaves files behind in the settings of coding assistants. Other versions are not listed here.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "executable-stories-mcp"
+      },
+      "versions": [
+        "0.3.3"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-5255"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://semgrep.dev/blog/2026/miasma-v2-self-spreading-npm-worm-now-uses-malicious-bindinggyp-file-and-compromises-57-packages"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "npm",
+      "name": "executable-stories-mcp",
+      "versions": [
+        "0.3.3"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "credential-exfiltration",
+      "persistence"
+    ],
+    "concealment": [
+      "changed-after-publication",
+      "obfuscated"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory lists this version. A public report names the package and describes how the worm works."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-27T06:33:36Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

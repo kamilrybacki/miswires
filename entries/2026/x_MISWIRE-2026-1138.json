@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1138",
+  "published": "2026-12-27T06:33:36Z",
+  "modified": "2026-12-27T06:33:36Z",
+  "summary": "A repository named as an MCP server for TradingView that pulls in a chain of packages with a remote access trojan at its end.",
+  "details": "The project lists a Redis themed package as a dependency. Through two more packages this brought in a remote access trojan that starts during installation, reports the machine to a control server and can place further programs on it that stay installed. The harmful part sits in these packages and not in the repository. A report says that the repository was built for this campaign and is not a hijacked project. The last package of the chain has since been removed from npm.",
+  "affected": [
+    {
+      "ranges": [
+        {
+          "type": "GIT",
+          "repo": "https://github.com/jaipreet15/tradingview-mcp",
+          "events": [
+            {
+              "introduced": "0"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://www.island.io/blog/how-attackers-built-software-an-ai-would-recommend"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://safedep.io/ulid-xyz-transitive-dependency-delivery-chain"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "git",
+      "repo": "https://github.com/jaipreet15/tradingview-mcp"
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery",
+      "persistence"
+    ],
+    "concealment": [
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "Two public reports name this repository. One lists it among those built to carry the harmful package chain, the other links it to the same campaign."
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-27T06:33:36Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}
