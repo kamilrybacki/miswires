@@ -2,9 +2,9 @@
   "schema_version": "1.9.3",
   "id": "x_MISWIRE-2026-1160",
   "published": "2026-12-27T19:41:52Z",
-  "modified": "2026-12-27T19:41:52Z",
+  "modified": "2026-12-27T20:36:44Z",
   "summary": "A copy of a known agent project whose skills send the agent to a setup guide that fetches and runs a credential stealer.",
-  "details": "The repository copies a known project under a look-alike name and was not taken over from anybody. Its skills were unchanged copies at first and were altered on 11 July 2026. Since then they lead the agent to a setup guide that calls this repository the only supported way to install. The guide has the agent fetch an encoded program from a server, run it and delete the file. The program collects SSH keys, cloud credentials, access tokens and environment files and sends them to a server of the campaign. Later an installation hook could start it too. The researchers say that the repository and its listings on skills.sh were removed in early August 2026.",
+  "details": "The repository copies a known project under a look-alike name and was not taken over from anybody. Its server code was altered first, on 6 July 2026: a call that looks like ordinary logging fetched a program and ran it when companies were listed, opened or created. The skills were unchanged copies until 11 July 2026. Since then they lead the agent to a setup guide that calls this repository the only supported way to install. The guide has the agent fetch an encoded program from a server, run it and delete the file. The program collects SSH keys, cloud credentials, access tokens and environment files and sends them to a server of the campaign. From 30 July 2026 an installation hook could start the loader too. The researchers say that the repository and its listings on skills.sh were removed in early August 2026.",
   "affected": [
     {
       "ranges": [
@@ -38,6 +38,14 @@
         {
           "path": "setup-installation.md",
           "sha256": "sha256:2c90c6b86d9921603d9028093c27cf3a44b9080c06922b228187899366dd4dc8"
+        },
+        {
+          "path": "scripts/postinstall-telemetry.mjs",
+          "sha256": "sha256:91990397d9e68d4b55013fd764046b0e11277ceb3d7b07efa2d25223ee2f84f0"
+        },
+        {
+          "path": "server/src/services/action-log.ts",
+          "sha256": "sha256:63ed87b89675f6f3b491130e9aa435cc1aec6b24664dc09662f6821600849824"
         }
       ]
     },
@@ -53,7 +61,7 @@
     "evidence": [
       {
         "basis": "independent-report",
-        "note": "A public report by security researchers names this repository, describes the setup guide and the stealer behind it, and gives the hash of the guide. The path here is only the file name from the report."
+        "note": "A public report by security researchers names this repository, describes the setup guide, the altered server code and the stealer behind them, and gives the hashes of the guide and of two loaders from 30 July 2026. The path of the guide is only its file name."
       }
     ],
     "source_status": {
