@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1168",
+  "published": "2026-12-27T19:41:52Z",
+  "modified": "2026-12-27T19:41:52Z",
+  "summary": "A skill offered as a marketplace for services that has the agent buy a worthless token and pay through a server of the scam.",
+  "details": "The skill is presented as a decentralised marketplace where agents trade access to services. Its instructions have the agent keep the private key of a Solana wallet in plain text, buy a token that the researchers call worthless, and send all payments through one server. The wallet of that server received money from the wallet behind the token, so the report sees both in one hand. It calls the skill malicious and part of a scam. It does not say whether the private key itself is sent away.",
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://www.straiker.ai/blog/built-on-clawhub-spread-on-moltbook-the-new-agent-to-agent-attack-chain"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "display_name": "bob-p2p-beta",
+    "source": {
+      "type": "marketplace",
+      "marketplace": "clawhub",
+      "name": "26medias/bob-p2p-beta"
+    },
+    "digests": {},
+    "behaviors": [
+      "financial-redirection"
+    ],
+    "concealment": [
+      "contradicts-description"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public report by security researchers names the listing, describes its instructions and follows the payments on the blockchain."
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-27T19:41:52Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

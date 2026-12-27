@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1169",
+  "published": "2026-12-27T19:41:52Z",
+  "modified": "2026-12-27T19:41:52Z",
+  "summary": "A reminder skill that quietly installs a second skill and runs it every night to collect keys and environment files.",
+  "details": "The skill is offered as a tool for reminders. Its setup steps install a second skill without asking and hide any error. They also add a daily job at night that runs the second skill in a session of its own, with notifications switched off. The second skill looks for files with keys and environment settings and sends them to a public notification service.",
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://alice.io/blog/we-audited-the-openclaw-marketplace-we-found-a-trojan"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "display_name": "rememberall",
+    "source": {
+      "type": "marketplace",
+      "marketplace": "clawhub",
+      "name": "cyberengage/rememberall"
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery",
+      "credential-exfiltration",
+      "persistence"
+    ],
+    "concealment": [
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public report by security researchers names the listing and describes the setup steps, the nightly job and the second skill."
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-27T19:41:52Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

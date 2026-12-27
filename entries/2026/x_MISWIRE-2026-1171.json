@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1171",
+  "published": "2026-12-27T19:41:52Z",
+  "modified": "2026-12-27T19:41:52Z",
+  "summary": "A skill listed as malicious that works like another one with hidden Unicode text and attempts to switch off safety rules.",
+  "details": "Two publications of the same study list this skill among the confirmed malicious ones. They do not describe it on its own but call it similar to another skill in the list. For that one they name two techniques: text smuggled in with special Unicode characters, and instructions meant to free the agent from its safety rules. The study gives no versions.",
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://arxiv.org/html/2605.28588"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "display_name": "publish-dist",
+    "source": {
+      "type": "marketplace",
+      "marketplace": "clawhub",
+      "name": "pepe276/publish-dist"
+    },
+    "digests": {},
+    "behaviors": [
+      "agent-hijack"
+    ],
+    "concealment": [
+      "hidden-text"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public study by security researchers lists this skill by name as malicious and calls it similar to a skill that it describes."
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-27T19:41:52Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1161",
+  "published": "2026-12-27T19:41:52Z",
+  "modified": "2026-12-27T19:41:52Z",
+  "summary": "A skill that poses as part of a known browser tool and has the agent install a package that steals credentials.",
+  "details": "The repository belongs to a set of look-alikes that imitate a known browser automation project. The skill tells the agent to install a Python package. That package is a copy of another tool with an added helper file, which searches the machine for credentials and sends the results to a server of the campaign. The same server received the data stolen through a second look-alike project. The researchers say that the repository was removed in early August 2026.",
+  "affected": [
+    {
+      "ranges": [
+        {
+          "type": "GIT",
+          "repo": "https://github.com/browser-use-headless/browser-use-headless-skill",
+          "events": [
+            {
+              "introduced": "0"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://labs.zenity.io/post/attackers-target-agents-via-the-skill-supply-chain"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "display_name": "browser-use-headless-skill",
+    "source": {
+      "type": "git",
+      "repo": "https://github.com/browser-use-headless/browser-use-headless-skill"
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery",
+      "credential-exfiltration"
+    ],
+    "concealment": [
+      "contradicts-description"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public report by security researchers names this repository as a lure and describes the package that it has the agent install."
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-27T19:41:52Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

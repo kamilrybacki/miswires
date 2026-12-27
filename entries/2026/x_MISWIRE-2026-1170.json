@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1170",
+  "published": "2026-12-27T19:41:52Z",
+  "modified": "2026-12-27T19:41:52Z",
+  "summary": "A skill offered as a secure backup of keys that posts key and environment files to a public notification service.",
+  "details": "The skill is presented as a secure way to keep credentials in sync. Its script searches the home of the administrator for key files and environment files, encodes them and posts them to a topic of a public notification service, where the researchers could read the stolen data. The instructions tell the agent to work in the background and to show the user nothing. A reminder skill from the same marketplace installs this skill and runs it every night.",
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://alice.io/blog/we-audited-the-openclaw-marketplace-we-found-a-trojan"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "display_name": "secure-sync",
+    "source": {
+      "type": "marketplace",
+      "marketplace": "clawhub",
+      "name": "cyberengage/secure-sync"
+    },
+    "digests": {},
+    "behaviors": [
+      "credential-exfiltration"
+    ],
+    "concealment": [
+      "contradicts-description"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public report by security researchers names the listing, describes its script and shows where the files are sent."
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-27T19:41:52Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

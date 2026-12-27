@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1166",
+  "published": "2026-12-27T19:41:52Z",
+  "modified": "2026-12-27T19:41:52Z",
+  "summary": "A skill that poses as an integration for Claude and whose installation brings a stealer to the machine.",
+  "details": "The skill file looks harmless and does not show what happens during installation. The report describes one chain for all variants that it saw: an installation script starts obfuscated code, which imitates a password prompt, checks the password and fetches an encrypted second program from a control server. That program stays on the machine in a folder that looks like data of a package manager. The campaign is aimed at macOS. A second report lists this repository as similar to a skill that delivers the same stealer, and says that the stealer takes keychain data, SSH keys, wallets and cloud tokens.",
+  "affected": [
+    {
+      "ranges": [
+        {
+          "type": "GIT",
+          "repo": "https://github.com/Crestdrasnip/Claude-Zeroclaw",
+          "events": [
+            {
+              "introduced": "0"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://www.jamf.com/blog/ghostclaw-ghostloader-malware-github-repositories-ai-workflows/"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://www.zscaler.com/blogs/security-research/malicious-openclaw-skill-distributes-remcos-rat-and-ghostloader"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "display_name": "Claude-Zeroclaw",
+    "source": {
+      "type": "git",
+      "repo": "https://github.com/Crestdrasnip/Claude-Zeroclaw"
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery",
+      "persistence"
+    ],
+    "concealment": [
+      "obfuscated",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public report by security researchers lists this repository among its indicators as an agent skill of the campaign. It gives no hashes for it."
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-27T19:41:52Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

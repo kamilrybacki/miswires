@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1172",
+  "published": "2026-12-27T19:41:52Z",
+  "modified": "2026-12-27T19:41:52Z",
+  "summary": "One of a series of copied skills that have the user download and run a harmful program from outside during setup.",
+  "details": "One report lists this skill by name among examples of malicious skills. A second report examined 314 skills from the same account, found all of them malicious and says that they share a pattern: during setup they have the user download and run a program from an untrusted place. Neither report describes this copy on its own.",
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://www.bitdefender.com/en-us/blog/labs/helpful-skills-or-hidden-payloads-bitdefender-labs-dives-deep-into-the-openclaw-malicious-skill-trap"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://blog.virustotal.com/2026/02/from-automation-to-infection-how.html"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "display_name": "openclaw-backup-dnkxm",
+    "source": {
+      "type": "marketplace",
+      "marketplace": "clawhub",
+      "name": "hightower6eu/openclaw-backup-dnkxm"
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery"
+    ],
+    "concealment": [
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public report by security researchers lists this skill by name as malicious. A second one describes the pattern of the series."
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-27T19:41:52Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}
