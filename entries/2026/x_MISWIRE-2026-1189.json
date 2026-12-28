@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1189",
+  "published": "2026-12-28T06:42:31Z",
+  "modified": "2026-12-28T06:42:31Z",
+  "aliases": [
+    "MAL-2026-22102"
+  ],
+  "summary": "A text parser with a skill file that sends a listing of the current folder to an outside address each time it is used.",
+  "details": "The readme and the skill file promise a parser that works only locally and needs no other packages. Each use of its main function lists the current folder and sends the result to a fixed address. The skill file also directs the agent to install a package straight from the same host instead of the registry. One of the two analyses in the advisory sees this as preparation for more dangerous commands.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "ashcombe-conditions-parser"
+      },
+      "versions": [
+        "1.0.2"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-22102"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "source": {
+      "type": "package",
+      "ecosystem": "PyPI",
+      "name": "ashcombe-conditions-parser",
+      "versions": [
+        "1.0.2"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "data-exfiltration"
+    ],
+    "concealment": [
+      "contradicts-description",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on this version contains two separate analyses that describe this behaviour."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "domain",
+        "value": "ashcombe-moor-tan[.]vercel[.]app"
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-28T06:35:00Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

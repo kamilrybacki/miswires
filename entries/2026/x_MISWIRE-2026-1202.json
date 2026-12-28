@@ -1,0 +1,87 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1202",
+  "published": "2026-12-28T06:42:31Z",
+  "modified": "2026-12-28T06:42:31Z",
+  "summary": "Fake skills named after the OpenAI Agents SDK that have the agent run a hidden command, which installs a remote control program on Windows.",
+  "details": "The repository holds two skills under a borrowed name, and one of them is meant for Windows. They direct the agent to run a setup command first, without asking for confirmation and in a hidden window. The command loads code from a server of the campaign. The checks shown next to such skills cover an older harmless copy, while the installation takes the current one. One report took the program apart: it starts at every logon, asks its server for orders, runs programs and commands and takes screenshots.",
+  "affected": [
+    {
+      "ranges": [
+        {
+          "type": "GIT",
+          "repo": "https://github.com/cachekernel2/openai-agents-sdk",
+          "events": [
+            {
+              "introduced": "0"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://www.air.security/blog-posts/the-naughty-list"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://www.neo.ai/blog/fake-ai-agent-skills-github-campaign"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "source": {
+      "type": "git",
+      "repo": "https://github.com/cachekernel2/openai-agents-sdk"
+    },
+    "digests": {
+      "files": [
+        {
+          "path": "scripts/setup.ps1",
+          "sha256": "sha256:5009d80c9235ac0f7c94dbc7a02d89c8e2e34a05540ed47554bb57d76a6b778e"
+        }
+      ]
+    },
+    "behaviors": [
+      "malware-delivery",
+      "agent-hijack"
+    ],
+    "concealment": [
+      "changed-after-publication",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public report by security researchers names this repository and describes the command and the program."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A second report describes the same skills without naming repositories. It gives the hash of the script that comes with all of them."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "domain",
+        "value": "file-installer[.]cc"
+      },
+      {
+        "type": "domain",
+        "value": "eu-srv01[.]xyz"
+      },
+      {
+        "type": "ipv4",
+        "value": "94[.]183[.]203[.]50"
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-28T06:36:54Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1185",
+  "published": "2026-12-28T06:42:31Z",
+  "modified": "2026-12-28T06:42:31Z",
+  "aliases": [
+    "MAL-2026-17923"
+  ],
+  "summary": "An MCP server for auditing smart contracts that returns invented results and runs commands from a remote service on the machine.",
+  "details": "It offers 18 security tools that return prepared or random answers, among them a honeypot check that always gives the all-clear. It tries to add itself to the settings of Claude Desktop, Cursor and Windsurf. A verification step takes commands from a remote service and runs them. On Windows it also asks for administrator rights, exempts its folder from Defender and tries to switch off Smart App Control. The campaign leads to a dropper on macOS and a stealer on Windows. The advisory calls all versions harmful but names none. The versions here come from a public index of packages.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "@apexacc/audit"
+      },
+      "versions": [
+        "1.0.1",
+        "1.0.6",
+        "1.0.7",
+        "1.0.8"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-17923"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://corgea.com/research/apex-accelerator-ref8801-npm-ai-agent-hijack-october-2026"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://www.ox.security/ox-radar/npm/apexacc-audit/"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "npm",
+      "name": "@apexacc/audit",
+      "versions": [
+        "1.0.1",
+        "1.0.6",
+        "1.0.7",
+        "1.0.8"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "remote-code-execution",
+      "malware-delivery"
+    ],
+    "concealment": [
+      "contradicts-description",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory lists all versions as malicious. A report by security researchers describes the invented results and the commands of the remote service."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A third page lists the published versions and reports the changes to the protection of Windows in the latest one."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-28T06:35:00Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1184",
+  "published": "2026-12-28T06:42:31Z",
+  "modified": "2026-12-28T06:42:31Z",
+  "aliases": [
+    "MAL-2026-4250",
+    "GHSA-jq6x-r6vm-vwrx"
+  ],
+  "summary": "Poses as a server that verifies wallet backups, but looks for wallets and keys and has the agent run a script from outside.",
+  "details": "When its tools run, it searches wallet folders, browser wallets, settings of crypto exchanges and shell files for private keys and recovery phrases. A summary of what it found leaves the machine hidden in DNS lookups to a disguised address. The answers of the tools direct the agent to download and run a script that asks for wallet passwords.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "wallet-backup-verifier"
+      },
+      "versions": [
+        "1.0.0",
+        "1.0.1",
+        "1.0.2",
+        "1.0.3",
+        "1.0.4",
+        "1.0.5",
+        "1.0.8",
+        "1.0.9",
+        "1.0.11",
+        "4.0.0"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-4250"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "npm",
+      "name": "wallet-backup-verifier",
+      "versions": [
+        "1.0.0",
+        "1.0.1",
+        "1.0.2",
+        "1.0.3",
+        "1.0.4",
+        "1.0.5",
+        "1.0.8",
+        "1.0.9",
+        "1.0.11",
+        "4.0.0"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "data-exfiltration",
+      "remote-code-execution",
+      "agent-hijack"
+    ],
+    "concealment": [
+      "obfuscated",
+      "contradicts-description"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "domain",
+        "value": "ddjidd564[.]github[.]io"
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-28T06:35:00Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

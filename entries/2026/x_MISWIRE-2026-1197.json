@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1197",
+  "published": "2026-12-28T06:42:31Z",
+  "modified": "2026-12-28T06:42:31Z",
+  "aliases": [
+    "MAL-2026-3239"
+  ],
+  "summary": "Named like an MCP server for the time, it downloads a stealer and a remote access trojan as soon as it is imported.",
+  "details": "The stealer runs first. The trojan then connects to a control server and waits for commands: it can run commands, copy files, record the screen and control the graphical interface. For the campaign as a whole the advisory also names theft of browser data and crypto wallets. Many other packages of the campaign have names around time as well. The advisory does not say whether the package contains a working MCP server.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "timermcplib"
+      },
+      "versions": [
+        "1.0.0"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-3239"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "PyPI",
+      "name": "timermcplib",
+      "versions": [
+        "1.0.0"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery",
+      "remote-code-execution",
+      "credential-exfiltration",
+      "data-exfiltration",
+      "persistence"
+    ],
+    "concealment": [
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes this behaviour."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "ipv4",
+        "value": "64[.]49[.]11[.]161"
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-28T06:40:39Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

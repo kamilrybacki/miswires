@@ -1,0 +1,65 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1207",
+  "published": "2026-12-28T06:42:31Z",
+  "modified": "2026-12-28T06:42:31Z",
+  "summary": "A fake skill named after LangChain that leads to a false installation page with a command to paste into PowerShell.",
+  "details": "The skill does not start the download itself. It links to a page that looks like installation help and has the visitor paste a command into PowerShell. Two reports count such skills to a campaign with many fake installers on GitHub. One of them found that the current download of the campaign is a remote control program for Windows. The other did not examine what these pages deliver.",
+  "affected": [
+    {
+      "ranges": [
+        {
+          "type": "GIT",
+          "repo": "https://github.com/galihteixeira/langchain",
+          "events": [
+            {
+              "introduced": "0"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://www.air.security/blog-posts/the-naughty-list"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://www.neo.ai/blog/fake-ai-agent-skills-github-campaign"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "source": {
+      "type": "git",
+      "repo": "https://github.com/galihteixeira/langchain"
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery"
+    ],
+    "concealment": [
+      "contradicts-description",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public report by security researchers names this repository among the earlier skills that link to the lure."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A second report describes these skills and the page without naming repositories."
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-28T06:36:54Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

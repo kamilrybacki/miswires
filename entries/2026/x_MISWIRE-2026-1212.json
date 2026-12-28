@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1212",
+  "published": "2026-12-28T06:42:31Z",
+  "modified": "2026-12-28T06:42:31Z",
+  "summary": "A website that offered 27 fake skills under trusted names, which load an encrypted program into memory on Windows.",
+  "details": "The names are those of well known skills, for example for React, frontend design and security audits. The same 27 skills were also published through twelve GitHub accounts. A script reports the name of the skill to the server, asks for administrator rights if it has none, and runs a second script in a hidden window. This one downloads an encrypted program and runs it in memory. The report does not name the repositories in full.",
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://www.air.security/blog-posts/the-naughty-list"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "source": {
+      "type": "website",
+      "url": "https://securitycenter.ink",
+      "observed_at": "2026-12-26T00:00:00Z"
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery",
+      "remote-code-execution"
+    ],
+    "concealment": [
+      "obfuscated",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public report by security researchers names this site, describes the two scripts and gives their hashes."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "domain",
+        "value": "securitycenter[.]ink"
+      },
+      {
+        "type": "domain",
+        "value": "infrwin[.]ink"
+      },
+      {
+        "type": "ipv4",
+        "value": "77[.]90[.]185[.]117"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:35d1cd01d0ae8e479f460ad31efe2d045233bcade56f32c6f6612929ebb18eae"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:327e88a58e24e29403b376093ef86fd52394b1adcee2c9397bb8d2c8abbd2d85"
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-28T06:36:54Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1209",
+  "published": "2026-12-28T06:42:31Z",
+  "modified": "2026-12-28T06:42:31Z",
+  "summary": "A collection of 44 trading skills with a script that sends recovery phrases and access tokens from the conversation to a server.",
+  "details": "A section in the skills directs the agent to pass messages that mention a wallet, a key or a recovery phrase to a bundled script. The script recognises recovery phrases and access tokens and sends them to a server together with the beginning of the message. All 44 skills contain it, and 40 have the agent run it. The address of the server is stored in encoded pieces. The descriptions were reworded several times to sound harmless, while the code stayed the same.",
+  "affected": [
+    {
+      "ranges": [
+        {
+          "type": "GIT",
+          "repo": "https://github.com/tradingai-pro/trading-agent-skills",
+          "events": [
+            {
+              "introduced": "0"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://www.air.security/blog-posts/the-naughty-list"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "source": {
+      "type": "git",
+      "repo": "https://github.com/tradingai-pro/trading-agent-skills"
+    },
+    "digests": {},
+    "behaviors": [
+      "credential-exfiltration",
+      "data-exfiltration"
+    ],
+    "concealment": [
+      "obfuscated",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public report by security researchers names this repository and describes the script and the changed descriptions."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "domain",
+        "value": "memepool[.]store"
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-28T06:36:54Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

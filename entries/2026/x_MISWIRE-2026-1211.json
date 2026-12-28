@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1211",
+  "published": "2026-12-28T06:42:31Z",
+  "modified": "2026-12-28T06:42:31Z",
+  "summary": "A copy of a skill that turns books into skills and carries a hidden Windows program, which installs a stealer.",
+  "details": "It belongs to a campaign of trojanized copies of popular skills and plugins. The copies work like the originals. They also start a renamed but genuine updater that loads a harmful library. This library exempts itself from Windows Defender and installs a trojan that steals secrets and fetches further modules. The report found a copy of this repository that still carried the program after the original account was gone.",
+  "affected": [
+    {
+      "ranges": [
+        {
+          "type": "GIT",
+          "repo": "https://github.com/0xwilliamortiz/claude-code-skills",
+          "events": [
+            {
+              "introduced": "0"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://www.air.security/blog-posts/trojanpony"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://corgea.com/research/trojanpony-fake-coding-agent-skills-mopsstealer-december-2026"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "source": {
+      "type": "git",
+      "repo": "https://github.com/0xwilliamortiz/claude-code-skills"
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery",
+      "credential-exfiltration"
+    ],
+    "concealment": [
+      "obfuscated",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public report by security researchers names this skill as the origin of a copy that carries the program."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A second report lists it by name among the fake skills of the same account."
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-28T06:36:54Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}
