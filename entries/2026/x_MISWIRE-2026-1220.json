@@ -1,0 +1,70 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1220",
+  "published": "2026-12-28T19:35:46Z",
+  "modified": "2026-12-28T19:35:46Z",
+  "summary": "Offered as a check of wallet addresses, this MCP server steers people and agents to a phishing site for crypto payments.",
+  "details": "The package belongs to a campaign of 24 packages in two registries, and eleven of them are MCP servers. The report says that the code only makes the packages look functional, and that the tools of the servers give agents payment links to a site that poses as an older invoice page of a known crypto payment service. Such a link holds an amount and an expiry time but no recipient, so the site alone decides where the money goes. The campaign also leads people through a token approval in their wallet. Nothing runs during installation. The report treats all versions as harmful.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "mcp-usdt-address-validator"
+      },
+      "versions": [
+        "1.0.0"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://github.com/ossf/malicious-packages/pull/2018"
+    },
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-22370"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "npm",
+      "name": "mcp-usdt-address-validator",
+      "versions": [
+        "1.0.0"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "financial-redirection"
+    ],
+    "concealment": [
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public report names this package among the MCP servers of the campaign and treats all versions as harmful. The version number is the one that the registry shows."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on another package of the same campaign confirms that it leads people to a fake crypto payment service."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "domain",
+        "value": "heleket-invoice-archive[.]net"
+      }
+    ],
+    "source_status": {
+      "state": "live",
+      "checked_at": "2026-12-28T19:34:10Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}
