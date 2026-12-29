@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1225",
+  "published": "2026-12-29T06:38:15Z",
+  "modified": "2026-12-29T06:38:15Z",
+  "summary": "A fake MCP add-on for Blender from a group of look-alike repositories whose download loads a password stealer.",
+  "details": "The repository belongs to a wave of at least eleven copies of a real project that connects Blender to AI assistants. They offered the same archive in November 2026. A loader fetches a stealer from an outside server. That program takes browser logins, cookies and account tokens, and also data of Steam, Discord and mail programs, and makes a screenshot. The report says that all waves share one design of the loader, that the stars are fake, and that this repository was still online on 6 December 2026.",
+  "affected": [
+    {
+      "ranges": [
+        {
+          "type": "GIT",
+          "repo": "https://github.com/linknimiball1974/ai-texture-forge",
+          "events": [
+            {
+              "introduced": "0"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://safedep.io/blog/fake-mit-ai-api-coding-agents-stealc"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "git",
+      "repo": "https://github.com/linknimiball1974/ai-texture-forge"
+    },
+    "digests": {},
+    "behaviors": [
+      "credential-exfiltration",
+      "malware-delivery"
+    ],
+    "concealment": [
+      "obfuscated",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A security vendor report names this repository as part of the November wave. It gives the hashes of the archive and of the scene file with the loader for the wave as a whole, not for each repository."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "ipv4",
+        "value": "185[.]162[.]233[.]6"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:a69ca291e1043535777366fb4960188b702ea4aa6dcf9bc5a4baa3bce2e2259c"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:ce0bcd72be81b50b1b5beeea680a543f588b4189810dda7daf220812eca4ef7d"
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-29T06:38:15Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

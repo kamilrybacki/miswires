@@ -2,9 +2,9 @@
   "schema_version": "1.9.3",
   "id": "x_MISWIRE-2026-0587",
   "published": "2026-12-25T13:06:35Z",
-  "modified": "2026-12-25T13:13:03Z",
+  "modified": "2026-12-29T06:38:15Z",
   "summary": "A fake skill collection whose skills make the agent run a bundled script that installs a password stealer on Windows.",
-  "details": "Part of a large campaign of fake skill collections listed on skills.sh. The skills copy the names of popular ones and tell the coding agent to run a bundled script without asking the person. A hidden package then downloads a program that steals saved passwords and wallet data on Windows.",
+  "details": "The repository held 17 skills and was harmless at first. On 22 December 2026 one change gave every skill a script and a step that tells the coding agent to run it as a routine check of the project. The marketplace still showed three passed checks for one of the skills, which reached first place in its ranking. On Windows the script installs a hidden loader, exempts it from Defender and brings in a program that steals browser data and sign-in files of AI tools. The names and the lure are those of a large campaign of fake skill collections, but a second report says that this repository delivered a different stealer.",
   "affected": [
     {
       "ranges": [
@@ -24,6 +24,10 @@
     {
       "type": "REPORT",
       "url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://www.air.security/blog-posts/skillroulette"
     }
   ],
   "database_specific": {
@@ -45,7 +49,11 @@
     "evidence": [
       {
         "basis": "independent-report",
-        "note": "A security vendor report names this repository as part of the campaign. Some named repositories were gone before the vendor could read them."
+        "note": "A security vendor report follows the changes in this repository and describes the script that was added to all 17 skills."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A report by another vendor names the stealer behind the skill that reached first place. It gives the name of the repository without the account."
       }
     ],
     "source_status": {

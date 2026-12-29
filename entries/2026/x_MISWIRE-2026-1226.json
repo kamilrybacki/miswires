@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1226",
+  "published": "2026-12-29T06:38:15Z",
+  "modified": "2026-12-29T06:38:15Z",
+  "summary": "A copy of an MCP add-on for Blender, tied to a loader that brings in a password stealer.",
+  "details": "The repository copies a real project that connects Blender to AI assistants. It is the first of three waves and was reported in October 2026. The report ties it to the same loader and stealer as the later ones. That program takes browser logins, cookies and account tokens, and also data of Steam, Discord and mail programs, and makes a screenshot. The report says that the repository is no longer on GitHub.",
+  "affected": [
+    {
+      "ranges": [
+        {
+          "type": "GIT",
+          "repo": "https://github.com/LiCinCan/blender-ai-mcp-addon",
+          "events": [
+            {
+              "introduced": "0"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://safedep.io/blog/fake-mit-ai-api-coding-agents-stealc"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "git",
+      "repo": "https://github.com/LiCinCan/blender-ai-mcp-addon"
+    },
+    "digests": {},
+    "behaviors": [
+      "credential-exfiltration",
+      "malware-delivery"
+    ],
+    "concealment": [
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A security vendor report names this repository as the October wave and ties it to the loader and to a control server. It describes the loader itself only for the later waves."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "ipv4",
+        "value": "193[.]104[.]58[.]41"
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-29T06:38:15Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}
