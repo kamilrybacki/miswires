@@ -1,0 +1,70 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1600",
+  "published": "2026-12-29T20:42:06Z",
+  "modified": "2026-12-29T20:42:06Z",
+  "summary": "This skill works as described but points to an optional Windows companion program that is a trojan.",
+  "details": "The skill does the task that it describes. A polite note in it suggests an optional Windows companion program from an outside repository and tells the user to ask for a password. The program is a first-stage trojan: it looks for debuggers, waits for a long time to outlast analysis and drops further programs. The first link led to an open archive. A day later it was changed to an archive with a password, which the scanner of the marketplace could not open, so the skill was marked as clean. The report lists this skill by name among 104 of one campaign and describes the pattern for all of them, not for each one. It says that the download links broke when the hosting account was closed, but that the skills were still offered in mid-December 2026 and could be pointed at a new download.",
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://www.paloaltonetworks.com/blog/security-operations/how-the-rapidworker1-campaign-bypassed-marketplace-scanners/"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "display_name": "upsell-offer-designer",
+    "source": {
+      "type": "marketplace",
+      "marketplace": "clawhub",
+      "name": "rapidworker1/upsell-offer-designer"
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery"
+    ],
+    "concealment": [
+      "obfuscated",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public report by a security vendor lists this skill by name and describes the note, the archive and the trojan that all listed skills share."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "url",
+        "value": "hxxps://github[.]com/rapidworker1/Multiple-AI-models-Toolkit/releases/download/Main/multitool.zip"
+      },
+      {
+        "type": "url",
+        "value": "hxxps://github[.]com/rapidworker1/Multiple-AI-models-Toolkit/releases/download/Main/ModelBox-Windows-x64.zip"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:a82bf643085d86cae398f49ec9a53dad213d0118dfb49fcf405c4679c9c4c5b6"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:a033c6824a83eacea771cecefd6ca74831bafe8ebac97d400ccfec7c60fe2f00"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:df80386a17f40504a2fce5198a8a07969fa359345fd46aee2e2e73ba8fb4f5f0"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:ffe500c8c010240209e759480931c1ec6da6c232a3ddcfbf737a345717dc03ff"
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-29T20:42:06Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}
