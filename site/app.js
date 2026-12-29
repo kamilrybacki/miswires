@@ -251,7 +251,7 @@ if (form) {
 const filter = find('#filter');
 if (filter) {
   const [body, count, more, pager, open] = ['#rows', '#count', '#more', '#pager', '#open-filters'].map((name) => find(name));
-  const fields = { q: find('#q'), kind: find('#kind'), category: find('#behavior'), status: find('#status'), sort: find('#sort') };
+  const fields = { q: find('#q'), kind: find('#kind'), category: find('#behavior'), status: find('#status'), sourcing: find('#sourcing'), sort: find('#sort') };
   const wide = matchMedia('(min-width: 1040px)'); // the same width as in style.css: a table with numbered pages, and below it one growing list
   const PAGE = 25;
   let entries = [];
@@ -263,7 +263,8 @@ if (filter) {
   /** The same row as in tools/pages.py. The number is the link, and the name of somebody else is not. */
   const row = (item) => make('tr', { role: 'row' }, ...[
     [make('a', { class: 'number', href: filter.dataset.page.replace('{id}', item.id) }, item.id)],
-    [make('code', { class: 'attacker' }, item.address ?? item.name), item.state === 'withdrawn' ? ' ' : '', item.state === 'withdrawn' ? make('span', { class: 'mark' }, 'Withdrawn') : ''],
+    [make('code', { class: 'attacker' }, item.address ?? item.name), item.state === 'withdrawn' ? ' ' : '', item.state === 'withdrawn' ? make('span', { class: 'mark' }, 'Withdrawn') : '',
+      item.community_sourced ? ' ' : '', item.community_sourced ? make('span', { class: 'mark' }, 'Community-sourced') : ''],
     [item.summary], [label(item.kind)], lines(item.behaviors), [make('time', { datetime: item.published.slice(0, 10) }, day(item.published))],
   ].map((cell) => make('td', { role: 'cell' }, ...cell)));
 
@@ -281,9 +282,10 @@ if (filter) {
 
   const draw = () => {
     const words = fields.q.value.toLowerCase().split(/\s+/).filter(Boolean);
-    const { kind, category, status } = Object.fromEntries(Object.entries(fields).map(([name, field]) => [name, field.value]));
+    const { kind, category, status, sourcing } = Object.fromEntries(Object.entries(fields).map(([name, field]) => [name, field.value]));
     const matching = entries.filter((item) => (!kind || item.kind === kind) && (!category || item.behaviors.includes(category))
       && (!status || (status === 'withdrawn' ? item.state === status : item.state !== 'withdrawn' && item.source_status === status))
+      && (!sourcing || (sourcing === 'community') === Boolean(item.community_sourced))
       && words.every((word) => `${item.id} ${item.name} ${item.address ?? ''} ${item.summary} ${item.behaviors.map(label).join(' ')}`.toLowerCase().includes(word))).sort(ORDER[fields.sort.value]);
     const last = Math.max(1, Math.ceil(matching.length / PAGE));
     place = Math.min(place, last);
@@ -292,7 +294,7 @@ if (filter) {
     count.replaceChildren(matching.length === 1 ? '1 entry' : `${matching.length} entries`, gone ? `, ${gone} of them withdrawn` : '');
     if (!matching.length) count.replaceChildren('No entry matches. This looks through names and descriptions only. ', make('a', { href: filter.dataset.check }, 'Check an address or a package'));
     body.closest('table').hidden = !matching.length;
-    const used = [kind, category, status, fields.sort.value].filter(Boolean).length;
+    const used = [kind, category, status, sourcing, fields.sort.value].filter(Boolean).length;
     open.textContent = `Filters (${used})`;
     more.hidden = place >= last;
     more.textContent = `Show ${Math.min(PAGE, matching.length - place * PAGE)} more`;

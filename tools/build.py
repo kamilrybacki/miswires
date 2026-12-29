@@ -66,6 +66,7 @@ def index_row(entry: dict) -> dict:
         "source_status": data["source_status"]["state"],
         "behaviors": data["behaviors"],
         "summary": entry["summary"],
+        **({"community_sourced": True} if "community_sourced" in data else {}),
     }
 
 

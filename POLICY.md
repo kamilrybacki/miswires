@@ -22,6 +22,7 @@ Vulnerabilities, bad practice, broad permissions, spam and disclosed security to
 | An independent public report confirms it, and the content was checked against that report | 1 |
 | The content alone shows it | 2, working independently |
 | A public advisory or report describes the behaviour and the content was not checked again here (imported) | 0, and the page says so |
+| Only a user names the source, and a public report of a security team describes the same file with the same SHA-256 (community-sourced) | 0, and the entry is marked |
 | An automated signal, similarity or a model's opinion | Not enough for an entry |
 
 ## Imported entries
@@ -32,6 +33,19 @@ probes that ask for consent first, repositories of people whose account was take
 behaviour. The description is written in our own words. Reporting the content to its platform is left to the source of the
 advisory or report. An appeal against an imported entry is handled like any other. An imported entry may lack a commit, or the
 versions of a marketplace listing, when the source of the report names none.
+
+## Community-sourced entries
+
+Sometimes a security team describes a harmful file without naming every place that offers it, and a user names one in public,
+for example in the issue tracker of the project that was copied. Such a source is listed only if all of this is true:
+
+- The report of the user is public and gives the SHA-256 of the harmful file or archive.
+- A report of a security team describes what that file does and gives the same SHA-256.
+- Everything else that this policy asks of an imported entry is met.
+
+The entry has `community_sourced` in `database_specific`. Its `summary`, its `details` and its first note begin with
+`Community-sourced:`, and `details` says that no security team has confirmed the source by name. Both reports are in `references`.
+When a security team names the source, its report is added, and the field and the label are removed.
 
 ## Before publication
 

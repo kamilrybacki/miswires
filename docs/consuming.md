@@ -76,6 +76,13 @@ A withdrawn entry was a mistake or no longer applies. Never report it as malicio
 Lookups never return one. Everything else still contains them: `/v1/index.json` with `"state": "withdrawn"`, and `/v1/all.ndjson`
 and `/v1/entries/<id>.json` with a `withdrawn` date and a `withdrawal_reason`. Leave out every record that has `withdrawn`.
 
+## Community-sourced entries
+
+In an entry with `"community_sourced": true` in `database_specific`, only a public report by a user names the source. A security team
+describes the same file with the same SHA-256 but does not name the source. Lookups return these entries like any other, so say it when you
+report one. The row in `/v1/index.json` has the same field, and `summary` begins with `Community-sourced:`. Every other entry lacks the
+field. A tool that wants only sources named by a security team, an advisory or our own review leaves out the records that have it.
+
 ## The client
 
 `tools/check.py` does all of this and prints JSON. It is in the [repository]({{repository}}) and needs only Python 3.9 or newer, and

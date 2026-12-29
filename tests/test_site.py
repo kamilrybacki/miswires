@@ -21,7 +21,7 @@ import check  # noqa: E402
 import drawings  # noqa: E402
 import pages  # noqa: E402
 import reglib  # noqa: E402
-from test_registry import build_examples, servers_with_a_listed_thing  # noqa: E402
+from test_registry import build_examples, feed_of, servers_with_a_listed_thing  # noqa: E402
 
 
 class Page(HTMLParser):
@@ -172,6 +172,27 @@ class Site(unittest.TestCase):
         page = (self.out / "entries" / "x_MISWIRE-2026-0008.html").read_text(encoding="utf-8")
         self.assertRegex(page, r'<p class="stamp">Withdrawn</p><p>Withdrawn on <time datetime="2026-02-02">2 Feb 2026</time>')
         self.assertNotRegex(page, "Do not install it|<figure|Wire list")  # a mistake gets no drawing of a fault
+
+
+class CommunitySourced(unittest.TestCase):
+    def test_every_place_that_shows_the_entry_says_so(self):
+        entry, other = (reglib.load_json(ROOT / "examples" / f"x_MISWIRE-2026-{number}.json") for number in ("0004", "0001"))
+        data = entry["database_specific"]
+        data.update(community_sourced=True, digests={}, iocs=[{"type": "sha256", "value": f"sha256:{'a' * 64}"}], evidence=[
+            {"basis": "independent-report", "note": "Community-sourced: a user report names this package."}, {"basis": "independent-report", "note": "Another report describes the same file."}])
+        data["review"]["reviewers"] = 0
+        entry.update(summary="Community-sourced: a package that sends keys away.", details="Community-sourced: only a user names it.", related=[],
+                     references=[{"type": "REPORT", "url": f"https://research.example/{name}"} for name in ("one", "two")])
+        other["related"] = []
+        with feed_of(entry, other) as out:
+            rows = {row["id"]: row for row in reglib.load_json(out / "v1" / "index.json")["entries"]}
+            self.assertEqual((rows[entry["id"]].get("community_sourced"), "community_sourced" in rows[other["id"]]), (True, False))
+            page, plain = ((out / "entries" / f"{item['id']}.html").read_text(encoding="utf-8") for item in (entry, other))
+            self.assertIn('<span class="mark">Community-sourced</span>', page)
+            self.assertIn("Only a public report by a user names this source", page)
+            self.assertNotIn("Confirmed by a public report", page)
+            self.assertNotIn("Community-sourced", plain)
+            self.assertEqual((out / "entries" / "index.html").read_text(encoding="utf-8").count('<span class="mark">Community-sourced</span>'), 1)
 
 
 class Documentation(unittest.TestCase):

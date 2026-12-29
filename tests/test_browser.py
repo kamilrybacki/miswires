@@ -207,6 +207,25 @@ class Website(unittest.TestCase):
         self.assertFits(page)
         self.assertNothingLeft("withdrawn", "sort", "?")
 
+    def test_the_list_marks_and_filters_what_only_a_user_named(self):
+        rows = [{
+            "id": f"x_MISWIRE-2026-{number:04}", "name": f"tool-{number}", "published": "2026-02-02T10:00:00Z", "kind": "skill", "state": "active", "source_status": "unknown", "behaviors": ["tool-poisoning"],
+            "summary": f"Sentence number {number}.", **({"community_sourced": True} if number < 13 else {}),
+        } for number in range(10, 20)]
+        for width in (390, 1280):
+            with self.subTest(width=width):
+                page = self.open("entries/index.html", width=width)
+                page.route("**/v1/index.json", lambda route: route.fulfill(json={"entries": rows}))
+                page.reload()
+                page.wait_for_selector("#filter:not([hidden])")
+                self.assertEqual(page.locator("#rows .mark").all_inner_texts(), ["COMMUNITY-SOURCED"] * 3)
+                if page.is_visible("#open-filters"):
+                    page.click("#open-filters")
+                for choice, count, marks in (("community", "3 entries", 3), ("other", "7 entries", 0), ("", "10 entries", 3)):
+                    page.select_option("#sourcing", choice)
+                    self.assertEqual((page.inner_text("#count"), page.locator("#rows .mark").count()), (count, marks))
+                self.assertFits(page)
+
     def test_five_hundred_entries_on_a_phone(self):
         page = self.open("entries/index.html")
         self.many(page, 500)

@@ -163,7 +163,7 @@ footer p { font: 600 var(--fs-h3)/var(--lh-h3) var(--font-display); max-width: n
 }
 @media (min-width: 640px) {
   .cells { grid-template-columns: 1fr 1fr 1fr; } .cells > div:nth-child(-n + 2) { grid-column: auto; }
-  #filters { grid-template-columns: repeat(4, 1fr); }
+  #filters { grid-template-columns: repeat(3, 1fr); }
   main dl:not(.cells, .match *) > div { grid-template-columns: minmax(150px, 1fr) 3fr; gap: var(--s-6); }
   .register tr { grid-template-columns: 180px 1fr; } .register td:nth-child(n) { grid-column: 2; } .register td:is(:first-child, :nth-child(4), :nth-child(6)) { grid-column: 1; } .register td:nth-child(6) { grid-row: 2; } .register td:nth-child(4) { grid-row: 3; }
   figure { max-width: 520px; }

@@ -31,6 +31,8 @@ An entry needs all three:
 2. **Concealment:** the behaviour is hidden or contradicts the description.
 3. **Evidence:** a reader can find it in a specific file, version or manifest.
 
+An entry marked as community-sourced names a source that only a user reported. A security team described the same file, with the same hash.
+
 Vulnerable, careless or over-privileged projects are out of scope. [POLICY.md](POLICY.md) has the full rules.
 
 ## How findings are made

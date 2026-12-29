@@ -295,6 +295,10 @@
             "source_notified_at": { "$ref": "#/$defs/timestamp", "description": "When the hosting platform was told." }
           }
         },
+        "community_sourced": {
+          "const": true,
+          "description": "Present when only a public report by a user names this source. A security team describes the same file with the same SHA-256 but does not name the source. Absent in every other entry."
+        },
         "withdrawal_reason": { "type": "string", "minLength": 20, "maxLength": 500 }
       }
     }

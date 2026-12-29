@@ -295,6 +295,29 @@ class Validation(unittest.TestCase):
         entry.pop("references"), entry.pop("aliases", None)
         self.assertIn("review", codes())
 
+    def test_a_source_that_only_a_user_names_is_marked_and_tied_to_a_report_by_its_hash(self):
+        def community(entry):
+            data = entry["database_specific"]
+            data.update(community_sourced=True, digests={}, iocs=[{"type": "sha256", "value": f"sha256:{'a' * 64}"}], evidence=[
+                {"basis": "independent-report", "note": "Community-sourced: a user report names this package."}, {"basis": "independent-report", "note": "Another report describes the same file."}])
+            data["review"]["reviewers"] = 0
+            entry.update(summary="Community-sourced: a package that sends keys away.", details="Community-sourced: only a user names it.",
+                         references=[{"type": "REPORT", "url": f"https://research.example/{name}"} for name in ("one", "two")])
+
+        self.assertEqual(self.codes(community, PACKAGE), set())
+        breaks = {
+            "no field": lambda entry: entry["database_specific"].pop("community_sourced"),
+            "no label": lambda entry: entry.update(summary="A package that sends keys to another place."),
+            "no details": lambda entry: entry.pop("details"),
+            "one report": lambda entry: entry["references"].pop(),
+            "no hash": lambda entry: entry["database_specific"].pop("iocs"),
+            "checked here": lambda entry: entry["database_specific"]["review"].update(reviewers=1),
+        }
+        for name, change in breaks.items():
+            with self.subTest(name):
+                self.assertIn("community", self.codes(lambda entry: (community(entry), change(entry)), PACKAGE))
+        self.assertIn("schema", self.codes(lambda entry: entry["database_specific"].update(community_sourced=False)))
+
     def test_examples_and_entries_are_valid(self):
         self.assertEqual(validate.check(reglib.entry_files(ROOT / "entries", ROOT / "examples")), [])
 

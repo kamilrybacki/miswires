@@ -13,6 +13,8 @@ This repository describes malicious content. Read this file before anything else
 
 An entry with `database_specific.review.reviewers` equal to 0 was imported from a public advisory or report and not checked again here.
 Say so when you report it, and give the source from `references`.
+An entry with `database_specific.community_sourced` rests on less: only a user named this source, and a security team described the same
+file without naming it. Say that too.
 
 Do not search the repository text. Use the lookup files, which give an exact answer in one or two reads:
 
@@ -28,6 +30,7 @@ Do not search the repository text. Use the lookup files, which give an exact ans
 | Add or edit an entry | Follow `schema/entry.schema.json`; copy the shape from `examples/` |
 | Check your work | `python tools/validate.py --json`, then `python -m unittest discover -s tests` |
 | Correct a mistake in a published entry | Edit it and raise `modified` |
+| Add a source that only a user names | Set `community_sourced` and begin the texts with `Community-sourced: `, as [POLICY.md](POLICY.md#community-sourced-entries) says |
 | Retract an entry | Add `withdrawn` and `withdrawal_reason`; never delete the file |
 | Change an identifier algorithm | Stop. It breaks every published key and needs a new feed version |
 

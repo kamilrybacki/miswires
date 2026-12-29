@@ -23,6 +23,7 @@ import reglib
 FIRST_REAL_NUMBER = 10  # lower numbers are reserved for examples/
 MAX_BYTES = 64 * 1024
 EMPTY_FILE = f"sha256:{reglib.sha256_hex(b'')}"
+COMMUNITY = "Community-sourced: "  # also in the text, because a feed reader or an OSV tool shows nothing else
 
 
 def _schema(path: str) -> Draft202012Validator:
@@ -252,6 +253,24 @@ def shape_problems(entry: dict):
                 yield code, f"{where}: {error.message[:300]}"
 
 
+def community_problems(entry: dict, imported: bool):
+    """Only a user names the source. The label and the field go together, and the hash is what ties the source to a report by a security team."""
+    data = entry["database_specific"]
+    labelled = [text.startswith(COMMUNITY) for text in (entry["summary"], entry.get("details", ""), data["evidence"][0]["note"])]
+    if "community_sourced" not in data:
+        if any(labelled):
+            yield "community", "the label Community-sourced needs community_sourced in database_specific"
+        return
+    if not all(labelled):
+        yield "community", f"summary, details and the note of evidence[0] have to begin with '{COMMUNITY}'"
+    if not imported:
+        yield "community", "an entry that was checked here is no longer community-sourced; remove the field and the label"
+    if len(data["evidence"]) < 2 or len(entry.get("references", [])) < 2:
+        yield "community", "give both reports: the one by the user, and the one by a security team about the same file"
+    if not data["digests"].get("files") and not any(item["type"] == "sha256" for item in data.get("iocs", [])):
+        yield "community", "give the SHA-256 that stands in both reports, in digests.files or in iocs"
+
+
 def entry_problems(path: Path, entry: dict):
     shape = list(shape_problems(entry))
     if shape:
@@ -307,6 +326,7 @@ def entry_problems(path: Path, entry: dict):
     published = entry.get("aliases") or any(item["type"] in ("ADVISORY", "REPORT") for item in entry.get("references", []))
     if imported and (bases != {"independent-report"} or not published):
         yield "review", "an entry that nobody here checked rests on a public advisory or report alone: name it and give no other basis"
+    yield from community_problems(entry, imported)
     needed = {"git": "commit", "website": "name", "marketplace": "versions"}.get(source["type"])
     if not imported and needed and needed not in source:
         yield "source-incomplete", f"database_specific.source: an entry checked here needs {needed}"

@@ -27,6 +27,7 @@ CODES = {
 }
 POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
 SHEETS = [("entries/index.html", "Entries"), ("rules.html", "Rules"), ("agents.html", "For agents"), ("report.html", "Report"), ("support.html", "Support us")]  # sheet 1 is the front page
+COMMUNITY = ' <span class="mark">Community-sourced</span>'
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 NEWEST = 100  # rows in the HTML; the script loads the rest
 e = html.escape
@@ -145,7 +146,7 @@ class Site:
         """The table of entries. The link is our number, and the name beside it is not a link."""
         rows = [[
             f'<a class="number" href="{up}entries/{entry["id"]}.html">{entry["id"]}</a>',
-            attacker(self.apart.get(entry["id"]) or reglib.entry_name(entry)) + (' <span class="mark">Withdrawn</span>' if "withdrawn" in entry else ""),
+            attacker(self.apart.get(entry["id"]) or reglib.entry_name(entry)) + (' <span class="mark">Withdrawn</span>' if "withdrawn" in entry else "") + (COMMUNITY if "community_sourced" in data else ""),
             e(entry["summary"]), KINDS[data["kind"]], "<br>".join(map(fault, data["behaviors"])), day(entry["published"]),
         ] for entry in entries for data in [entry["database_specific"]]]
         return table(["ID", "Name", "What it does", "Kind", "Category", "Added"], rows, "register").replace("<tbody", f"<tbody{body}", 1)
@@ -218,6 +219,7 @@ class Site:
 <div id="filters"><label>Kind<select id="kind"><option value="">All kinds</option>{options(KINDS.items())}</select></label>
 <label>Category<select id="behavior"><option value="">All categories</option>{options((name, fault(name)) for name in self.taxonomy["behaviors"])}</select></label>
 <label>Status<select id="status"><option value="">Any status</option>{options([*STATES.items(), ("withdrawn", "Withdrawn")])}</select></label>
+<label>Sourcing<select id="sourcing"><option value="">Any sourcing</option><option value="community">Only community-sourced</option><option value="other">Without community-sourced</option></select></label>
 <label>Sort<select id="sort"><option value="">Newest first</option><option value="oldest">Oldest first</option><option value="name">Name</option><option value="id">ID</option></select></label></div></form>
 <p id="count" role="status">{number(len(entries))}{f", {gone} of them withdrawn" if gone else ""}</p>
 {self.register(entries[:NEWEST], "../", ' id="rows"')}
@@ -230,6 +232,9 @@ class Site:
         summary, people = e(entry["summary"]), data["review"]["reviewers"]
         checked = f'{ {1: "One person", 2: "Two people"}.get(people, f"{people} people") } checked the evidence' if people else (
             "Imported from a public advisory or report. Nobody here has checked the content again")
+        community = "community_sourced" in data
+        if community:
+            checked = "Community-sourced. Only a public report by a user names this source. A security team describes the same file with the same hash but does not name it. Nobody here has checked the content again"
         versions = ", ".join(e(version) for version in source.get("versions", []))
         where = {
             "git": lambda: [("Repository", attacker(source["repo"])), ("Folder", attacker(source["path"]) if source.get("path") else "The whole repository"),
@@ -247,7 +252,7 @@ class Site:
             if "lines" in item:
                 first, last = item["lines"]
                 spot += f"<small>line {first}</small>" if first == last else f"<small>lines {first} to {last}</small>"
-            evidence.append([spot, e(item["note"]), BASES[item["basis"]]])
+            evidence.append([spot, e(item["note"]), "Stated in a public report" if community else BASES[item["basis"]]])
         hashes = [[label, f"<code>{digests[name]}</code>"] for name, label in (("bundle", "All files together"), ("manifest", "Tools and prompts")) if name in digests]
         hashes += [[attacker(item["path"]), f'<code>{item["sha256"]}</code>'] for item in digests.get("files", [])]
         kinds = {"domain": "Domain", "ipv4": "IP address", "url": "Address", "sha256": "File"}
@@ -283,7 +288,7 @@ class Site:
         ]
         numbered = "".join(f'<section><h2 class="label">{place:02} · {title}</h2><div>{body}</div></section>' for place, (title, body) in enumerate(((title, body) for title, body in parts if body), 1))
         void = f'<p class="stamp">Withdrawn</p><p>Withdrawn on {day(withdrawn)}. {e(data["withdrawal_reason"])} It no longer matches in lookups.</p>' if withdrawn else ""
-        body = f"""<section class="hero entry"><div>{void}<p class="name">{attacker(reglib.entry_name(entry))}</p><h1>{summary}</h1>{details}
+        body = f"""<section class="hero entry"><div>{void}<p class="name">{attacker(reglib.entry_name(entry))}{COMMUNITY if community else ""}</p><h1>{summary}</h1>{details}
 {facts([("ID", f'<span class="number">{entry["id"]}</span>'), ("Category", "<br>".join(map(fault, data["behaviors"]))), ("Kind", KINDS[kind]), ("Status", "Withdrawn" if withdrawn else STATES[status["state"]]), ("Added", day(entry["published"])), ("Changed", day(entry["modified"]))], "cells")}</div>
 {drawing}</section>
 <div class="parts">{numbered}</div>"""
@@ -297,6 +302,7 @@ class Site:
 <div class="parts"><section><h2 class="label">01 · What gets listed</h2><div><p>Only content that harms on purpose, hides it or misdescribes it, and can be shown in a named file, version or manifest.</p>
 <p>Vulnerabilities, bad habits, broad permissions, spam and openly risky tools are out of scope.</p></div></section>
 <section><h2 class="label">02 · How decisions are made</h2><div><p>An entry is made in one of two ways. In our own review a person decides, and when the only evidence is the content itself, two people check it separately. An imported entry repeats what a public advisory or report says in our own words: its page says so, and nobody here has checked the content again. An automatic signal or a similarity alone is never enough.</p>
+<p>An imported entry is marked as community-sourced when only a public report by a user names the source. It is listed only if that report gives the SHA-256 of the harmful file and a security team describes a file with the same hash. The mark goes away once a security team names the source as well.</p>
 <p>We do not publish how suspicious content is found, because attackers would use it to test their next version. You do not have to trust it: each entry has to stand on its own evidence.</p></div></section>
 <section><h2 class="label">03 · Source, not author</h2><div><p>An entry describes a version of some content at an address. It makes no claim about who wrote it. Accounts get taken over and repositories change hands, so the person behind an address may be a victim. There are no author fields, rankings or lists by account.</p></div></section>
 <section><h2 class="label">04 · Fault codes</h2><div>{table(["Code", "Category", "Meaning"], codes, "stack changes")}</div></section>
