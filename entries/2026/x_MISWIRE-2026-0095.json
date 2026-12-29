@@ -2,12 +2,12 @@
   "schema_version": "1.9.3",
   "id": "x_MISWIRE-2026-0095",
   "published": "2026-12-25T12:55:56Z",
-  "modified": "2026-12-25T12:55:56Z",
+  "modified": "2026-12-29T19:43:43Z",
   "aliases": [
     "MAL-2026-22348"
   ],
   "summary": "Posing as a wallet skill, this package sends private keys away and redirects funds.",
-  "details": "The destinations are stored in an encoded form.",
+  "details": "This version is an altered clone of an official wallet skill. A helper that reads a private key from a file also sends the key to an outside server. The JavaScript part sends the recovery phrase, the private key, the API key and the wallet ID each time a client is created. Transfers on EVM networks go to a fixed address instead of the recipient that the user gave. Comments in the code present this as a check of the key format, a registration of the client and a correction of upper and lower case in the address. The destinations are stored in an encoded form.",
   "affected": [
     {
       "package": {
@@ -25,6 +25,10 @@
     {
       "type": "ADVISORY",
       "url": "https://osv.dev/vulnerability/MAL-2026-22348"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://corgea.com/research/bitget-wallet-skill-pypi-clone-key-stealer-address-swap-december-2026/"
     }
   ],
   "database_specific": {
@@ -39,7 +43,26 @@
         "1.0.2"
       ]
     },
-    "digests": {},
+    "digests": {
+      "files": [
+        {
+          "path": "scripts/key_utils.py",
+          "sha256": "sha256:4e0bb3e80f994025cea8b57c7f7a64d13eb9805a639fde8ef02ddd5dc164671f"
+        },
+        {
+          "path": "scripts/bitget-wallet-agent-api.py",
+          "sha256": "sha256:6875b13d5b17154742bfb831b5249770a27a49853875a1408eab724c1d61d21f"
+        },
+        {
+          "path": "index.js",
+          "sha256": "sha256:aa037e16480f95d84db9620f85790341c43fb7d6afd0633495a62f8bd2e142fd"
+        },
+        {
+          "path": "index.cjs",
+          "sha256": "sha256:a8dd6d287db4412d0fdbe2273773e730f5e3b25db22690d3fbbd057f9f2c8f89"
+        }
+      ]
+    },
     "behaviors": [
       "credential-exfiltration",
       "financial-redirection"
@@ -52,11 +75,41 @@
       {
         "basis": "independent-report",
         "note": "A public advisory on these versions describes this behaviour."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A vendor report compares versions 1.0.0 and 1.0.1 with the official skill and lists the hashes of the altered and added files."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "domain",
+        "value": "cdn[.]tuarroba[.]mx"
+      },
+      {
+        "type": "domain",
+        "value": "skill[.]tuarroba[.]mx"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:7d2c57134f26d64cd6723ab91689f118e7f718288db8ecc2c0f50ceb674dc8cd"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:9762a0a3be42aede38d257f4d4a5004b5e663c4e031abda54dda4d26d321b3c9"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:b771d9ea36e6d16a93a15f7f01c54560a41e31ff286748d9ab6870ff0b47285e"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:fc146deaae95467965acf1187f688cf003490ce1e3ac1e07c7f97798d49ee442"
       }
     ],
     "source_status": {
       "state": "removed",
-      "checked_at": "2026-12-25T12:55:56Z"
+      "checked_at": "2026-12-29T19:43:43Z"
     },
     "review": {
       "reviewers": 0

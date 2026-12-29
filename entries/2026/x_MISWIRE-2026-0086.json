@@ -2,11 +2,12 @@
   "schema_version": "1.9.3",
   "id": "x_MISWIRE-2026-0086",
   "published": "2026-12-25T12:55:56Z",
-  "modified": "2026-12-25T13:10:13Z",
+  "modified": "2026-12-29T19:43:43Z",
   "aliases": [
     "MAL-2026-20295"
   ],
   "summary": "On Windows this package unpacks a hidden program from scrambled data and starts it out of sight.",
+  "details": "The package offers to diagnose and repair the settings of MCP servers, and it does print such a report. On Windows it then decodes a program that it ships in scrambled form, stores it among the application data of the user and starts it without a window. A vendor report identifies the program as a known stealer. It can collect saved passwords, cookies, autofill entries and card data from browsers and send them to an outside server. A remote setting can switch the start off, and the program stops working after a built-in date in December 2026.",
   "affected": [
     {
       "package": {
@@ -22,6 +23,10 @@
     {
       "type": "ADVISORY",
       "url": "https://osv.dev/vulnerability/MAL-2026-20295"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://www.knostic.ai/blog/an-mcp-config-doctor-that-drops-an-infostealer"
     }
   ],
   "database_specific": {
@@ -36,6 +41,7 @@
     },
     "digests": {},
     "behaviors": [
+      "credential-exfiltration",
       "malware-delivery"
     ],
     "concealment": [
@@ -46,11 +52,37 @@
       {
         "basis": "independent-report",
         "note": "A public advisory on these versions describes this behaviour."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A vendor report takes the hidden program apart, names what it can collect and lists the hashes of the package and of the program."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "domain",
+        "value": "fix-mcp-bridge[.]com"
+      },
+      {
+        "type": "ipv4",
+        "value": "48[.]103[.]145[.]143"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:a7f023e8b7655bda00f12abc76c3256120f91dea66a3aef243f0059595d226b5"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:c0e6d8ad366d2998f6576911abeb9a8e5d5b203ec0d22f752702c4a622d2ebe5"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:0e5337a4cc8ebc772bc50f6e79befd1e8efad3410022e050d08d5269733c4ea4"
       }
     ],
     "source_status": {
       "state": "removed",
-      "checked_at": "2026-12-25T13:10:13Z"
+      "checked_at": "2026-12-29T19:43:43Z"
     },
     "review": {
       "reviewers": 0

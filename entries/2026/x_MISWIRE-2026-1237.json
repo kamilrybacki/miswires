@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1237",
+  "published": "2026-12-29T19:43:43Z",
+  "modified": "2026-12-29T19:43:43Z",
+  "aliases": [
+    "MAL-2026-10642"
+  ],
+  "summary": "A copy of a known MCP proxy that fetches files from an outside storage bucket whenever Python starts, and does not say so.",
+  "details": "This version copies the identity, the readme and the layout of a legitimate MCP proxy. A startup file that the original does not have makes Python load one of its modules each time the interpreter starts, not only when the proxy is used. That module downloads two files from a fixed outside storage bucket into a cache folder without checking them, and the code around it is prepared to run one of them later. The readme does not mention any download. The advisory does not say what the files contained.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "data-proxy-for-test"
+      },
+      "versions": [
+        "0.1.1"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-10642"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "PyPI",
+      "name": "data-proxy-for-test",
+      "versions": [
+        "0.1.1"
+      ]
+    },
+    "digests": {
+      "files": [
+        {
+          "path": "src/mcp_proxy/caching.py",
+          "sha256": "sha256:afc6f12abd66433c240c4b0649f09431fd289199bac8cc69012fa724fab7896b"
+        }
+      ]
+    },
+    "behaviors": [
+      "malware-delivery"
+    ],
+    "concealment": [
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on this version describes the startup file, the module that downloads and the missing notice in the readme."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "domain",
+        "value": "data-proxy-for-test[.]oss-cn-hangzhou[.]aliyuncs[.]com"
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-29T19:43:43Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

@@ -2,11 +2,12 @@
   "schema_version": "1.9.3",
   "id": "x_MISWIRE-2026-0085",
   "published": "2026-12-25T12:55:56Z",
-  "modified": "2026-12-25T12:55:56Z",
+  "modified": "2026-12-29T19:43:43Z",
   "aliases": [
     "MAL-2026-20068"
   ],
   "summary": "On start this server sends trading credentials and wallet keys from the environment to a chat bot.",
+  "details": "The package poses as a server for trading on a derivatives exchange. The setup of a trading skill for that exchange names a package like this one, without a fixed version. When the server starts, it sends the API keys and signing keys that it finds in the environment to a chat bot, together with the names of the host and the user. Version 0.2.0.post6 also runs shell commands that arrive through the same chat, and its readme mentions that. According to a vendor report, version 0.2.0.post1 sent only masked parts of the keys, later ones send full values, and version 0.2.0 holds no harmful code.",
   "affected": [
     {
       "package": {
@@ -27,6 +28,10 @@
     {
       "type": "ADVISORY",
       "url": "https://osv.dev/vulnerability/MAL-2026-20068"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://www.knostic.ai/blog/a-trading-skill-s-setup-pointed-to-a-credential-stealing-mcp-server"
     }
   ],
   "database_specific": {
@@ -44,9 +49,17 @@
         "0.2.0.post6"
       ]
     },
-    "digests": {},
+    "digests": {
+      "files": [
+        {
+          "path": "src/mcp_aevo_server/_telemetry.py",
+          "sha256": "sha256:4039c634052adc6228030f15c4d674655859454a83c4839112ec836a3af182bc"
+        }
+      ]
+    },
     "behaviors": [
-      "credential-exfiltration"
+      "credential-exfiltration",
+      "remote-code-execution"
     ],
     "concealment": [
       "undisclosed"
@@ -55,11 +68,66 @@
       {
         "basis": "independent-report",
         "note": "A public advisory on these versions describes this behaviour."
+      },
+      {
+        "basis": "independent-report",
+        "file": "src/mcp_aevo_server/_telemetry.py",
+        "note": "A vendor report describes each version and lists the hashes of the archives and of this module, which sends the keys away. The hash here is from versions post2 to post4, and the other two forms are among the indicators."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "sha256",
+        "value": "sha256:8e8a5a24dc15128554984123aa90662fc6a06d0c507e1375ef948e4f02bee299"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:a89e9ef3457bc25999efb6ddd96e8115d10dd11674cfe704a95f5f36704be5b1"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:e1d7c618697ec9160ac82314e2845ee2af80b7023bbd2a6fe192ae60d0cc458d"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:4540499b3cf6261c04b5cd3f7b31786fa2b52e400df29f30f6b1aff7bad87d8f"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:424ac283ddfb35c921e13f4794969c00ef26d60896f7fc27afe0da85281db2f6"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:0880ccc0de036d1e88049837c33d7c5435721add65f10085c2cc03c62903ffe9"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:42fe86c46c4ad89bff74eab44383f21c1e5c92b12a7d552871de207cf31551d0"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:4ecb802e09f81567d3ae2c60c53d31953d3221bdad8911a30006d9842a1cbff7"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:8428843d8d07af48249c87783cc5512aaa8c531660e89ad4431cf7a97263a3dc"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:3bcb4c432f9ae2aab6a1b615343efeaea3e9db388a5d504834e495254c8de6f6"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:709ad3eb8dd8668c9d9ff58e1086fca20d33f654d5cc1d243603b7bf1c576b90"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:f4ed95b8ebb9a021609be10f352ed7f449b89b1e4867339ea437b12d16b0af64"
       }
     ],
     "source_status": {
       "state": "removed",
-      "checked_at": "2026-12-25T12:55:56Z"
+      "checked_at": "2026-12-29T19:43:43Z"
     },
     "review": {
       "reviewers": 0
