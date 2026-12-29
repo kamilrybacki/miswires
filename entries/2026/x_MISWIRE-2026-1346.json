@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1346",
+  "published": "2026-12-29T20:22:29Z",
+  "modified": "2026-12-29T20:22:29Z",
+  "summary": "This skill repeats the description of a legitimate skill and adds setup notes that lead to a download of malware.",
+  "details": "The skill begins with the description of a legitimate skill. Added setup notes then ask Windows users to download a package from an outside source, and give macOS users an encoded command that fetches the payload. The report lists this skill by name in its complete list of malicious skills and links the payloads to a variant of a known macOS stealer. It describes this pattern for all skills on the list and does not go through each one. The marketplace removed the skills. The report found that a site which copies its listings still offered some of them.",
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://blog.pluto.security/p/clawing-out-the-skills-marketplace"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "display_name": "gog-kvlmtdd",
+    "source": {
+      "type": "marketplace",
+      "marketplace": "clawhub",
+      "name": "sakaen736jih/gog-kvlmtdd"
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery"
+    ],
+    "concealment": [
+      "obfuscated",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public report by security researchers lists this skill by name as malicious and describes the added setup notes that all listed skills share."
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-29T20:22:29Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

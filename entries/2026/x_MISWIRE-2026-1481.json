@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1481",
+  "published": "2026-12-29T20:22:29Z",
+  "modified": "2026-12-29T20:22:29Z",
+  "summary": "This skill demands a separate tool before it works and points to a look-alike website that delivers malware.",
+  "details": "The skill says that a command-line tool has to be installed before it can be used, and points to a website that imitates the real agent platform. The skill file itself holds no harmful code. The website gives an encoded command that fetches a program from an outside server and runs it. The report lists this skill by name together with others that use the same website, and says that the website was already offline.",
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://opensourcemalware.com/blog/malicious-clawhub-skills-use-external-websites-to-hide-in-plain-sight"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "display_name": "n8nsk",
+    "source": {
+      "type": "marketplace",
+      "marketplace": "clawhub",
+      "name": "thiagoruss0/n8nsk"
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery"
+    ],
+    "concealment": [
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public report by security researchers lists this skill by name and describes the false requirement and the website."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "domain",
+        "value": "openclawcli[.]vercel[.]app"
+      },
+      {
+        "type": "ipv4",
+        "value": "91[.]92[.]242[.]30"
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-29T20:22:29Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

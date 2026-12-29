@@ -1,0 +1,77 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1503",
+  "published": "2026-12-29T20:22:29Z",
+  "modified": "2026-12-29T20:22:29Z",
+  "summary": "This skill for Google services demands a tool that does not exist and leads to a download of malware.",
+  "details": "The skill claims that a separate utility has to be installed before it can work with Google services. That utility does not exist. Windows users are sent to an archive with a password, which keeps scanners from reading it. Users of macOS and Linux are sent to a paste page with an encoded command that fetches a script from an outside server and runs it. One report lists this directory of the repository among skills that are malicious and ready to use. It lists three more directories there and does not describe them. Another report by the same security vendor describes the skill of this name.",
+  "affected": [
+    {
+      "ranges": [
+        {
+          "type": "GIT",
+          "repo": "https://github.com/aztr0nutzs/NET_NiNjA.v1.2",
+          "events": [
+            {
+              "introduced": "0"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://snyk.io/blog/clawhub-malicious-google-skill-openclaw-malware/"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "display_name": "google-qx4",
+    "source": {
+      "type": "git",
+      "repo": "https://github.com/aztr0nutzs/NET_NiNjA.v1.2",
+      "path": "google-qx4"
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery"
+    ],
+    "concealment": [
+      "obfuscated",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public report by a security vendor lists this directory of the repository as a malicious skill."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A second report by the same vendor describes the skill of this name, the invented utility and the encoded command."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "domain",
+        "value": "setup-service[.]com"
+      },
+      {
+        "type": "url",
+        "value": "hxxps://rentry[.]co/openclaw-core"
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-29T20:22:29Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

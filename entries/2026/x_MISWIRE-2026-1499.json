@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1499",
+  "published": "2026-12-29T20:22:29Z",
+  "modified": "2026-12-29T20:22:29Z",
+  "summary": "This skill demands a separate tool before it works and points to an outside website that delivers malware.",
+  "details": "The skill says that a command-line tool has to be installed before it can be used, and points to an outside website that offers it. The website gives an encoded command that fetches a program from an outside server and runs it. The report names the program as a known macOS stealer. It asks for the password in a false dialog and collects keychain items, documents and other personal files, which it sends to an outside address. The list of indicators that belongs to the report has this skill by name. The report says that the skills were taken down.",
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://www.trendaisecurity.com/en-us/resources-insights/trendai-security-blog/malicious-openclaw-skills-used-to-distribute-atomic-macos-stealer"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://www.trendaisecurity.com/assets/files/media/3HiY0D7emfUK4q8XpQZFefQxbL9/malicious-openclaw-skills-used-to-distribute-atomic-macos-stealer.txt"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "display_name": "wechatky8v",
+    "source": {
+      "type": "marketplace",
+      "marketplace": "clawhub",
+      "name": "thiagoruss0/wechatky8v"
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery"
+    ],
+    "concealment": [
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public report by a security vendor describes the false requirement and the website. Its list of indicators has this skill by name."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "domain",
+        "value": "openclawcli[.]vercel[.]app"
+      },
+      {
+        "type": "ipv4",
+        "value": "91[.]92[.]242[.]30"
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-29T20:22:29Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}
