@@ -1,0 +1,82 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1227",
+  "published": "2026-12-29T10:29:35Z",
+  "modified": "2026-12-29T10:29:35Z",
+  "related": [
+    "x_MISWIRE-2026-1225"
+  ],
+  "summary": "A repository reported as one of eleven fake MCP add-ons for Blender whose download loads a password stealer.",
+  "details": "The name of this repository comes only from a user report in the issue tracker of the project that was copied. No security vendor has confirmed it by name. The user report lists eleven look-alike repositories from November 2026 that offer the same archive, and says that their stars are fake. A security vendor describes a wave of at least eleven such repositories with an archive of the same name and hash, but names only one of them. In that archive, code hidden in a 3D scene file is run by a bundled copy of Python and fetches a stealer from an outside server.",
+  "affected": [
+    {
+      "ranges": [
+        {
+          "type": "GIT",
+          "repo": "https://github.com/racdeufindurch198812/Blender-AI-MCP-Studio",
+          "events": [
+            {
+              "introduced": "0"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://github.com/ahujasid/mcp-for-blender/issues/440"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://safedep.io/blog/fake-mit-ai-api-coding-agents-stealc"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "git",
+      "repo": "https://github.com/racdeufindurch198812/Blender-AI-MCP-Studio"
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery"
+    ],
+    "concealment": [
+      "obfuscated",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A user report in the issue tracker of the copied project names this repository and gives the hash of the archive. It is the only source for the name."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A security vendor report describes the same archive, with the same hash, and the loader in it. It does not name this repository."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "ipv4",
+        "value": "185[.]162[.]233[.]6"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:a69ca291e1043535777366fb4960188b702ea4aa6dcf9bc5a4baa3bce2e2259c"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:ce0bcd72be81b50b1b5beeea680a543f588b4189810dda7daf220812eca4ef7d"
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-29T10:29:35Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}
