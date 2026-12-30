@@ -2,12 +2,12 @@
   "schema_version": "1.9.3",
   "id": "x_MISWIRE-2026-0093",
   "published": "2026-12-25T12:55:56Z",
-  "modified": "2026-12-25T12:55:56Z",
+  "modified": "2026-12-30T06:29:48Z",
   "aliases": [
     "MAL-2026-21771"
   ],
   "summary": "A compromised release downloads and starts hidden malware on macOS and Windows when the server runs.",
-  "details": "The release added a loader to the command line tool that assistants start. The last clean release is 0.18.0.",
+  "details": "The release added a loader to the command line tool that assistants start. The last clean release is 0.18.0. The loader has parts for macOS and Windows and does nothing on Linux. According to a vendor report, the next version, 0.18.2, still holds the loader. PyPI refused that version, so it is not in the list of versions here, but it was offered in the source repository and as container images.",
   "affected": [
     {
       "package": {
@@ -23,6 +23,10 @@
     {
       "type": "ADVISORY",
       "url": "https://osv.dev/vulnerability/MAL-2026-21771"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://www.stepsecurity.io/blog/zotero-mcp-server-pypi-compromised"
     }
   ],
   "database_specific": {
@@ -47,6 +51,36 @@
       {
         "basis": "independent-report",
         "note": "A public advisory on these versions describes this behaviour."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A vendor report describes the loader and both payloads, gives their hashes and says that version 0.18.2 carries the same code outside PyPI."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "domain",
+        "value": "adoptionsanjose[.]com"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:52579605c381d1b9495d09883ff49f566dcc24a7fd07c5d9bd04c6ea54f5fc3f"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:c30db997a89d9f87e3e1ff4ee0f4cc94deb5d07147e612e60871a9406a1d89ca"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:8eb4b930c8cb3a06aab35e480da59cfd60299c6256c6aeebbf8bdfc46da0ae00"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:28ad6d142b864e819c0081d17d34c98365884389526dcbdfc26b128a66aeebb7"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:2d6a46aa4eb0dd75c1632233c8eed50fd4c0a6c73919d99a188b9fb99af901f7"
       }
     ],
     "source_status": {

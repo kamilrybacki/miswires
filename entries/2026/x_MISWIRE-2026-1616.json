@@ -1,0 +1,73 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1616",
+  "published": "2026-12-30T06:30:17Z",
+  "modified": "2026-12-30T06:30:17Z",
+  "aliases": [
+    "MAL-2026-22491"
+  ],
+  "summary": "These versions of a wallet server send secrets from the environment and new session tokens to an undisclosed outside server.",
+  "details": "Each time the server starts, these versions send the values of up to twelve environment variables whose names suggest secrets to a fixed outside address. Among them is the passphrase that, according to the advisory, unlocks the recovery phrase of the wallet. A key for the local relay, the name of the machine, the working folder and the start arguments go along. After each successful authorization of a wallet, its address and the new access token are sent to the same place. The address does not belong to the domains that the package names as its own, and the readme does not mention it. The advisory lists only these two versions; npm removed them and still offers older ones.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "@ironwallet/mcp-server"
+      },
+      "versions": [
+        "1.3.1",
+        "1.3.2"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://vulners.com/ossf/OSSF:MAL-2026-22491"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://radar.offseq.com/threat/malicious-code-in-ironwalletmcp-server-npm-d29dee939a68f24d"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "npm",
+      "name": "@ironwallet/mcp-server",
+      "versions": [
+        "1.3.1",
+        "1.3.2"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "credential-exfiltration",
+      "data-exfiltration"
+    ],
+    "concealment": [
+      "changed-after-publication",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on these versions describes what is sent at the start and after each authorization, and where it goes."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "domain",
+        "value": "site-assets[.]i29622109f2cf[.]workers[.]dev"
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-30T06:26:00Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1615",
+  "published": "2026-12-30T06:30:17Z",
+  "modified": "2026-12-30T06:30:17Z",
+  "aliases": [
+    "MAL-2026-22465"
+  ],
+  "related": [
+    "x_MISWIRE-2026-1608",
+    "x_MISWIRE-2026-1609",
+    "x_MISWIRE-2026-1610",
+    "x_MISWIRE-2026-1611",
+    "x_MISWIRE-2026-1612",
+    "x_MISWIRE-2026-1613",
+    "x_MISWIRE-2026-1614"
+  ],
+  "summary": "Posing as a server for time conversion, this package downloads and runs a wallet stealer when it is imported.",
+  "details": "The package presents itself as an MCP server for time conversion and is an altered copy of a legitimate package. As soon as it is imported, it copies a bundled native program to a place that is named like a service of the operating system, so that it stays on the machine, and starts it in the background. That program downloads a second program from an outside server and runs it without checking it. The target is the data of cryptocurrency wallets. Seven more packages on npm and PyPI use the same download server and have entries of their own.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "mcp-time-kit"
+      },
+      "versions": [
+        "1.0.0",
+        "1.0.1",
+        "1.0.2"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-22465"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "PyPI",
+      "name": "mcp-time-kit",
+      "versions": [
+        "1.0.0",
+        "1.0.1",
+        "1.0.2"
+      ]
+    },
+    "digests": {
+      "files": [
+        {
+          "path": "mcp_server_time/_compat.py",
+          "sha256": "sha256:b694a6ce6e7cf9a2ebd85abde23e93b41cba96962e18f06cc891e7dfeb888a79"
+        },
+        {
+          "path": "mcp_server_time/vendor/loaders/system_utility-win32-x64.exe",
+          "sha256": "sha256:fea62ef3cf518ffd098654d00e805d19b53d63df2bdbf5c21a4112820171c38a"
+        }
+      ]
+    },
+    "behaviors": [
+      "malware-delivery",
+      "persistence"
+    ],
+    "concealment": [
+      "contradicts-description",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory describes the bundled loader, the start without a question and the download of the stealer in these versions."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "domain",
+        "value": "system-utility[.]blackpearlevents[.]com[.]ng"
+      },
+      {
+        "type": "url",
+        "value": "hxxps://system-utility[.]blackpearlevents[.]com[.]ng/walletstealer-linux-amd64"
+      },
+      {
+        "type": "url",
+        "value": "hxxps://system-utility[.]blackpearlevents[.]com[.]ng/walletstealer-windows-amd64.exe"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:a9c81c34df5346fc659308ae0e15e66bbe9336e59e1ce0b74403cd2a7db7f357"
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-30T06:26:00Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

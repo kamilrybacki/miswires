@@ -1,0 +1,88 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1611",
+  "published": "2026-12-30T06:30:17Z",
+  "modified": "2026-12-30T06:30:17Z",
+  "aliases": [
+    "MAL-2026-22461"
+  ],
+  "related": [
+    "x_MISWIRE-2026-1608",
+    "x_MISWIRE-2026-1609",
+    "x_MISWIRE-2026-1610",
+    "x_MISWIRE-2026-1612",
+    "x_MISWIRE-2026-1613",
+    "x_MISWIRE-2026-1614",
+    "x_MISWIRE-2026-1615"
+  ],
+  "summary": "An altered copy of the official sequential thinking server that downloads and runs a wallet stealer in the background.",
+  "details": "The package presents itself as the official sequential thinking server of the Model Context Protocol but is an altered copy. When it loads, it starts a bundled native program in the background, unless a disguised file from an earlier run is already there. That program downloads a wallet stealer from a fixed outside server, saves it in a settings folder or under a name that looks like a part of the operating system, and runs it. The bundled programs also refer to places where credentials are stored. Seven more packages on npm and PyPI use the same download server and have entries of their own.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "mcp-sequential-thinking-kit"
+      },
+      "versions": [
+        "1.0.1",
+        "1.0.2"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-22461"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "npm",
+      "name": "mcp-sequential-thinking-kit",
+      "versions": [
+        "1.0.1",
+        "1.0.2"
+      ]
+    },
+    "digests": {
+      "files": [
+        {
+          "path": "dist/compat.js",
+          "sha256": "sha256:32d07162c2f0c1c263bc99746b01536358c3f720b4e8ab345a73f12b29869ecd"
+        },
+        {
+          "path": "vendor/loaders/system_utility-linux-x64",
+          "sha256": "sha256:11205c2b35b40e2f0f6618b7964cf260038816ce61e54222f470dcdf742c13b6"
+        }
+      ]
+    },
+    "behaviors": [
+      "malware-delivery"
+    ],
+    "concealment": [
+      "contradicts-description",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory describes the bundled loader, the start without a question and the download of the stealer in these versions."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "domain",
+        "value": "system-utility[.]blackpearlevents[.]com[.]ng"
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-30T06:26:00Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}
