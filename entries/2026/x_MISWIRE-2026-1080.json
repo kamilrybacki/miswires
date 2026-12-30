@@ -28,6 +28,12 @@
       "url": "https://osv.dev/vulnerability/MAL-2026-10456"
     }
   ],
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "source": {

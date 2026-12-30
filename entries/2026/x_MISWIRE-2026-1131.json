@@ -38,6 +38,20 @@
       "url": "https://osv.dev/vulnerability/MAL-2026-1930"
     }
   ],
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "type": "FINDER"
+    },
+    {
+      "name": "Palo Alto Networks",
+      "type": "FINDER"
+    },
+    {
+      "name": "Aikido Security",
+      "type": "REPORTER"
+    }
+  ],
   "database_specific": {
     "kind": "mcp-package",
     "source": {

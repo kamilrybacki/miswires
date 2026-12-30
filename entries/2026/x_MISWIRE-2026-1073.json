@@ -25,6 +25,16 @@
       "url": "https://osv.dev/vulnerability/MAL-2026-10693"
     }
   ],
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "type": "FINDER"
+    },
+    {
+      "name": "YoSheep",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "mcp-package",
     "source": {

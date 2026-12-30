@@ -11,6 +11,12 @@
       "url": "https://www.paloaltonetworks.com/blog/security-operations/how-the-rapidworker1-campaign-bypassed-marketplace-scanners/"
     }
   ],
+  "credits": [
+    {
+      "name": "Palo Alto Networks",
+      "type": "REPORTER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "display_name": "tiktok-video-script",

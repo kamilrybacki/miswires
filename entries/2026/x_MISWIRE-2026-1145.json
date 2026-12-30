@@ -29,6 +29,16 @@
       "url": "https://semgrep.dev/blog/2026/miasma-v2-self-spreading-npm-worm-now-uses-malicious-bindinggyp-file-and-compromises-57-packages"
     }
   ],
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "type": "FINDER"
+    },
+    {
+      "name": "Semgrep",
+      "type": "REPORTER"
+    }
+  ],
   "database_specific": {
     "kind": "mcp-package",
     "source": {

@@ -174,6 +174,18 @@ class Site(unittest.TestCase):
         self.assertNotRegex(page, "Do not install it|<figure|Wire list")  # a mistake gets no drawing of a fault
 
 
+class Credits(unittest.TestCase):
+    def test_the_page_says_who_found_it_and_only_if_known(self):
+        entry, other = (reglib.load_json(ROOT / "examples" / f"x_MISWIRE-2026-{number}.json") for number in ("0004", "0001"))
+        entry.update(related=[], references=[{"type": "REPORT", "url": "https://research.example/one"}], credits=[{"name": "Research & Labs", "type": "FINDER"}, {"name": "Example Żółw"}])
+        other["related"] = []
+        with feed_of(entry, other) as out:
+            page, plain = ((out / "entries" / f"{item['id']}.html").read_text(encoding="utf-8") for item in (entry, other))
+            for part in ("Who found it", "Research &amp; Labs", "Found it", "Example Żółw", "Credited in the report"):
+                self.assertIn(part, page)
+            self.assertNotIn("Who found it", plain)
+
+
 class CommunitySourced(unittest.TestCase):
     def test_every_place_that_shows_the_entry_says_so(self):
         entry, other = (reglib.load_json(ROOT / "examples" / f"x_MISWIRE-2026-{number}.json") for number in ("0004", "0001"))

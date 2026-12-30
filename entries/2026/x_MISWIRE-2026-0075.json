@@ -27,6 +27,16 @@
       "url": "https://osv.dev/vulnerability/MAL-2026-16409"
     }
   ],
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "type": "FINDER"
+    },
+    {
+      "name": "OpenSSF: Package Analysis",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "mcp-package",
     "source": {

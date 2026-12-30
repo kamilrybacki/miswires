@@ -29,6 +29,12 @@
       "url": "https://safedep.io/oob-moika-tech-dependency-confusion-campaign/"
     }
   ],
+  "credits": [
+    {
+      "name": "SafeDep",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "mcp-package",
     "source": {

@@ -26,6 +26,12 @@
       "url": "https://www.straiker.ai/blog/smartloader-clones-oura-ring-mcp-to-deploy-supply-chain-attack"
     }
   ],
+  "credits": [
+    {
+      "name": "Straiker STAR Labs",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "mcp-package",
     "source": {

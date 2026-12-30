@@ -30,6 +30,16 @@
       "url": "https://corgea.com/research/trojanpony-fake-coding-agent-skills-mopsstealer-december-2026"
     }
   ],
+  "credits": [
+    {
+      "name": "AIR Research Lab",
+      "type": "FINDER"
+    },
+    {
+      "name": "Corgea",
+      "type": "REPORTER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "source": {

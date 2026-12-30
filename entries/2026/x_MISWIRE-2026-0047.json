@@ -27,6 +27,12 @@
       "url": "https://osv.dev/vulnerability/MAL-2026-5140"
     }
   ],
+  "credits": [
+    {
+      "name": "SafeDep",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "mcp-package",
     "source": {

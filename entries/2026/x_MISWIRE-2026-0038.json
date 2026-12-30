@@ -29,6 +29,16 @@
       "url": "https://osv.dev/vulnerability/MAL-2026-3589"
     }
   ],
+  "credits": [
+    {
+      "name": "GitHub Advisory Database",
+      "type": "REPORTER"
+    },
+    {
+      "name": "Google Open Source Security",
+      "type": "REPORTER"
+    }
+  ],
   "database_specific": {
     "kind": "mcp-package",
     "source": {

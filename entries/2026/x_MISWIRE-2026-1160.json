@@ -26,6 +26,12 @@
       "url": "https://labs.zenity.io/post/attackers-target-agents-via-the-skill-supply-chain"
     }
   ],
+  "credits": [
+    {
+      "name": "Zenity Labs",
+      "type": "REPORTER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "display_name": "paperclip",

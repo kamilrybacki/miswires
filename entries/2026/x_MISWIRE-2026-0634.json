@@ -26,6 +26,12 @@
       "url": "https://gist.github.com/fr0gger/3d0288bf0fee3b8df7b618e7c10334d7"
     }
   ],
+  "credits": [
+    {
+      "name": "fr0gger",
+      "type": "REPORTER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "source": {

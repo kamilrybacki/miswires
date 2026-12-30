@@ -11,6 +11,12 @@
       "url": "https://opensourcemalware.com/blog/malicious-clawhub-skills-use-external-websites-to-hide-in-plain-sight"
     }
   ],
+  "credits": [
+    {
+      "name": "OpenSourceMalware",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "display_name": "n8nsk",

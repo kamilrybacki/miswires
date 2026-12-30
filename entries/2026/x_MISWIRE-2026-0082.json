@@ -29,6 +29,12 @@
       "url": "https://osv.dev/vulnerability/MAL-2026-19052"
     }
   ],
+  "credits": [
+    {
+      "name": "GitHub Advisory Database",
+      "type": "REPORTER"
+    }
+  ],
   "database_specific": {
     "kind": "mcp-package",
     "source": {

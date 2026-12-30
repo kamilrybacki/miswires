@@ -29,6 +29,16 @@
       "url": "https://www.cloudsek.com/blog/ghappier-malware-loader-npm-supply-chain-attack"
     }
   ],
+  "credits": [
+    {
+      "name": "CloudSEK (Vikas Kundu)",
+      "type": "FINDER"
+    },
+    {
+      "name": "Patrick Duggan, DugganUSA",
+      "type": "REPORTER"
+    }
+  ],
   "database_specific": {
     "kind": "mcp-package",
     "source": {

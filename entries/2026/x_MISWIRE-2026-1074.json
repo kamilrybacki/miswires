@@ -33,6 +33,20 @@
       "url": "https://research.jfrog.com/post/easy-day-js/"
     }
   ],
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "type": "FINDER"
+    },
+    {
+      "name": "Microsoft Threat Intelligence",
+      "type": "FINDER"
+    },
+    {
+      "name": "JFrog Security Research",
+      "type": "REPORTER"
+    }
+  ],
   "database_specific": {
     "kind": "mcp-package",
     "source": {

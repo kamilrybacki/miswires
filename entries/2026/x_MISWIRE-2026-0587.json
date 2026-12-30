@@ -30,6 +30,16 @@
       "url": "https://www.air.security/blog-posts/skillroulette"
     }
   ],
+  "credits": [
+    {
+      "name": "AIR Research Lab",
+      "type": "FINDER"
+    },
+    {
+      "name": "JFrog Security Research",
+      "type": "REPORTER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "source": {

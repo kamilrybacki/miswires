@@ -11,6 +11,12 @@
       "url": "https://blog.pluto.security/p/clawing-out-the-skills-marketplace"
     }
   ],
+  "credits": [
+    {
+      "name": "Pluto Security",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "display_name": "bird-0p",

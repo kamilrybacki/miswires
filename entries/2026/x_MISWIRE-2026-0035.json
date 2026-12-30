@@ -24,6 +24,12 @@
       "url": "https://osv.dev/vulnerability/MAL-2026-2669"
     }
   ],
+  "credits": [
+    {
+      "name": "Kamil Mańkowski (kam193)",
+      "type": "ANALYST"
+    }
+  ],
   "database_specific": {
     "kind": "mcp-package",
     "source": {

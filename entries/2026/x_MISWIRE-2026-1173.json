@@ -15,6 +15,16 @@
       "url": "https://blog.virustotal.com/2026/02/from-automation-to-infection-how.html"
     }
   ],
+  "credits": [
+    {
+      "name": "Bitdefender Labs",
+      "type": "FINDER"
+    },
+    {
+      "name": "VirusTotal",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "display_name": "openclaw-backup-wrxw0",

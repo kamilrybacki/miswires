@@ -26,6 +26,16 @@
       "url": "https://www.stepsecurity.io/blog/trojanpony-fake-ai-agent-skill-forks-analysis"
     }
   ],
+  "credits": [
+    {
+      "name": "AIR Research Lab",
+      "type": "FINDER"
+    },
+    {
+      "name": "StepSecurity",
+      "type": "REPORTER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "source": {

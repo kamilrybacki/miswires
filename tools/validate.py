@@ -241,6 +241,27 @@ def holds(parts: list[str], source: dict) -> bool:
     return False
 
 
+def credit_problems(entry: dict):
+    """A credit goes to whoever found or reported the content. It never names the account that the content came from."""
+    source = entry["database_specific"]["source"]
+    if source["type"] == "git":
+        thing = urlsplit(source["repo"]).path
+    else:
+        thing = source.get("name", "") if source["type"] in ("package", "marketplace") else ""
+    owner = thing.strip("/").split("/")[0].lstrip("@").lower() if "/" in thing.strip("/") else ""
+    seen = set()
+    for index, item in enumerate(entry.get("credits", [])):
+        where, name = f"credits[{index}].name", item["name"]
+        yield from ((code, message) for code, message in text_problems(where, name) if code not in ("text-maker", "text-method"))
+        if owner and owner in re.findall(r"[\w.-]+", name.lower()):
+            yield "credit-source", f"{where}: this is the account that the content came from"
+        if name.casefold() in seen:
+            yield "credit-duplicate", f"{where}: named twice; keep the stronger role"
+        seen.add(name.casefold())
+    if entry.get("credits") and not entry.get("references"):
+        yield "credit-report", "credits repeat what a report says, so they need an entry in references"
+
+
 def shape_problems(entry: dict):
     for code, validator in (("schema", ENTRY), ("osv-schema", OSV)):
         for error in validator.iter_errors(entry):
@@ -299,6 +320,7 @@ def entry_problems(path: Path, entry: dict):
         if (better := reglib.withheld(name)) != name:
             yield "name-text", f"{where}: a name that reads like text could steer an agent; write {better}"
 
+    yield from credit_problems(entry)
     if entry.get("affected") != expected_affected(source):
         yield "affected", "affected must mirror database_specific.source; see docs/identifiers.md"
     try:

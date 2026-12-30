@@ -30,6 +30,16 @@
       "url": "https://safedep.io/ulid-xyz-transitive-dependency-delivery-chain"
     }
   ],
+  "credits": [
+    {
+      "name": "SafeDep",
+      "type": "FINDER"
+    },
+    {
+      "name": "Island",
+      "type": "REPORTER"
+    }
+  ],
   "database_specific": {
     "kind": "mcp-package",
     "source": {

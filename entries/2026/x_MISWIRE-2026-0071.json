@@ -31,6 +31,24 @@
       "url": "https://osv.dev/vulnerability/MAL-2026-11829"
     }
   ],
+  "credits": [
+    {
+      "name": "Aikido Security",
+      "type": "FINDER"
+    },
+    {
+      "name": "Amazon Inspector",
+      "type": "FINDER"
+    },
+    {
+      "name": "SafeDep",
+      "type": "FINDER"
+    },
+    {
+      "name": "Socket Threat Research Team",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "mcp-package",
     "source": {

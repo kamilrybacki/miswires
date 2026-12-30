@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "entry.schema.json",
   "title": "Registry entry",
-  "description": "A profile of the OSV format. Every entry is also a valid OSV record. Unknown fields are rejected, so an entry cannot carry an author, a scanner name or a score.",
+  "description": "A profile of the OSV format. Every entry is also a valid OSV record. Unknown fields are rejected, so an entry cannot carry the author of the content or a score.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "id", "published", "modified", "summary", "database_specific"],
@@ -99,6 +99,25 @@
         "properties": {
           "type": { "enum": ["ADVISORY", "ARTICLE", "REPORT"] },
           "url": { "type": "string", "pattern": "^https://[^\\s<>\"`]+$", "maxLength": 500 }
+        }
+      }
+    },
+    "credits": {
+      "description": "Who found or reported this, as the reports in references say. Never who made or published the content. An organisation where the report names one, and a person only if the report or advisory credits that person. No contact details.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[^\\s@<>\"`{}|\\\\/][^@<>\"`{}|\\\\/\\n\\r\\t]{1,79}$" },
+          "type": {
+            "description": "FINDER: the report or advisory says that they found the content or its campaign. REPORTER: they published or sent in the report. ANALYST: they examined it. Absent if the source does not say.",
+            "enum": ["FINDER", "REPORTER", "ANALYST"]
+          }
         }
       }
     },

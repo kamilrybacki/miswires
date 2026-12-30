@@ -26,6 +26,12 @@
       "url": "https://www.stepsecurity.io/blog/miou-malicious-mcp-servers-after-disclosure"
     }
   ],
+  "credits": [
+    {
+      "name": "StepSecurity",
+      "type": "REPORTER"
+    }
+  ],
   "database_specific": {
     "kind": "mcp-package",
     "source": {

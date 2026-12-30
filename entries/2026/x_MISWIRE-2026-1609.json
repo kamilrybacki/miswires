@@ -34,6 +34,12 @@
       "url": "https://osv.dev/vulnerability/MAL-2026-22459"
     }
   ],
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "mcp-package",
     "source": {

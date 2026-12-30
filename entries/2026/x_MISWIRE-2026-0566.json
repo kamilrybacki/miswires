@@ -26,6 +26,12 @@
       "url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/"
     }
   ],
+  "credits": [
+    {
+      "name": "JFrog Security Research",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "source": {

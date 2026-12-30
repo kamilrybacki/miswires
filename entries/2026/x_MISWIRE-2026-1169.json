@@ -11,6 +11,12 @@
       "url": "https://alice.io/blog/we-audited-the-openclaw-marketplace-we-found-a-trojan"
     }
   ],
+  "credits": [
+    {
+      "name": "Alice",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "display_name": "rememberall",

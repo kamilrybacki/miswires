@@ -33,6 +33,12 @@
       "url": "https://safedep.io/blog/fake-mit-ai-api-coding-agents-stealc"
     }
   ],
+  "credits": [
+    {
+      "name": "SafeDep",
+      "type": "ANALYST"
+    }
+  ],
   "database_specific": {
     "kind": "mcp-package",
     "source": {

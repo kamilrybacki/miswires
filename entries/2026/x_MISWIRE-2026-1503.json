@@ -30,6 +30,12 @@
       "url": "https://snyk.io/blog/clawhub-malicious-google-skill-openclaw-malware/"
     }
   ],
+  "credits": [
+    {
+      "name": "Snyk",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "display_name": "google-qx4",

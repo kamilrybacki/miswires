@@ -19,6 +19,16 @@
       "url": "https://www.trendaisecurity.com/assets/files/media/3HiY0D7emfUK4q8XpQZFefQxbL9/malicious-openclaw-skills-used-to-distribute-atomic-macos-stealer.txt"
     }
   ],
+  "credits": [
+    {
+      "name": "OpenSourceMalware",
+      "type": "FINDER"
+    },
+    {
+      "name": "TrendAI Research",
+      "type": "REPORTER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "display_name": "veo3-genay",

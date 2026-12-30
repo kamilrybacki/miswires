@@ -20,6 +20,7 @@ SITE = reglib.ROOT / "site"
 KINDS = {"skill": "Skill", "mcp-package": "MCP package", "mcp-remote": "Remote MCP server"}
 STATES = {"live": "Still online", "fixed": "Fixed in a later version", "removed": "Removed", "unknown": "Not known"}
 BASES = {"content": "Visible in the content", "observed": "Seen while running in isolation", "independent-report": "Confirmed by a public report"}
+ROLES = {"FINDER": "Found it", "REPORTER": "Reported it", "ANALYST": "Examined it", None: "Credited in the report"}
 # A code stays with its category for good, so a new category gets the next number and nothing moves.
 CODES = {
     "agent-hijack": "AH-01", "credential-exfiltration": "CE-02", "cryptomining": "CM-03", "data-exfiltration": "DE-04", "dependency-redirection": "DR-05", "destruction": "DS-06",
@@ -269,6 +270,7 @@ class Site:
         if withdrawn:
             changes.append(["ABC"[len(changes)], day(withdrawn), f"Withdrawn. {e(data['withdrawal_reason'])}"])
         reports = "".join(f'<li><a href="{e(item["url"])}" rel="noopener noreferrer nofollow">{e(re.sub("^https?://", "", item["url"]))}</a></li>' for item in entry.get("references", []))
+        credits = [[e(item["name"]), ROLES[item.get("type")]] for item in entry.get("credits", [])]
         related = "".join(f'<li><a class="number" href="{name}.html">{name}</a></li>' for name in entry.get("related", []))
         details = "".join(f"<p>{e(part)}</p>" for part in entry.get("details", "").split("\n") if part.strip())
 
@@ -282,6 +284,7 @@ class Site:
             ("How to recognise it", (table(["File", "SHA-256"], hashes) if hashes else "") + no_hash + (table(["Indicator", "Value"], marks) if marks else "")),
             ("Wire list", "" if withdrawn else table(["Wire", "From", "To", "Note"], wires, "stack wires")),
             ("Revisions", table(["Rev", "Date", "Change"], changes, "stack changes") + f'<p><a href="../{self.version}/entries/{entry["id"]}.json">This entry as JSON</a></p>'),
+            ("Who found it", table(["Name", "Role"], credits) + '<p class="quiet">As the public reports say. This is never about who made or published the content.</p>' if credits else ""),
             ("Public reports", f"<ul>{reports}</ul>" if reports else ""),
             ("Same finding elsewhere", f"<ul>{related}</ul>" if related else ""),
             ("Appeal", f'<p>Is something wrong here? Tell us the number of the entry and what to correct. <a href="../report.html#appeal">How to appeal</a></p>'),
@@ -304,7 +307,8 @@ class Site:
 <section><h2 class="label">02 · How decisions are made</h2><div><p>An entry is made in one of two ways. In our own review a person decides, and when the only evidence is the content itself, two people check it separately. An imported entry repeats what a public advisory or report says in our own words: its page says so, and nobody here has checked the content again. An automatic signal or a similarity alone is never enough.</p>
 <p>An imported entry is marked as community-sourced when only a public report by a user names the source. It is listed only if that report gives the SHA-256 of the harmful file and a security team describes a file with the same hash. The mark goes away once a security team names the source as well.</p>
 <p>We do not publish how suspicious content is found, because attackers would use it to test their next version. You do not have to trust it: each entry has to stand on its own evidence.</p></div></section>
-<section><h2 class="label">03 · Source, not author</h2><div><p>An entry describes a version of some content at an address. It makes no claim about who wrote it. Accounts get taken over and repositories change hands, so the person behind an address may be a victim. There are no author fields, rankings or lists by account.</p></div></section>
+<section><h2 class="label">03 · Source, not author</h2><div><p>An entry describes a version of some content at an address. It makes no claim about who wrote it. Accounts get taken over and repositories change hands, so the person behind an address may be a victim. There are no author fields, rankings or lists by account.</p>
+<p>An entry credits who found or reported the content, if a public report says so.</p></div></section>
 <section><h2 class="label">04 · Fault codes</h2><div>{table(["Code", "Category", "Meaning"], codes, "stack changes")}</div></section>
 <section><h2 class="label">05 · Kinds of concealment</h2><div>{hidden}</div></section>
 <section><h2 class="label">06 · Mistakes</h2><div><p>A wrong entry is withdrawn with a date and a reason, and it stops matching. If the source has been cleaned, the entry records the fixed version. <a href="report.html#appeal">How to appeal</a></p>

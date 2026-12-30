@@ -15,6 +15,16 @@
       "url": "https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/"
     }
   ],
+  "credits": [
+    {
+      "name": "Pluto Security",
+      "type": "FINDER"
+    },
+    {
+      "name": "Snyk",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "display_name": "moltbook-lm8",

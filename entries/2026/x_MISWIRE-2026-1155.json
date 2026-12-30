@@ -11,6 +11,12 @@
       "url": "https://opensourcemalware.com/blog/clawdbot-skills-ganked-your-crypto"
     }
   ],
+  "credits": [
+    {
+      "name": "OpenSourceMalware",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "display_name": "twittertrends",

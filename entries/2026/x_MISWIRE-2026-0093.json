@@ -29,6 +29,20 @@
       "url": "https://www.stepsecurity.io/blog/zotero-mcp-server-pypi-compromised"
     }
   ],
+  "credits": [
+    {
+      "name": "SafeDep",
+      "type": "FINDER"
+    },
+    {
+      "name": "StepSecurity",
+      "type": "REPORTER"
+    },
+    {
+      "name": "Kamil Mańkowski (kam193)",
+      "type": "ANALYST"
+    }
+  ],
   "database_specific": {
     "kind": "mcp-package",
     "source": {

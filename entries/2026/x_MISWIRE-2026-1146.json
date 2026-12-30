@@ -11,6 +11,12 @@
       "url": "https://snyk.io/articles/clawdhub-malicious-campaign-ai-agent-skills/"
     }
   ],
+  "credits": [
+    {
+      "name": "Snyk",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "display_name": "clawdhub1",

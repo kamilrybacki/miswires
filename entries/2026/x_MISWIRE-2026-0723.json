@@ -26,6 +26,12 @@
       "url": "https://hexastrike.com/resources/blog/threat-intelligence/cloned-loaded-and-stolen-how-109-fake-github-repositories-delivered-smartloader-and-stealc/"
     }
   ],
+  "credits": [
+    {
+      "name": "Hexastrike Cybersecurity",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "source": {

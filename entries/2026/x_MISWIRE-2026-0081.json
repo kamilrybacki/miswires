@@ -25,6 +25,12 @@
       "url": "https://osv.dev/vulnerability/MAL-2026-18706"
     }
   ],
+  "credits": [
+    {
+      "name": "OpenSSF: Package Analysis",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "mcp-package",
     "source": {

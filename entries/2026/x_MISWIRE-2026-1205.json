@@ -30,6 +30,16 @@
       "url": "https://www.neo.ai/blog/fake-ai-agent-skills-github-campaign"
     }
   ],
+  "credits": [
+    {
+      "name": "AIR Research Lab",
+      "type": "FINDER"
+    },
+    {
+      "name": "Neo Security",
+      "type": "REPORTER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "source": {

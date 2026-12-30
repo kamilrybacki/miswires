@@ -35,6 +35,12 @@
       "url": "https://research.codelake.dev/advisories/clr-2026-3044-cc-skills-helper"
     }
   ],
+  "credits": [
+    {
+      "name": "codelake Research",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "source": {

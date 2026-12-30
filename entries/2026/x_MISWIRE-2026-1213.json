@@ -38,6 +38,12 @@
       "url": "https://osv.dev/vulnerability/MAL-2026-22370"
     }
   ],
+  "credits": [
+    {
+      "name": "wormsign",
+      "type": "REPORTER"
+    }
+  ],
   "database_specific": {
     "kind": "mcp-package",
     "source": {

@@ -25,6 +25,11 @@
       "url": "https://osv.dev/vulnerability/MAL-2026-19148"
     }
   ],
+  "credits": [
+    {
+      "name": "Amazon Inspector"
+    }
+  ],
   "database_specific": {
     "kind": "mcp-package",
     "source": {

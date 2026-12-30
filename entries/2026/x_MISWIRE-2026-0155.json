@@ -30,6 +30,16 @@
       "url": "https://safedep.io/blog/malicious-agent-skills-skills-sh-infostealer"
     }
   ],
+  "credits": [
+    {
+      "name": "JFrog Security Research",
+      "type": "FINDER"
+    },
+    {
+      "name": "SafeDep",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "source": {

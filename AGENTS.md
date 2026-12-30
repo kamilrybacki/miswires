@@ -45,4 +45,6 @@ When you write `summary`, `details` or `note`:
 - Put only reports into `references`, never the content itself, a mirror of it or a copy in an archive.
 
 Never add an author, an account name as a subject, a score, or the name of a scanner, rule, model or prompt.
+The one exception is `credits`: it names who found or reported the content, as a listed report says. For a `MAL-` record copy the names and
+roles of its `credits`, without contacts. [POLICY.md](POLICY.md#credits) has the rules.
 Never put samples in this repository, not even in an issue or a commit message.

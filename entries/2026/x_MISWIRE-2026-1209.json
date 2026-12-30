@@ -26,6 +26,12 @@
       "url": "https://www.air.security/blog-posts/the-naughty-list"
     }
   ],
+  "credits": [
+    {
+      "name": "AIR Research Lab",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "source": {

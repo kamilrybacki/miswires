@@ -14,6 +14,17 @@ Vulnerabilities, bad practice, broad permissions, spam and disclosed security to
 - A repository address can contain an account name. It is kept only because the entry would be useless without it.
 - There are no author fields, profile links, rankings or lists by account.
 
+## Credits
+
+- `credits` says who found, reported or examined the content, as the reports in `references` say. It never names who made or published it.
+- It names the organisation where there is one. A person is named only if the report or advisory credits that person, or if they
+  published the report themselves, and always by the name used there. Contact details are left out.
+- Naming the tool of a vendor is allowed here, and only here, if the advisory credits it as the finder.
+- `FINDER` needs a report that says so. Whoever only published a report is `REPORTER`. A role that the source does not give is left out.
+- A user behind a community-sourced report is not named. The report is in `references`.
+- Anyone who is named can ask for a correction or for removal, in the same way as an appeal.
+- Adding credits to an older entry does not raise `modified`, because nothing about the finding has changed.
+
 ## Evidence needed
 
 | Evidence | Reviewers |

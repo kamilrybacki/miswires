@@ -2,7 +2,7 @@
 
 **Registry of malicious agent skills and MCP servers.**
 
-A miswire looks like a normal connection but does something else. Each entry names the source and the content, says what it does, and points to the evidence. It never names an author.
+A miswire looks like a normal connection but does something else. Each entry names the source and the content, says what it does, and points to the evidence. It never names an author, and it credits who found the content if a report says so.
 
 **Status:** live at [miswires.fyi](https://miswires.fyi). The entries were imported from public advisories and reports, and an entry that was not checked again here says so.
 

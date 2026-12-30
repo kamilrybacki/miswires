@@ -83,6 +83,11 @@ describes the same file with the same SHA-256 but does not name the source. Look
 report one. The row in `/v1/index.json` has the same field, and `summary` begins with `Community-sourced:`. Every other entry lacks the
 field. A tool that wants only sources named by a security team, an advisory or our own review leaves out the records that have it.
 
+## Who found it
+
+`credits` in an entry names who found, reported or examined the content, as its `references` say. It never names who made or published the
+content. An entry without it only links to the report. Name them when you report an entry, together with the report.
+
 ## The client
 
 `tools/check.py` does all of this and prints JSON. It is in the [repository]({{repository}}) and needs only Python 3.9 or newer, and

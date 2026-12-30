@@ -36,6 +36,24 @@
       "url": "https://www.ox.security/ox-radar/npm/apexacc-audit/"
     }
   ],
+  "credits": [
+    {
+      "name": "Elastic Security Labs (Jia Yu Chan, Daniel Stepanic)",
+      "type": "FINDER"
+    },
+    {
+      "name": "Corgea",
+      "type": "REPORTER"
+    },
+    {
+      "name": "OX Security",
+      "type": "REPORTER"
+    },
+    {
+      "name": "Patrick Duggan, DugganUSA",
+      "type": "REPORTER"
+    }
+  ],
   "database_specific": {
     "kind": "mcp-package",
     "source": {

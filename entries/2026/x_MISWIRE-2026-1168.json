@@ -11,6 +11,12 @@
       "url": "https://www.straiker.ai/blog/built-on-clawhub-spread-on-moltbook-the-new-agent-to-agent-attack-chain"
     }
   ],
+  "credits": [
+    {
+      "name": "Straiker STAR Labs",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "display_name": "bob-p2p-beta",

@@ -54,6 +54,20 @@
       "url": "https://thehackernews.com/2026/10/fake-web3-accelerator-uses-npm-packages.html"
     }
   ],
+  "credits": [
+    {
+      "name": "Elastic Security Labs",
+      "type": "FINDER"
+    },
+    {
+      "name": "Corgea",
+      "type": "REPORTER"
+    },
+    {
+      "name": "GitHub Advisory Database",
+      "type": "REPORTER"
+    }
+  ],
   "database_specific": {
     "kind": "mcp-package",
     "source": {

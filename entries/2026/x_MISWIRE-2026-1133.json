@@ -15,6 +15,16 @@
       "url": "https://unit42.paloaltonetworks.com/openclaw-ai-supply-chain-risk/"
     }
   ],
+  "credits": [
+    {
+      "name": "JFrog Security Research",
+      "type": "FINDER"
+    },
+    {
+      "name": "Palo Alto Networks Unit 42",
+      "type": "REPORTER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "source": {

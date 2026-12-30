@@ -26,6 +26,12 @@
       "url": "https://osv.dev/vulnerability/MAL-2025-190783"
     }
   ],
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "source": {

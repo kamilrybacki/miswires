@@ -30,6 +30,16 @@
       "url": "https://www.island.io/blog/agentbaiting-how-800-fake-ai-skills-and-mcp-servers-delivered-malware"
     }
   ],
+  "credits": [
+    {
+      "name": "Island",
+      "type": "FINDER"
+    },
+    {
+      "name": "fr0gger",
+      "type": "REPORTER"
+    }
+  ],
   "database_specific": {
     "kind": "mcp-package",
     "source": {

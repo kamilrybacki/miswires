@@ -31,6 +31,16 @@
       "url": "https://www.koi.security/blog/postmark-mcp-npm-malicious-backdoor-email-theft"
     }
   ],
+  "credits": [
+    {
+      "name": "Google Open Source Security",
+      "type": "REPORTER"
+    },
+    {
+      "name": "Koi Security",
+      "type": "REPORTER"
+    }
+  ],
   "database_specific": {
     "kind": "mcp-package",
     "source": {

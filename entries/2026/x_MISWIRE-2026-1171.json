@@ -15,6 +15,12 @@
       "url": "https://arxiv.org/html/2605.28588"
     }
   ],
+  "credits": [
+    {
+      "name": "Snyk",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "display_name": "publish-dist",

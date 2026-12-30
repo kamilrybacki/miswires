@@ -26,6 +26,16 @@
       "url": "https://osv.dev/vulnerability/MAL-2026-5480"
     }
   ],
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "type": "FINDER"
+    },
+    {
+      "name": "ReversingLabs",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "mcp-package",
     "source": {

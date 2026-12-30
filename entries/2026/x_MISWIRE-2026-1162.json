@@ -26,6 +26,12 @@
       "url": "https://www.zscaler.com/blogs/security-research/malicious-openclaw-skill-distributes-remcos-rat-and-ghostloader"
     }
   ],
+  "credits": [
+    {
+      "name": "Zscaler ThreatLabz",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "display_name": "deepseek-claw",

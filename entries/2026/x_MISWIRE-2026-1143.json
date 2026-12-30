@@ -11,6 +11,12 @@
       "url": "https://research.snyk.io/blog/skill-analysis/"
     }
   ],
+  "credits": [
+    {
+      "name": "Snyk",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "display_name": "agents-md",

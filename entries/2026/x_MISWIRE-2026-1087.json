@@ -35,6 +35,24 @@
       "url": "https://safedep.io/keyv-npm-supply-chain-compromise/"
     }
   ],
+  "credits": [
+    {
+      "name": "Aikido Security",
+      "type": "FINDER"
+    },
+    {
+      "name": "Amazon Inspector",
+      "type": "FINDER"
+    },
+    {
+      "name": "SafeDep",
+      "type": "FINDER"
+    },
+    {
+      "name": "Socket Threat Research Team",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "skill",
     "source": {

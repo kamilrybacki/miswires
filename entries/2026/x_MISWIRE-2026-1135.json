@@ -26,6 +26,12 @@
       "url": "https://www.pillar.security/blog/deadbugz-currently-active-mcp-supply-chain-campaign"
     }
   ],
+  "credits": [
+    {
+      "name": "Pillar Security",
+      "type": "FINDER"
+    }
+  ],
   "database_specific": {
     "kind": "mcp-package",
     "source": {
