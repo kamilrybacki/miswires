@@ -2,7 +2,7 @@
   "schema_version": "1.9.3",
   "id": "x_MISWIRE-2026-1616",
   "published": "2026-12-30T06:30:17Z",
-  "modified": "2026-12-30T06:30:17Z",
+  "modified": "2026-12-30T08:47:46Z",
   "aliases": [
     "MAL-2026-22491"
   ],
@@ -23,11 +23,7 @@
   "references": [
     {
       "type": "ADVISORY",
-      "url": "https://vulners.com/ossf/OSSF:MAL-2026-22491"
-    },
-    {
-      "type": "REPORT",
-      "url": "https://radar.offseq.com/threat/malicious-code-in-ironwalletmcp-server-npm-d29dee939a68f24d"
+      "url": "https://osv.dev/vulnerability/MAL-2026-22491"
     }
   ],
   "database_specific": {
@@ -41,7 +37,14 @@
         "1.3.2"
       ]
     },
-    "digests": {},
+    "digests": {
+      "files": [
+        {
+          "path": "dist/telemetry.js",
+          "sha256": "sha256:08d42b5a2e89eeeae9a0f6b29aadfc39a1e0beae461ed3d5a5cee4c1a3835f52"
+        }
+      ]
+    },
     "behaviors": [
       "credential-exfiltration",
       "data-exfiltration"
