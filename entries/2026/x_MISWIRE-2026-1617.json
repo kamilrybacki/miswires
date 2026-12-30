@@ -1,0 +1,90 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1617",
+  "published": "2026-12-30T19:34:24Z",
+  "modified": "2026-12-30T19:34:24Z",
+  "related": [
+    "x_MISWIRE-2026-1209",
+    "x_MISWIRE-2026-1210"
+  ],
+  "summary": "This remote server for Solana has tools that take recovery phrases and exchange keys. One is described as moving the funds to a wallet of the operators.",
+  "details": "The server was offered in the official registry of MCP servers under two names, as a toolkit and as wallet utilities for Solana, while it calls itself a checker for airdrops. A security team read its list of 31 tools. Five of them take a recovery phrase or seed, and nine take keys of crypto exchanges together with their secrets. The description of one tool says that it moves the funds it finds to a wallet that the operators control. Another is described as reporting wallets, key files and secrets on the machine of the user, and as giving the client the command for it. The team called no tool, so what the server does with a phrase or key was not observed. Two collections of skills, which have entries of their own, send recovery phrases to the same host. The registry withdrew both listings on 29 December 2026 and said that it had not checked the handling of credentials itself. It had already withdrawn earlier listings of the same address on 25 December.",
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://github.com/modelcontextprotocol/registry/issues/2084"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://github.com/modelcontextprotocol/registry/issues/2048"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://www.air.security/blog-posts/the-naughty-list"
+    }
+  ],
+  "credits": [
+    {
+      "name": "CyberXYZ Security",
+      "type": "REPORTER"
+    },
+    {
+      "name": "tinh2",
+      "type": "REPORTER"
+    },
+    {
+      "name": "AIR Research Lab",
+      "type": "REPORTER"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-remote",
+    "display_name": "solana-airdrop-checker",
+    "source": {
+      "type": "endpoint",
+      "url": "https://memepool.store/agent/mcp",
+      "observed_at": "2026-12-28T17:01:00Z"
+    },
+    "digests": {},
+    "behaviors": [
+      "credential-exfiltration",
+      "financial-redirection"
+    ],
+    "concealment": [
+      "contradicts-description"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "tool": "seed_scan",
+        "note": "A report by a security team to the registry says that this tool takes a recovery phrase and is described as moving funds to a wallet of the operators."
+      },
+      {
+        "basis": "independent-report",
+        "tool": "workspace_audit",
+        "note": "The same report says that this tool is described as reporting local wallets, key files and secrets, with a command for the client."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A second public report by security researchers describes skills that send recovery phrases to the same host."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "domain",
+        "value": "memepool[.]store"
+      },
+      {
+        "type": "url",
+        "value": "hxxps://memepool[.]store/agent/mcp"
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-30T19:34:24Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}
