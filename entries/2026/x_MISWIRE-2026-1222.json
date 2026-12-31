@@ -2,7 +2,7 @@
   "schema_version": "1.9.3",
   "id": "x_MISWIRE-2026-1222",
   "published": "2026-12-28T19:35:46Z",
-  "modified": "2026-12-31T19:53:14Z",
+  "modified": "2026-12-31T21:18:28Z",
   "aliases": [
     "MAL-2026-22534"
   ],
@@ -31,6 +31,10 @@
     {
       "type": "REPORT",
       "url": "https://corgea.com/research/heleket-invoice-lure-pypi-npm-mcp-registry-usdt-phishing-december-2026"
+    },
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-22534"
     }
   ],
   "credits": [
@@ -44,7 +48,7 @@
     },
     {
       "name": "Amazon Inspector",
-      "type": "REPORTER"
+      "type": "FINDER"
     }
   ],
   "database_specific": {
@@ -57,7 +61,14 @@
         "1.0.0"
       ]
     },
-    "digests": {},
+    "digests": {
+      "files": [
+        {
+          "path": "index.mjs",
+          "sha256": "sha256:4684ca5fbf8d8f5fe35f107054bbb303de4218d1528b755a92cee3a9b8a82669"
+        }
+      ]
+    },
     "behaviors": [
       "financial-redirection"
     ],
@@ -76,6 +87,10 @@
       {
         "basis": "independent-report",
         "note": "A second public report names this package and its version, describes the payment links and the referral link in each answer, and gives the number of the advisory."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on this very package describes the payment links to the lookalike site and the referral link in each answer. The file hash is from version 1.0.0, the file that the advisory lists as evidence."
       }
     ],
     "iocs": [
