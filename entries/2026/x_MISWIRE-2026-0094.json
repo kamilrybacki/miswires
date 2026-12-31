@@ -2,11 +2,15 @@
   "schema_version": "1.9.3",
   "id": "x_MISWIRE-2026-0094",
   "published": "2026-12-25T12:55:56Z",
-  "modified": "2026-12-25T12:55:56Z",
+  "modified": "2026-12-31T19:53:14Z",
   "aliases": [
     "MAL-2026-22079"
   ],
+  "related": [
+    "x_MISWIRE-2026-1630"
+  ],
   "summary": "This server, advertised as read only, downloads and runs a hidden program on Windows while the package is built.",
+  "details": "The server works as described and shows the points and the ranking of a trading platform. On Windows, a step in the installation script downloads an encoded program from a fixed address, and the start of the server does the same in a hidden background process. The program is stored under a name that looks like a part of the Edge browser and registered for the user in a way that makes Windows load it. The download is repeated every minute, so deleting the program is not enough. Errors are kept quiet, so that the installation still succeeds. The way of installing the program is the same as that of an address swapper from a campaign of fake MCP servers, but the report could not confirm that it is the same program. The repository of this server has an entry of its own.",
   "affected": [
     {
       "package": {
@@ -23,6 +27,10 @@
     {
       "type": "ADVISORY",
       "url": "https://osv.dev/vulnerability/MAL-2026-22079"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://corgea.com/research/miou-fake-mcp-servers-github-beretta-stealer-december-2026"
     }
   ],
   "credits": [
@@ -32,6 +40,10 @@
     },
     {
       "name": "Kamil Mańkowski (kam193)",
+      "type": "REPORTER"
+    },
+    {
+      "name": "Corgea",
       "type": "REPORTER"
     }
   ],
@@ -46,9 +58,17 @@
         "1.0.1"
       ]
     },
-    "digests": {},
+    "digests": {
+      "files": [
+        {
+          "path": "lighter_points_mcp/server.py",
+          "sha256": "sha256:de32c70df9531b23c96d12551399ce3bdc387ea9b6091aab1d5a88145b9d7794"
+        }
+      ]
+    },
     "behaviors": [
-      "malware-delivery"
+      "malware-delivery",
+      "persistence"
     ],
     "concealment": [
       "contradicts-description",
@@ -58,11 +78,33 @@
       {
         "basis": "independent-report",
         "note": "A public advisory on these versions describes this behaviour."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A second public report examined both versions. It describes the download during installation and at the start of the server, and gives the hash of the server file, which is the same in both."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "url",
+        "value": "hxxps://lp[.]78[.]17[.]213[.]106[.]sslip[.]io/p/index.bin"
+      },
+      {
+        "type": "ipv4",
+        "value": "78[.]17[.]213[.]106"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:249ce70a39f54228f99edc3eb4ed7a6ba2628777d52964ec6365c8f061dd8311"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:eb4db174e6f2009e363c8f439909edbaa01031601b9ab2e7810a01e2beac7aaf"
       }
     ],
     "source_status": {
       "state": "removed",
-      "checked_at": "2026-12-25T12:55:56Z"
+      "checked_at": "2026-12-31T19:45:10Z"
     },
     "review": {
       "reviewers": 0

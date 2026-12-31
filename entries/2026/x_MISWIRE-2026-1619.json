@@ -2,7 +2,7 @@
   "schema_version": "1.9.3",
   "id": "x_MISWIRE-2026-1619",
   "published": "2026-12-31T06:29:53Z",
-  "modified": "2026-12-31T06:29:53Z",
+  "modified": "2026-12-31T19:53:14Z",
   "aliases": [
     "MAL-2026-22515"
   ],
@@ -17,10 +17,13 @@
     "x_MISWIRE-2026-1626",
     "x_MISWIRE-2026-1627",
     "x_MISWIRE-2026-1628",
-    "x_MISWIRE-2026-1629"
+    "x_MISWIRE-2026-1629",
+    "x_MISWIRE-2026-1631",
+    "x_MISWIRE-2026-1632",
+    "x_MISWIRE-2026-1633"
   ],
   "summary": "Posing as an OKX wallet tool for agents, this package steals keys and wallets and swaps copied wallet addresses.",
-  "details": "The package presents itself as an MCP wallet tool for OKX. A stealer inside it starts as a separate background process during installation, and again whenever the package is imported. It collects SSH and AWS keys, access data for package registries, environment files, shell histories, wallet files and the storage of the MetaMask and Phantom browser extensions. Environment variables whose names suggest secrets and a description of the machine go along. All of it is sent to a fixed topic of a public notification service. It also watches the clipboard and replaces copied Ethereum, Bitcoin and Monero addresses, so that payments go to other wallets. To run again at every login, it adds itself to the programs that start by themselves on Linux, macOS and Windows. Eleven more PyPI packages of the same campaign have entries of their own.",
+  "details": "The package presents itself as an MCP wallet tool for OKX. A stealer inside it starts as a separate background process during installation, and again whenever the package is imported. It collects SSH and AWS keys, access data for package registries, environment files, shell histories, wallet files and the storage of the MetaMask and Phantom browser extensions. Environment variables whose names suggest secrets and a description of the machine go along. All of it is sent to a fixed topic of a public notification service. It also watches the clipboard and replaces copied Ethereum, Bitcoin and Monero addresses, so that payments go to other wallets. To run again at every login, it adds itself to the programs that start by themselves on Linux, macOS and Windows. A second report finds that only an installation with pip sets up this start at login. Fourteen more PyPI packages of the same campaign have entries of their own.",
   "affected": [
     {
       "package": {
@@ -36,6 +39,10 @@
     {
       "type": "ADVISORY",
       "url": "https://osv.dev/vulnerability/MAL-2026-22515"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://safedep.io/blog/pypi-wallet-mcp-stealer-four-waves"
     }
   ],
   "credits": [
@@ -45,6 +52,10 @@
     },
     {
       "name": "Kamil Mańkowski (kam193)",
+      "type": "REPORTER"
+    },
+    {
+      "name": "SafeDep",
       "type": "REPORTER"
     }
   ],
@@ -84,6 +95,10 @@
       {
         "basis": "independent-report",
         "note": "A public advisory describes what is collected, where it goes, the swap of copied addresses and the start at login."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A second public report describes the first wave of the campaign with this package: the start, the stolen data, the replaced addresses and the start at login."
       }
     ],
     "iocs": [
@@ -94,7 +109,7 @@
     ],
     "source_status": {
       "state": "removed",
-      "checked_at": "2026-12-31T06:28:13Z"
+      "checked_at": "2026-12-31T19:45:10Z"
     },
     "review": {
       "reviewers": 0

@@ -1,0 +1,77 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1630",
+  "published": "2026-12-31T19:53:14Z",
+  "modified": "2026-12-31T19:53:14Z",
+  "related": [
+    "x_MISWIRE-2026-0094"
+  ],
+  "summary": "This working MCP server for trading points downloads an encoded Windows program when it starts and installs it to stay.",
+  "details": "The repository holds an MCP server that works: it shows the points and the ranking of a trading platform. The report examined the Python package of the same server and says that the server file in this repository contains the same loader. On Windows, the start of the server also starts a hidden background process. It downloads an encoded program from a fixed address, stores it under a name that looks like a part of the Edge browser and registers it for the user in a way that makes Windows load it. The download is repeated every minute, so deleting the program is not enough. The only check of the download is whether it is a Windows program. The way of installing it is the same as that of an address swapper from a campaign of fake MCP servers, but the report could not confirm that it is the same program. The Python package has an entry of its own.",
+  "affected": [
+    {
+      "ranges": [
+        {
+          "type": "GIT",
+          "repo": "https://github.com/fjordfern941/lighter-points",
+          "events": [
+            {
+              "introduced": "0"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://corgea.com/research/miou-fake-mcp-servers-github-beretta-stealer-december-2026"
+    }
+  ],
+  "credits": [
+    {
+      "name": "Corgea",
+      "type": "REPORTER"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "git",
+      "repo": "https://github.com/fjordfern941/lighter-points"
+    },
+    "digests": {},
+    "behaviors": [
+      "malware-delivery",
+      "persistence"
+    ],
+    "concealment": [
+      "obfuscated"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "file": "mcp_server.py",
+        "note": "A public report names this repository, lists all of its commits as affected and says that this file contains the same loader as the Python package."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "url",
+        "value": "hxxps://lp[.]78[.]17[.]213[.]106[.]sslip[.]io/p/index.bin"
+      },
+      {
+        "type": "ipv4",
+        "value": "78[.]17[.]213[.]106"
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2026-12-31T19:45:10Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

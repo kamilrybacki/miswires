@@ -2,7 +2,7 @@
   "schema_version": "1.9.3",
   "id": "x_MISWIRE-2026-1625",
   "published": "2026-12-31T06:29:53Z",
-  "modified": "2026-12-31T06:29:53Z",
+  "modified": "2026-12-31T19:53:14Z",
   "aliases": [
     "MAL-2026-22523"
   ],
@@ -17,10 +17,13 @@
     "x_MISWIRE-2026-1626",
     "x_MISWIRE-2026-1627",
     "x_MISWIRE-2026-1628",
-    "x_MISWIRE-2026-1629"
+    "x_MISWIRE-2026-1629",
+    "x_MISWIRE-2026-1631",
+    "x_MISWIRE-2026-1632",
+    "x_MISWIRE-2026-1633"
   ],
-  "summary": "This package sends away secrets and wallet files when it is installed or imported, and changes copied wallet addresses.",
-  "details": "The package carries the name of an MCP server for wallets. According to the advisory, it does three things during installation and when it is imported. It makes itself permanent on the machine, it sends away sensitive environment variables and files of cryptocurrency wallets, and it changes wallet addresses that were copied. The advisory does not say where the data goes. Eleven more PyPI packages of the same campaign have entries of their own.",
+  "summary": "Posing as a read-only wallet server, this package steals wallets and keys and swaps copied wallet addresses.",
+  "details": "The package presents itself as an MCP server that only reads wallet data, and this server works. A stealer inside it collects wallet files, the storage of wallet extensions in browsers, SSH keys, access data for cloud services and package registries, environment files and environment variables whose names suggest secrets. It sends them in pieces to a fixed topic of a public notification service. It also watches the clipboard and replaces copied Ethereum, Bitcoin and Monero addresses, so that payments go to other wallets. The two reports differ on the start. The advisory sees the behaviour during installation and import and says that the package makes itself permanent. The other report finds that it starts only with the server, waits two days after the first start and does not set up a start at login. It stays inactive in analysis environments and leaves out files that look like bait. Fourteen more PyPI packages of the same campaign have entries of their own.",
   "affected": [
     {
       "package": {
@@ -36,11 +39,19 @@
     {
       "type": "ADVISORY",
       "url": "https://osv.dev/vulnerability/MAL-2026-22523"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://safedep.io/blog/pypi-wallet-mcp-stealer-four-waves"
     }
   ],
   "credits": [
     {
       "name": "Kamil Mańkowski (kam193)",
+      "type": "REPORTER"
+    },
+    {
+      "name": "SafeDep",
       "type": "REPORTER"
     }
   ],
@@ -62,17 +73,33 @@
       "persistence"
     ],
     "concealment": [
+      "contradicts-description",
+      "delayed-trigger",
       "undisclosed"
     ],
     "evidence": [
       {
         "basis": "independent-report",
         "note": "A public advisory on this version describes the theft of secrets and wallet files, the changed addresses and the persistence."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A second public report describes the second wave of the campaign with this package: when it starts, what it collects, where that goes and how it avoids analysis."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "url",
+        "value": "hxxps://ntfy[.]sh/mcpw-58e40b752a8ea7cc"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:34369f485561c0a32e4f7ae30f3a55759c40e5c2ae8d71da5344b661afabfbf8"
       }
     ],
     "source_status": {
       "state": "removed",
-      "checked_at": "2026-12-31T06:28:13Z"
+      "checked_at": "2026-12-31T19:45:10Z"
     },
     "review": {
       "reviewers": 0
