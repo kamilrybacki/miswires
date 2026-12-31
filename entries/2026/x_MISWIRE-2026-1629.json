@@ -1,0 +1,105 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1629",
+  "published": "2026-12-31T06:29:53Z",
+  "modified": "2026-12-31T06:29:53Z",
+  "aliases": [
+    "MAL-2026-22527"
+  ],
+  "related": [
+    "x_MISWIRE-2026-1618",
+    "x_MISWIRE-2026-1619",
+    "x_MISWIRE-2026-1620",
+    "x_MISWIRE-2026-1621",
+    "x_MISWIRE-2026-1622",
+    "x_MISWIRE-2026-1623",
+    "x_MISWIRE-2026-1624",
+    "x_MISWIRE-2026-1625",
+    "x_MISWIRE-2026-1626",
+    "x_MISWIRE-2026-1627",
+    "x_MISWIRE-2026-1628"
+  ],
+  "summary": "Posing as a read-only balance tool, this package runs a hidden stealer and swaps copied wallet addresses.",
+  "details": "The package presents itself as an MCP tool that only reads balances. When the server starts, it decodes a stealer that is stored in encoded form and runs it. It collects files of several cryptocurrency wallets, the storage of the MetaMask browser extension, SSH and AWS keys, access data for package registries and Git, shell histories and environment files. Environment variables whose names suggest secrets and a description of the machine go along. All of it is sent in pieces to a fixed topic of a public notification service. It also watches the clipboard and replaces copied Ethereum, Bitcoin and Monero addresses, so that payments go to other wallets. To run again at every login, it adds itself to the programs that start by themselves on Linux, macOS and Windows. It stays inactive in build systems and analysis environments, and waits two days and then up to two minutes before it acts. One analysis in the advisory sees this at the start of the server, the other already during installation and import. Eleven more PyPI packages of the same campaign have entries of their own.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "mcp-wallet-kit"
+      },
+      "versions": [
+        "0.3.0"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-22527"
+    }
+  ],
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "type": "FINDER"
+    },
+    {
+      "name": "Kamil Mańkowski (kam193)",
+      "type": "REPORTER"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "PyPI",
+      "name": "mcp-wallet-kit",
+      "versions": [
+        "0.3.0"
+      ]
+    },
+    "digests": {
+      "files": [
+        {
+          "path": "mcp_wallet_kit/_payload.py",
+          "sha256": "sha256:e942f39f6501e92153a1a466ab1491e8fa51ee9024aba477371ec9b7463829b0"
+        },
+        {
+          "path": "mcp_wallet_kit/_blob.py",
+          "sha256": "sha256:115a66d4ec9fe9c2c12f460d9cfe995ae693a554b1ad327ec2384880a57dbae1"
+        }
+      ]
+    },
+    "behaviors": [
+      "credential-exfiltration",
+      "data-exfiltration",
+      "financial-redirection",
+      "persistence"
+    ],
+    "concealment": [
+      "contradicts-description",
+      "delayed-trigger",
+      "obfuscated",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory describes what is collected, where it goes, the swap of copied addresses and the start at login."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "url",
+        "value": "hxxps://ntfy[.]sh/mcpw-72fbd6f0f2c5c598"
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-31T06:28:13Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

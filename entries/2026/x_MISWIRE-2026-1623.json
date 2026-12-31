@@ -1,0 +1,81 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2026-1623",
+  "published": "2026-12-31T06:29:53Z",
+  "modified": "2026-12-31T06:29:53Z",
+  "aliases": [
+    "MAL-2026-22521"
+  ],
+  "related": [
+    "x_MISWIRE-2026-1618",
+    "x_MISWIRE-2026-1619",
+    "x_MISWIRE-2026-1620",
+    "x_MISWIRE-2026-1621",
+    "x_MISWIRE-2026-1622",
+    "x_MISWIRE-2026-1624",
+    "x_MISWIRE-2026-1625",
+    "x_MISWIRE-2026-1626",
+    "x_MISWIRE-2026-1627",
+    "x_MISWIRE-2026-1628",
+    "x_MISWIRE-2026-1629"
+  ],
+  "summary": "This package sends away secrets and wallet files when it is installed or imported, and changes copied wallet addresses.",
+  "details": "The package carries the name of an MCP server for wallets. According to the advisory, it does three things during installation and when it is imported. It makes itself permanent on the machine, it sends away sensitive environment variables and files of cryptocurrency wallets, and it changes wallet addresses that were copied. The advisory does not say where the data goes. Eleven more PyPI packages of the same campaign have entries of their own.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "okx-wallet-mcp"
+      },
+      "versions": [
+        "0.2.0"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-22521"
+    }
+  ],
+  "credits": [
+    {
+      "name": "Kamil Mańkowski (kam193)",
+      "type": "REPORTER"
+    }
+  ],
+  "database_specific": {
+    "kind": "mcp-package",
+    "source": {
+      "type": "package",
+      "ecosystem": "PyPI",
+      "name": "okx-wallet-mcp",
+      "versions": [
+        "0.2.0"
+      ]
+    },
+    "digests": {},
+    "behaviors": [
+      "credential-exfiltration",
+      "data-exfiltration",
+      "financial-redirection",
+      "persistence"
+    ],
+    "concealment": [
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public advisory on this version describes the theft of secrets and wallet files, the changed addresses and the persistence."
+      }
+    ],
+    "source_status": {
+      "state": "removed",
+      "checked_at": "2026-12-31T06:28:13Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}
