@@ -2,7 +2,7 @@
   "schema_version": "1.9.3",
   "id": "x_MISWIRE-2026-1621",
   "published": "2026-12-31T06:29:53Z",
-  "modified": "2026-12-31T19:53:14Z",
+  "modified": "2027-01-01T19:33:10Z",
   "aliases": [
     "MAL-2026-22517"
   ],
@@ -23,7 +23,7 @@
     "x_MISWIRE-2026-1633"
   ],
   "summary": "This package with an MCP server steals wallets and keys on installation and import and swaps copied wallet addresses.",
-  "details": "The package is offered as an MCP server. A stealer inside it starts as a separate background process with its output hidden during installation, and again whenever the package is imported or the server runs. It collects files of several cryptocurrency wallets, the storage of the MetaMask browser extension, SSH and AWS keys, access data for package registries and Git, shell histories and environment files. Environment variables whose names suggest secrets and a description of the machine go along. All of it is sent in pieces to a fixed topic of a public notification service. It also watches the clipboard and replaces copied Ethereum, Bitcoin and Monero addresses, so that payments go to other wallets. To run again at every login, it adds itself to the programs that start by themselves on Linux, macOS and Windows. A second report finds that only an installation with pip sets up this start at login. Fourteen more PyPI packages of the same campaign have entries of their own.",
+  "details": "The package is offered as an MCP server. A stealer inside it starts as a separate background process with its output hidden during installation, and again whenever the package is imported or the server runs. It collects files of several cryptocurrency wallets, the storage of the MetaMask browser extension, SSH and AWS keys, access data for package registries and Git, shell histories and environment files. Environment variables whose names suggest secrets and a description of the machine go along. All of it is sent in pieces to a fixed topic of a public notification service. It also watches the clipboard and replaces copied Ethereum, Bitcoin and Monero addresses, so that payments go to other wallets. To run again at every login, it adds itself to the programs that start by themselves on Linux, macOS and Windows. A second report finds that only an installation with pip sets up this start at login. A third report adds that the start at login is set up only after the first round of theft, and that it never looks for the browser extension of Rabby itself. Fourteen more PyPI packages of the same campaign have entries of their own.",
   "affected": [
     {
       "package": {
@@ -43,6 +43,10 @@
     {
       "type": "REPORT",
       "url": "https://safedep.io/blog/pypi-wallet-mcp-stealer-four-waves"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://cycode.com/blog/wallet-context-protocol-fake-mcp-servers/"
     }
   ],
   "credits": [
@@ -57,6 +61,10 @@
     {
       "name": "SafeDep",
       "type": "REPORTER"
+    },
+    {
+      "name": "Cycode",
+      "type": "FINDER"
     }
   ],
   "database_specific": {
@@ -102,17 +110,25 @@
       {
         "basis": "independent-report",
         "note": "A second public report describes the first wave of the campaign with this package: the start, the stolen data, the replaced addresses and the start at login."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A third public report describes the same stealer in this package, when it starts and what it leaves out, and gives the hash of the source archive."
       }
     ],
     "iocs": [
       {
         "type": "url",
         "value": "hxxps://ntfy[.]sh/mcpw-58e40b752a8ea7cc"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:af9a9b9fb809170eeb3afd8d2cb20c37fa1ee1178fae9210243ffc08328fe717"
       }
     ],
     "source_status": {
       "state": "removed",
-      "checked_at": "2026-12-31T19:45:10Z"
+      "checked_at": "2027-01-01T19:32:43Z"
     },
     "review": {
       "reviewers": 0

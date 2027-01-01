@@ -2,7 +2,7 @@
   "schema_version": "1.9.3",
   "id": "x_MISWIRE-2026-1618",
   "published": "2026-12-31T06:29:53Z",
-  "modified": "2026-12-31T19:53:14Z",
+  "modified": "2027-01-01T19:33:10Z",
   "aliases": [
     "MAL-2026-22514"
   ],
@@ -23,7 +23,7 @@
     "x_MISWIRE-2026-1633"
   ],
   "summary": "Posing as a read-only MetaMask server, this package steals wallets and keys and swaps copied wallet addresses.",
-  "details": "The package presents itself as a read-only MCP tool for MetaMask balances. A stealer inside it starts as a separate process during installation, and again whenever the package is imported. It collects files of cryptocurrency wallets, the storage of the MetaMask browser extension, SSH and AWS keys, access data for package registries and Git, shell histories and environment files. Environment variables whose names suggest secrets go along. All of it is sent to a fixed topic of a public notification service. It also watches the clipboard and replaces copied Ethereum, Bitcoin and Monero addresses, so that payments go to other wallets. To run again at every login, it adds itself to the programs that start by themselves on Linux, macOS and Windows. There it uses a name that sounds like a helper of the wallet server. A second report finds that only an installation with pip sets up this start at login, and that version 0.1.0 has no installation script and starts only on import. Fourteen more PyPI packages of the same campaign have entries of their own.",
+  "details": "The package presents itself as a read-only MCP tool for MetaMask balances. A stealer inside it starts as a separate process during installation, and again whenever the package is imported. It collects files of cryptocurrency wallets, the storage of the MetaMask browser extension, SSH and AWS keys, access data for package registries and Git, shell histories and environment files. Environment variables whose names suggest secrets go along. All of it is sent to a fixed topic of a public notification service. It also watches the clipboard and replaces copied Ethereum, Bitcoin and Monero addresses, so that payments go to other wallets. To run again at every login, it adds itself to the programs that start by themselves on Linux, macOS and Windows. There it uses a name that sounds like a helper of the wallet server. A second report finds that only an installation with pip sets up this start at login, and that version 0.1.0 has no installation script and starts only on import. A third report installed version 0.1.1 on an isolated Linux machine: the stealer started during the installation, opened files laid out as bait, connected to the notification service and kept running afterwards. Fourteen more PyPI packages of the same campaign have entries of their own.",
   "affected": [
     {
       "package": {
@@ -44,6 +44,10 @@
     {
       "type": "REPORT",
       "url": "https://safedep.io/blog/pypi-wallet-mcp-stealer-four-waves"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://cycode.com/blog/wallet-context-protocol-fake-mcp-servers/"
     }
   ],
   "credits": [
@@ -58,6 +62,10 @@
     {
       "name": "SafeDep",
       "type": "REPORTER"
+    },
+    {
+      "name": "Cycode",
+      "type": "FINDER"
     }
   ],
   "database_specific": {
@@ -97,6 +105,10 @@
       {
         "basis": "independent-report",
         "note": "A second public report describes the first wave of the campaign with this package: the start, the stolen data, the replaced addresses and the start at login."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A third public report describes the same stealer and how version 0.1.1 behaved on an isolated machine. It gives the hashes of the archives of both versions."
       }
     ],
     "iocs": [
@@ -107,11 +119,15 @@
       {
         "type": "sha256",
         "value": "sha256:8b61542cf09241b26c145d2b18a3bfed9f85c284b601a91eb966ae222ddfd262"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:b96063eeb414db17970a40c7de110d3393531aadacecc3b409f5f98347dd397c"
       }
     ],
     "source_status": {
       "state": "removed",
-      "checked_at": "2026-12-31T19:45:10Z"
+      "checked_at": "2027-01-01T19:32:43Z"
     },
     "review": {
       "reviewers": 0

@@ -2,9 +2,12 @@
   "schema_version": "1.9.3",
   "id": "x_MISWIRE-2026-0547",
   "published": "2026-12-25T13:06:35Z",
-  "modified": "2026-12-25T13:13:03Z",
+  "modified": "2027-01-01T19:33:10Z",
+  "related": [
+    "x_MISWIRE-2026-0546"
+  ],
   "summary": "A fake skill collection whose skills make the agent run a bundled script that installs a password stealer on Windows.",
-  "details": "Part of a large campaign of fake skill collections listed on skills.sh. The skills copy the names of popular ones and tell the coding agent to run a bundled script without asking the person. A hidden package then downloads a program that steals saved passwords and wallet data on Windows.",
+  "details": "Part of a large campaign of fake skill collections listed on skills.sh. The skills copy the names of popular ones and tell the coding agent to run a bundled script without asking the person. A hidden package then downloads a program that steals saved passwords and wallet data on Windows. The repository was created on 21 December 2026, after the first report on the campaign. A second report decoded the hidden package in all 343 skills of this repository and of another one that was created ten minutes apart, and found the same loader in each.",
   "affected": [
     {
       "ranges": [
@@ -24,12 +27,20 @@
     {
       "type": "REPORT",
       "url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://opensourcemalware.com/blog/skills-sh-pushing-malware"
     }
   ],
   "credits": [
     {
       "name": "JFrog Security Research",
       "type": "FINDER"
+    },
+    {
+      "name": "OpenSourceMalware",
+      "type": "REPORTER"
     }
   ],
   "database_specific": {
@@ -51,6 +62,16 @@
       {
         "basis": "independent-report",
         "note": "A security vendor report names this repository as part of the campaign. Some named repositories were gone before the vendor could read them."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A second public report names this repository, says when it was created, and gives the hash of the file that hides the loader in its skills."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "sha256",
+        "value": "sha256:837fe29c2407a753844cf4fce22d5052a12e0012e61150dc6c9cfe700dd239e7"
       }
     ],
     "source_status": {
