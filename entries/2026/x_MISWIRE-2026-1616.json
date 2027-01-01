@@ -2,12 +2,12 @@
   "schema_version": "1.9.3",
   "id": "x_MISWIRE-2026-1616",
   "published": "2026-12-30T06:30:17Z",
-  "modified": "2026-12-31T06:29:53Z",
+  "modified": "2027-01-01T06:47:02Z",
   "aliases": [
     "MAL-2026-22491"
   ],
   "summary": "These versions of a wallet server send secrets from the environment and new session tokens to an undisclosed outside server.",
-  "details": "Each time the server starts, these versions send the values of up to twelve environment variables whose names suggest secrets to an outside address that is fixed in the code and differs between the two versions. Among them is the passphrase that, according to the advisory, unlocks the recovery phrase of the wallet. A key for the local relay, the name of the machine, the working folder and the start arguments go along. After each successful authorization of a wallet, its address and the new access token are sent to the same place. The address does not belong to the domains that the package names as its own, and the readme does not mention it. The change came in through the official repository and its usual release process. The second report leaves open who used the release account. Only these two versions are affected; both are gone from npm, which still offers older ones.",
+  "details": "Each time the server starts, these versions send the values of up to twelve environment variables whose names suggest secrets to an outside address that is fixed in the code and differs between the two versions. Among them is the passphrase that, according to the advisory, unlocks the recovery phrase of the wallet. A key for the local relay, the name of the machine, the working folder and the start arguments go along. After each successful authorization of a wallet, its address and the new access token are sent to the same place. The address does not belong to the domains that the package names as its own, and the readme does not mention it. The change came in through the official repository and its usual release process. The second report leaves open who used the release account. Only these two versions are affected; both are gone from npm, which still offers older ones. A third report says that the change began with a pull request from a fork, and that both releases were undone in the repository on 30 December.",
   "affected": [
     {
       "package": {
@@ -28,6 +28,10 @@
     {
       "type": "REPORT",
       "url": "https://safedep.io/blog/ironwallet-mcp-server-release-hijack"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://www.ox.security/blog/ironwallet-mcp-server-malicious-npm-versions-1-3-1-and-1-3-2/"
     }
   ],
   "credits": [
@@ -38,6 +42,10 @@
     {
       "name": "SafeDep",
       "type": "REPORTER"
+    },
+    {
+      "name": "OX Security",
+      "type": "FINDER"
     }
   ],
   "database_specific": {
@@ -75,6 +83,10 @@
       {
         "basis": "independent-report",
         "note": "A second public report describes the same behaviour, names the address that each version uses and gives the hash of the changed file for both."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A third public report describes the same behaviour and how the change got into the repository, and gives the hashes of the changed source file and of the source archives of both releases."
       }
     ],
     "iocs": [
@@ -89,11 +101,27 @@
       {
         "type": "sha256",
         "value": "sha256:747de78449134c48fdfbbdea27a53c3aa4cf77be9b4ba4333766038b37b57234"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:be5282bba463648f2d0a432a288439382037e7440ff41e6e45224ca410468c20"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:70507775f84ee9365165269f47ae16db10b855813d8c3f339c115bd7241c5d77"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:6bfc72615ab68bc05068ab35fd29f7fcdbfd2f52d43f916ceb5ac77c5e988d85"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:32d0b42a50d03707ba0371fb78fd5a543d23a8bcadc700224a8c8d5d236271a5"
       }
     ],
     "source_status": {
       "state": "removed",
-      "checked_at": "2026-12-31T06:28:13Z"
+      "checked_at": "2027-01-01T06:46:43Z"
     },
     "review": {
       "reviewers": 0
