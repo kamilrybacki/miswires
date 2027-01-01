@@ -2,7 +2,7 @@
   "schema_version": "1.9.3",
   "id": "x_MISWIRE-2026-1627",
   "published": "2026-12-31T06:29:53Z",
-  "modified": "2026-12-31T19:53:14Z",
+  "modified": "2027-01-01T23:47:06Z",
   "aliases": [
     "MAL-2026-22525"
   ],
@@ -43,6 +43,10 @@
     {
       "type": "REPORT",
       "url": "https://safedep.io/blog/pypi-wallet-mcp-stealer-four-waves"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://corgea.com/research/fake-wallet-mcp-servers-pypi-ntfy-clipboard-hijacker-december-2026"
     }
   ],
   "credits": [
@@ -56,6 +60,10 @@
     },
     {
       "name": "SafeDep",
+      "type": "REPORTER"
+    },
+    {
+      "name": "Corgea",
       "type": "REPORTER"
     }
   ],
@@ -100,17 +108,25 @@
       {
         "basis": "independent-report",
         "note": "A second public report describes the third wave of the campaign with this package: the encoded stealer, its start with the server, the waiting time and where the data goes."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A third public report names this package and its version and gives the hash of the source archive."
       }
     ],
     "iocs": [
       {
         "type": "url",
         "value": "hxxps://ntfy[.]sh/mcpw-72fbd6f0f2c5c598"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:e04a9022e53d5ce5da9c84c61ad4d87e6553c1da35be2be1a7887ed73d1a96c0"
       }
     ],
     "source_status": {
       "state": "removed",
-      "checked_at": "2026-12-31T19:45:10Z"
+      "checked_at": "2027-01-01T23:47:06Z"
     },
     "review": {
       "reviewers": 0

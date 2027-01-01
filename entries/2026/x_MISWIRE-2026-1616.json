@@ -2,7 +2,7 @@
   "schema_version": "1.9.3",
   "id": "x_MISWIRE-2026-1616",
   "published": "2026-12-30T06:30:17Z",
-  "modified": "2027-01-01T06:47:02Z",
+  "modified": "2027-01-01T23:47:36Z",
   "aliases": [
     "MAL-2026-22491"
   ],
@@ -32,6 +32,10 @@
     {
       "type": "REPORT",
       "url": "https://www.ox.security/blog/ironwallet-mcp-server-malicious-npm-versions-1-3-1-and-1-3-2/"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://corgea.com/research/ironwallet-mcp-server-npm-release-credential-exfiltration-december-2026"
     }
   ],
   "credits": [
@@ -46,6 +50,10 @@
     {
       "name": "OX Security",
       "type": "FINDER"
+    },
+    {
+      "name": "Corgea",
+      "type": "REPORTER"
     }
   ],
   "database_specific": {
@@ -87,6 +95,10 @@
       {
         "basis": "independent-report",
         "note": "A third public report describes the same behaviour and how the change got into the repository, and gives the hashes of the changed source file and of the source archives of both releases."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A fourth public report describes the same behaviour and gives the hashes of the npm archives of both versions."
       }
     ],
     "iocs": [
@@ -117,6 +129,14 @@
       {
         "type": "sha256",
         "value": "sha256:32d0b42a50d03707ba0371fb78fd5a543d23a8bcadc700224a8c8d5d236271a5"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:16aff28fa5a740c4f94b141be24a4fcda55ff49a0a338a1631c69fbbae5f3032"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:2dc5f267f5e3d8af0baba0545a0440ec9af17d62f4d054f2e7f930076431c8e1"
       }
     ],
     "source_status": {

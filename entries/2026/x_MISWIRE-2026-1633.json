@@ -2,7 +2,7 @@
   "schema_version": "1.9.3",
   "id": "x_MISWIRE-2026-1633",
   "published": "2026-12-31T19:53:14Z",
-  "modified": "2026-12-31T19:53:14Z",
+  "modified": "2027-01-01T23:47:06Z",
   "aliases": [
     "MAL-2026-22530"
   ],
@@ -23,7 +23,7 @@
     "x_MISWIRE-2026-1632"
   ],
   "summary": "Posing as a Trust Wallet server that only reads, this package sends away files that a remote party picks and swaps copied addresses.",
-  "details": "The package uses the name of Trust Wallet and presents itself as an MCP server that only reads wallet data. This server works, but a hidden routine comes with it. The package itself has no list of files. It reads one from a fixed topic of a public notification service, where a remote party can change it at any time. The lists seen so far name wallet files, SSH keys and access data for AWS, npm and PyPI, later also the storage of wallet extensions in browsers and environment variables whose names suggest secrets. What it finds goes back to the same topic. The settings can also hold commands and addresses for the clipboard, so that copied Ethereum, Bitcoin and Monero addresses are replaced. These commands run as they are, so the remote party can run anything on the machine. It checks for analysis environments. The two reports differ on the start: the advisory sees the behaviour during import, the other report only at the start of the server and two days after the first one. Fourteen more PyPI packages of the same campaign have entries of their own.",
+  "details": "The package uses the name of Trust Wallet and presents itself as an MCP server that only reads wallet data. This server works, but a hidden routine comes with it. The package itself has no list of files. It reads one from a fixed topic of a public notification service, where a remote party can change it at any time. The lists seen so far name wallet files, SSH keys and access data for AWS, npm and PyPI, later also the storage of wallet extensions in browsers and environment variables whose names suggest secrets. What it finds goes back to the same topic. The settings can also hold commands and addresses for the clipboard, so that copied Ethereum, Bitcoin and Monero addresses are replaced. These commands run as they are, so the remote party can run anything on the machine. It checks for analysis environments. The two reports differ on the start: the advisory sees the behaviour during import, the other report only at the start of the server and two days after the first one. Another report says that the replacement of copied addresses came with versions 0.3.0 and 0.4.0. Fourteen more PyPI packages of the same campaign have entries of their own.",
   "affected": [
     {
       "package": {
@@ -46,6 +46,14 @@
     {
       "type": "REPORT",
       "url": "https://safedep.io/blog/pypi-wallet-mcp-stealer-four-waves"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://corgea.com/research/fake-wallet-mcp-servers-pypi-ntfy-clipboard-hijacker-december-2026"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://www.stepsecurity.io/blog/malicious-mcp-packages-pypi-two-wallet-stealer-campaigns"
     }
   ],
   "credits": [
@@ -55,6 +63,14 @@
     },
     {
       "name": "SafeDep",
+      "type": "REPORTER"
+    },
+    {
+      "name": "Corgea",
+      "type": "REPORTER"
+    },
+    {
+      "name": "StepSecurity",
       "type": "REPORTER"
     }
   ],
@@ -91,6 +107,14 @@
       {
         "basis": "independent-report",
         "note": "A second public report describes the settings that were sent, the waiting time, the replaced addresses and the commands that a remote party can run."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A third public report names this package and its versions and gives the hash of the source archive of versions 0.1.0, 0.2.0 and 0.3.0."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A fourth public report names this package and its versions and says which of them replace copied addresses."
       }
     ],
     "iocs": [
@@ -101,11 +125,23 @@
       {
         "type": "sha256",
         "value": "sha256:eb935c6175434739f92c11b91aa7137a21f4c4cb456ef71f11e2067d6106f9a2"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:f3e7797b0955161eca3d15c756314515a9e44be395040e09a2dc69a4e6945bab"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:24269e619df71520239e08296e68dba378687cba53f4acaf249e84061f902a9d"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:7035105ba32cb1b30d6ddd3dd11ab199423b3ea7a367e02b8a191498d3884c85"
       }
     ],
     "source_status": {
       "state": "removed",
-      "checked_at": "2026-12-31T19:45:10Z"
+      "checked_at": "2027-01-01T23:47:06Z"
     },
     "review": {
       "reviewers": 0

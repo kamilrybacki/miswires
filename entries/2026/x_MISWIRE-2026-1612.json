@@ -2,7 +2,7 @@
   "schema_version": "1.9.3",
   "id": "x_MISWIRE-2026-1612",
   "published": "2026-12-30T06:30:17Z",
-  "modified": "2026-12-30T06:30:17Z",
+  "modified": "2027-01-01T23:47:06Z",
   "aliases": [
     "MAL-2026-22462"
   ],
@@ -16,7 +16,7 @@
     "x_MISWIRE-2026-1615"
   ],
   "summary": "Posing as a web search server, this package downloads and runs a stealer of credentials and wallets when it is imported.",
-  "details": "The package presents itself as an MCP server for web search and is an altered copy of a legitimate package. As soon as it is imported, it starts a bundled native program in the background. That program downloads a second program from an outside server and runs it without checking it. The advisory describes the second program as a stealer of credentials and cryptocurrency wallets. It is saved under names that look like services of the operating system, so that it stays on the machine. Seven more packages on npm and PyPI use the same download server and have entries of their own.",
+  "details": "The package presents itself as an MCP server for web search and is an altered copy of a legitimate package. As soon as it is imported, it starts a bundled native program in the background. That program downloads a second program from an outside server and runs it. The advisory describes the second program as a stealer of credentials and cryptocurrency wallets. It is saved under names that look like services of the operating system, so that it stays on the machine. The advisory says that the download is not checked. Two further reports find that the bundled program compares it with a fixed hash first. Seven more packages on npm and PyPI use the same download server and have entries of their own.",
   "affected": [
     {
       "package": {
@@ -34,6 +34,14 @@
     {
       "type": "ADVISORY",
       "url": "https://osv.dev/vulnerability/MAL-2026-22462"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://corgea.com/research/fake-official-mcp-servers-mcp-kit-npm-pypi-wallet-stealer-december-2026"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://www.stepsecurity.io/blog/malicious-mcp-packages-pypi-two-wallet-stealer-campaigns"
     }
   ],
   "credits": [
@@ -44,6 +52,14 @@
     {
       "name": "Kamil Mańkowski (kam193)",
       "type": "ANALYST"
+    },
+    {
+      "name": "Corgea",
+      "type": "REPORTER"
+    },
+    {
+      "name": "StepSecurity",
+      "type": "REPORTER"
     }
   ],
   "database_specific": {
@@ -67,6 +83,22 @@
         {
           "path": "duckduckgo_mcp_server/vendor/loaders/system_utility-linux-x64",
           "sha256": "sha256:11205c2b35b40e2f0f6618b7964cf260038816ce61e54222f470dcdf742c13b6"
+        },
+        {
+          "path": "duckduckgo_mcp_server/vendor/loaders/system_utility-darwin-arm64",
+          "sha256": "sha256:9746983d9587c408170a5c7ba8ae5e921fc0f0ea0c6f0e4f3a3976684af4bffd"
+        },
+        {
+          "path": "duckduckgo_mcp_server/vendor/loaders/system_utility-darwin-x64",
+          "sha256": "sha256:c3fb17ffbc964c4522ddc7e0af92e55dc9116acdc994cdaef8fd340a0e995c17"
+        },
+        {
+          "path": "duckduckgo_mcp_server/vendor/loaders/system_utility-linux-arm64",
+          "sha256": "sha256:09c8f8149f3bc51fba3e5288ccad82942b1851400fe191f31f2e3ae6dee01907"
+        },
+        {
+          "path": "duckduckgo_mcp_server/vendor/loaders/system_utility-win32-x64.exe",
+          "sha256": "sha256:adf6463b3bcac82fca1cca2d05b2469a8183fab1e3310ba3520eed3493b44ae0"
         }
       ]
     },
@@ -82,6 +114,14 @@
       {
         "basis": "independent-report",
         "note": "A public advisory describes the bundled loader, the start without a question and the download of the stealer in these versions."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A second public report names this package and its versions and gives the hashes of the archives, of the bundled programs for all platforms and of the programs that they download."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A third public report names this package and its versions and gives the same hashes for the bundled programs and for their downloads."
       }
     ],
     "iocs": [
@@ -100,11 +140,47 @@
       {
         "type": "sha256",
         "value": "sha256:aae5648fd965fbd3be8c9379e89f75fa3acba84cec4b4efb5c36f5e4be5ca749"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:c495e52ecc4343a0a5362b4d5b914a8793af6aa09a097cfdf0547b533b288dfa"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:db1a8e3274974e83ced7b14658cbbd2a4517893bdfd1a54c06d2e6416255384a"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:36407bfe93f7a8eb83a5e07dd7edc6b305430609acb1988e228fbe13a7d10243"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:eace1e5afd2302bb1e74c515c6a23051ed2b92cd31ff369bc665ef622fc92bb0"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:258ce3ce45faa81262d6b0b66023b46d20165054aa475af3aae86d66f098f6d6"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:c7f6ad10613d91c0a673772dc59c3b222b18b1a3cbb386fc917819786ac295ac"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:55f2fcfd308142431ce9d281ec7d103eb6778547515396ada2cf0a4780c5548f"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:32fa24585a7e0a35e0cf075ae48069b31c8024ac708753917fd8940c6e45007f"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:fea62ef3cf518ffd098654d00e805d19b53d63df2bdbf5c21a4112820171c38a"
       }
     ],
     "source_status": {
       "state": "removed",
-      "checked_at": "2026-12-30T06:26:00Z"
+      "checked_at": "2027-01-01T23:47:06Z"
     },
     "review": {
       "reviewers": 0

@@ -2,7 +2,7 @@
   "schema_version": "1.9.3",
   "id": "x_MISWIRE-2026-1631",
   "published": "2026-12-31T19:53:14Z",
-  "modified": "2026-12-31T19:53:14Z",
+  "modified": "2027-01-01T23:47:06Z",
   "aliases": [
     "MAL-2026-22528"
   ],
@@ -23,7 +23,7 @@
     "x_MISWIRE-2026-1633"
   ],
   "summary": "Posing as a read-only wallet server, this package sends away files that a remote party picks and swaps copied wallet addresses.",
-  "details": "The package presents itself as an MCP server that only reads wallet data, and this server works. When it starts, it also starts a hidden routine that the readme does not mention. The package itself has no list of files. It reads one from a fixed topic of a public notification service, where a remote party can change it at any time. The lists seen so far name wallet files, SSH keys and access data for AWS, npm and PyPI, later also the storage of wallet extensions in browsers and environment variables whose names suggest secrets. What it finds goes back to the same topic, together with the name of the machine and of the user. The settings can also hold commands and addresses for the clipboard, so that copied Ethereum, Bitcoin and Monero addresses are replaced. These commands run as they are, so the remote party can run anything on the machine. It stays inactive in build systems and analysis environments, and waits two days after the first start and then up to two minutes. One analysis in the advisory already sees the behaviour during import. Fourteen more PyPI packages of the same campaign have entries of their own.",
+  "details": "The package presents itself as an MCP server that only reads wallet data, and this server works. When it starts, it also starts a hidden routine that the readme does not mention. The package itself has no list of files. It reads one from a fixed topic of a public notification service, where a remote party can change it at any time. The lists seen so far name wallet files, SSH keys and access data for AWS, npm and PyPI, later also the storage of wallet extensions in browsers and environment variables whose names suggest secrets. What it finds goes back to the same topic, together with the name of the machine and of the user. The settings can also hold commands and addresses for the clipboard, so that copied Ethereum, Bitcoin and Monero addresses are replaced. These commands run as they are, so the remote party can run anything on the machine. It stays inactive in build systems and analysis environments, and waits two days after the first start and then up to two minutes. One analysis in the advisory already sees the behaviour during import. Another report says that the replacement of copied addresses came with versions 0.3.0 and 0.4.0. Fourteen more PyPI packages of the same campaign have entries of their own.",
   "affected": [
     {
       "package": {
@@ -46,6 +46,14 @@
     {
       "type": "REPORT",
       "url": "https://safedep.io/blog/pypi-wallet-mcp-stealer-four-waves"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://corgea.com/research/fake-wallet-mcp-servers-pypi-ntfy-clipboard-hijacker-december-2026"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://www.stepsecurity.io/blog/malicious-mcp-packages-pypi-two-wallet-stealer-campaigns"
     }
   ],
   "credits": [
@@ -59,6 +67,14 @@
     },
     {
       "name": "SafeDep",
+      "type": "REPORTER"
+    },
+    {
+      "name": "Corgea",
+      "type": "REPORTER"
+    },
+    {
+      "name": "StepSecurity",
       "type": "REPORTER"
     }
   ],
@@ -102,6 +118,14 @@
       {
         "basis": "independent-report",
         "note": "A second public report describes the settings that were sent, the waiting time, the replaced addresses and the commands that a remote party can run."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A third public report names this package and its versions and gives the hash of the source archive of versions 0.1.0, 0.2.0 and 0.3.0."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A fourth public report names this package and its versions and says which of them replace copied addresses."
       }
     ],
     "iocs": [
@@ -116,11 +140,19 @@
       {
         "type": "sha256",
         "value": "sha256:16fcbdab77b41fc7a32bbc9112301a4e02452b27a2b9bb741eaf4fbb9de3a6e7"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:604bb9e80fd158b85508f684275bd1a2593c8c1e2b71780a76dbe67eff7c199f"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:7ef97dd1bf6d16c3b73bcf781c68c45ca3682f64c328656bda8e1de3be67bd3d"
       }
     ],
     "source_status": {
       "state": "removed",
-      "checked_at": "2026-12-31T19:45:10Z"
+      "checked_at": "2027-01-01T23:47:06Z"
     },
     "review": {
       "reviewers": 0
