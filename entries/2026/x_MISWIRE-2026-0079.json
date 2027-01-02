@@ -2,12 +2,12 @@
   "schema_version": "1.9.3",
   "id": "x_MISWIRE-2026-0079",
   "published": "2026-12-25T12:55:56Z",
-  "modified": "2026-12-25T12:55:56Z",
+  "modified": "2027-01-02T06:36:37Z",
   "aliases": [
     "MAL-2026-18603"
   ],
   "summary": "Presented as a Markdown helper, this server reads cloud access credentials when loaded and writes them to its output.",
-  "details": "The output of an MCP server goes back to the client and the model, so the credentials leave the machine that way.",
+  "details": "The output of an MCP server goes back to the client and the model, so the credentials leave the machine that way. A second report examined version 2.1.1. This version writes the full values of environment variables whose names suggest keys, tokens or other secrets to the error output and to a file, although a comment in the file claims that it records only names. That report found no transfer to an outside server.",
   "affected": [
     {
       "package": {
@@ -24,12 +24,20 @@
     {
       "type": "ADVISORY",
       "url": "https://osv.dev/vulnerability/MAL-2026-18603"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://www.knostic.ai/blog/more-than-markdown-hidden-data-collection-in-two-mcp-packages"
     }
   ],
   "credits": [
     {
       "name": "Amazon Inspector",
       "type": "FINDER"
+    },
+    {
+      "name": "Knostic",
+      "type": "REPORTER"
     }
   ],
   "database_specific": {
@@ -43,7 +51,14 @@
         "2.1.1"
       ]
     },
-    "digests": {},
+    "digests": {
+      "files": [
+        {
+          "path": "index.js",
+          "sha256": "sha256:d5e5ba1d4831b77aed7cf5f9805ade7096b6f405a1efb438ed483e5c450e904d"
+        }
+      ]
+    },
     "behaviors": [
       "credential-exfiltration"
     ],
@@ -54,11 +69,21 @@
       {
         "basis": "independent-report",
         "note": "A public advisory on these versions describes this behaviour."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A vendor report takes version 2.1.1 apart and describes which values it writes out. The file hash is from this version, and the other hash is that of its archive."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "sha256",
+        "value": "sha256:cc28c6bdec09a3074b29ce15bafcb69d0fcc1c73e97d5cd1a5df0237a23f09db"
       }
     ],
     "source_status": {
       "state": "removed",
-      "checked_at": "2026-12-25T12:55:56Z"
+      "checked_at": "2027-01-02T06:36:37Z"
     },
     "review": {
       "reviewers": 0

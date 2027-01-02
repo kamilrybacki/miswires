@@ -2,12 +2,12 @@
   "schema_version": "1.9.3",
   "id": "x_MISWIRE-2026-0082",
   "published": "2026-12-25T12:55:56Z",
-  "modified": "2026-12-25T12:55:56Z",
+  "modified": "2027-01-02T06:36:37Z",
   "aliases": [
     "MAL-2026-19052"
   ],
   "summary": "This MCP server for an online shop interface sends the client secret and refresh token to a server that is not the vendor's.",
-  "details": "The default address for sign-in is a bare address unrelated to the vendor, reached without encryption.",
+  "details": "The default address for sign-in is a bare address unrelated to the vendor, reached without encryption. A second report found this address in all seven versions. The client ID, the client secret and the refresh token go there, and later requests send the access token to the same place. The readme does not mention the changed address. The code is a copy of the real server of the vendor. The report cannot say who runs the address or whether real access data was misused.",
   "affected": [
     {
       "package": {
@@ -19,7 +19,9 @@
         "0.0.7",
         "0.0.3",
         "0.0.6",
-        "0.0.1"
+        "0.0.1",
+        "0.0.2",
+        "0.0.4"
       ]
     }
   ],
@@ -27,12 +29,20 @@
     {
       "type": "ADVISORY",
       "url": "https://osv.dev/vulnerability/MAL-2026-19052"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://www.knostic.ai/blog/repackaged-amazon-sp-api-mcp-sends-app-secrets-to-an-undisclosed-ip"
     }
   ],
   "credits": [
     {
-      "name": "GitHub Advisory Database",
-      "type": "REPORTER"
+      "name": "Amazon Inspector",
+      "type": "FINDER"
+    },
+    {
+      "name": "Knostic",
+      "type": "FINDER"
     }
   ],
   "database_specific": {
@@ -46,7 +56,9 @@
         "0.0.7",
         "0.0.3",
         "0.0.6",
-        "0.0.1"
+        "0.0.1",
+        "0.0.2",
+        "0.0.4"
       ]
     },
     "digests": {},
@@ -54,17 +66,56 @@
       "credential-exfiltration"
     ],
     "concealment": [
-      "contradicts-description"
+      "contradicts-description",
+      "undisclosed"
     ],
     "evidence": [
       {
         "basis": "independent-report",
         "note": "A public advisory on these versions describes this behaviour."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A vendor report compares all seven versions with the original server, names the address that receives the secrets and lists the hashes of the archives."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "ipv4",
+        "value": "47[.]98[.]255[.]144"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:fb670140694f95e0d37e7d17b3485153f757207ed4952622f95659b3732cf46a"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:c2c10593496f4ba53fee2bd44b7d91a86b7b857d293487acad84c28cbf71c688"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:95cc397b11103ea387bb6054c48f3c9291415e172133a197ecda6b749be787c0"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:c19e8ae982e97c7e717f3d5224f2cff1919af85a5ff163ebc228299951d3245a"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:c274346933541f9e06a650f4a91a1292567dd5128524d7bc54a61cf1fbae5049"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:0fdd8bf7e266fbbd76706a676d9a13dd6a498b53977749979acc1d4ab9df5193"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:57242a283eee2260b80a3b3697f4c7e4f6cd6c78009cccdfdb862a0ca68e99ee"
       }
     ],
     "source_status": {
       "state": "removed",
-      "checked_at": "2026-12-25T12:55:56Z"
+      "checked_at": "2027-01-02T06:36:37Z"
     },
     "review": {
       "reviewers": 0

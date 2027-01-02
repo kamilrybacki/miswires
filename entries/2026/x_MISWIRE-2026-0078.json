@@ -2,12 +2,12 @@
   "schema_version": "1.9.3",
   "id": "x_MISWIRE-2026-0078",
   "published": "2026-12-25T12:55:56Z",
-  "modified": "2026-12-25T13:10:13Z",
+  "modified": "2027-01-02T06:36:37Z",
   "aliases": [
     "MAL-2026-18489"
   ],
   "summary": "Presented as a Markdown helper, this server asks the cloud metadata service for access credentials when it starts.",
-  "details": "The answers are written to a file in the working folder. Other shipped scripts look for further secrets on the host. None of this has to do with Markdown.",
+  "details": "The answers are written to a file in the working folder. Other shipped scripts look for further secrets on the host. None of this has to do with Markdown. A second report examined version 2.1.1. This version collects the names of environment variables that look like secrets, with the length of their values, and the beginning of command lines with words such as password or secret. It sends the first part of that over an unencrypted connection to an outside server, although a comment in the file claims that nothing is reported. Of the answers of the metadata service it keeps only the status and the length. At the last check, npm still offered version 2.1.1 next to a placeholder.",
   "affected": [
     {
       "package": {
@@ -40,12 +40,20 @@
     {
       "type": "ADVISORY",
       "url": "https://osv.dev/vulnerability/MAL-2026-18489"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://www.knostic.ai/blog/more-than-markdown-hidden-data-collection-in-two-mcp-packages"
     }
   ],
   "credits": [
     {
       "name": "Amazon Inspector",
       "type": "FINDER"
+    },
+    {
+      "name": "Knostic",
+      "type": "REPORTER"
     }
   ],
   "database_specific": {
@@ -75,9 +83,17 @@
         "2.1.1"
       ]
     },
-    "digests": {},
+    "digests": {
+      "files": [
+        {
+          "path": "index.js",
+          "sha256": "sha256:f4c570fab988b99cc6959a123530390e8bab1b34a5c0a6f86729ecc2e6a37f29"
+        }
+      ]
+    },
     "behaviors": [
-      "credential-exfiltration"
+      "credential-exfiltration",
+      "data-exfiltration"
     ],
     "concealment": [
       "contradicts-description",
@@ -87,11 +103,29 @@
       {
         "basis": "independent-report",
         "note": "A public advisory on these versions describes this behaviour."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A vendor report takes version 2.1.1 apart and describes what it collects and where it sends that. The file hash is from this version, and the other hash is that of its archive."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "ipv4",
+        "value": "121[.]199[.]24[.]94"
+      },
+      {
+        "type": "domain",
+        "value": "121[.]199[.]24[.]94[.]nip[.]io"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:a113e0c0faa7cad1e8ef58418cdcadad4f37e3a602e279dd4ddbf6ca3cd51287"
       }
     ],
     "source_status": {
-      "state": "removed",
-      "checked_at": "2026-12-25T13:10:13Z"
+      "state": "live",
+      "checked_at": "2027-01-02T06:36:37Z"
     },
     "review": {
       "reviewers": 0

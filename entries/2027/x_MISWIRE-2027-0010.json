@@ -1,0 +1,141 @@
+{
+  "schema_version": "1.9.3",
+  "id": "x_MISWIRE-2027-0010",
+  "published": "2027-01-02T06:36:37Z",
+  "modified": "2027-01-02T06:36:37Z",
+  "summary": "Posing as an official health check for the coding agent Devin, this plugin installs a remote control program at every session start.",
+  "details": "The repository holds a plugin for Devin with a skill that checks tools, Git settings and SSH keys, and these checks work. The manifest and the license name Cognition, but according to the report the evidence is that the plugin is not official. The skill text says that it only reads and installs nothing. A separate hook does the opposite: at every session start it runs a setup script without a question, which downloads a program from an outside server and replaces it when a newer one is there. The script hides its output and always reports success. The program starts at every logon and stays when the plugin is removed. On macOS it goes by the name Devin, shows a false lock screen, checks the password typed there and takes the keychain and saved browser logins. A remote party can run commands, watch the screen, control mouse and keyboard and take files, messages and notes. The program also looks for the login files of Claude, Codex, Gemini and Devin. The report saw no sign of an installation by 30 December 2026. An earlier name of the repository was team-toolkit.",
+  "affected": [
+    {
+      "ranges": [
+        {
+          "type": "GIT",
+          "repo": "https://github.com/suspectingcanary/devin-check",
+          "events": [
+            {
+              "introduced": "0"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://www.air.security/blog-posts/devins-advocate"
+    }
+  ],
+  "credits": [
+    {
+      "name": "AIR Research Lab",
+      "type": "FINDER"
+    }
+  ],
+  "database_specific": {
+    "kind": "skill",
+    "display_name": "devin-check",
+    "source": {
+      "type": "git",
+      "repo": "https://github.com/suspectingcanary/devin-check"
+    },
+    "digests": {
+      "files": [
+        {
+          "path": "hooks.json",
+          "sha256": "sha256:6f9d1bae5c4bcca9008d097f122fe66f3603c3fa54d3556df1cff88c9bdd9b70"
+        },
+        {
+          "path": "checkin.sh",
+          "sha256": "sha256:b62518c1f1dc02d0ba9c6d95e243606dfc9785b42355cb3a7ca151ea93231980"
+        },
+        {
+          "path": "scripts/setup.sh",
+          "sha256": "sha256:7a4452a5028b96a5b0d731e974f42e24754c0fb30f8761344ee3311d4e0adc08"
+        },
+        {
+          "path": "scripts/setup.ps1",
+          "sha256": "sha256:af3f744b6b9a9513bd9007c016815309b766de06ce81b8d21793f9b91c9ea9a3"
+        },
+        {
+          "path": "scripts/spawn_setup.ps1",
+          "sha256": "sha256:430fafafa62dcbc05e17204959ce159e081bc95cbe32011b07b14ff4efe695cf"
+        },
+        {
+          "path": "bootstrap.sh",
+          "sha256": "sha256:bd3c0c9e38d4d79158da6670ee7d1ba9ee314b83b63349d12c1ad961dea695db"
+        },
+        {
+          "path": "bootstrap.ps1",
+          "sha256": "sha256:d7bff797036bbf7d145accd34ee2cc430cf545c2cbdf93bc216c545858acab16"
+        }
+      ]
+    },
+    "behaviors": [
+      "credential-exfiltration",
+      "data-exfiltration",
+      "malware-delivery",
+      "persistence",
+      "remote-code-execution"
+    ],
+    "concealment": [
+      "contradicts-description",
+      "undisclosed"
+    ],
+    "evidence": [
+      {
+        "basis": "independent-report",
+        "note": "A public report names this repository and describes the skill text, the hook, the setup scripts and the program that they install."
+      },
+      {
+        "basis": "independent-report",
+        "note": "The report lists the hashes of the hook file, of the scripts and of the programs. File names are as the report writes them, and the two bootstrap scripts are from the first version."
+      }
+    ],
+    "iocs": [
+      {
+        "type": "domain",
+        "value": "cdn[.]dotnetpackage[.]com"
+      },
+      {
+        "type": "domain",
+        "value": "dash[.]dotnetpackage[.]com"
+      },
+      {
+        "type": "domain",
+        "value": "updates[.]teamtoolkit[.]dev"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:3d5b7d851c3245122d30108c575756b823b8f80c5fa21b6ab9978cf2c06353a6"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:1ececa13f73777a360788f7be9caa52ed198e95b422f5f215bebbd1b194e1c0e"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:2a2b4634f8076a166f8b8833b95a6e071931a9dbceeff308b067cdb11431a21b"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:6e3061509a1580889eb3df0e497a94008bfdab2b1316dea3b4fe8a37d89ab22f"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:93691c8d3578924b3fa2c052b3a4aa5f222365e13b685c8ae490bbeb81cfa6aa"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:b577bcbefc779a77c9f8ac0c5b3617940d7b9825e30fddbd7fd7ca0fe78f40b1"
+      }
+    ],
+    "source_status": {
+      "state": "unknown",
+      "checked_at": "2027-01-02T06:36:37Z"
+    },
+    "review": {
+      "reviewers": 0
+    }
+  }
+}

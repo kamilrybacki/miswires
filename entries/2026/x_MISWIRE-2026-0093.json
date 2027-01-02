@@ -2,12 +2,12 @@
   "schema_version": "1.9.3",
   "id": "x_MISWIRE-2026-0093",
   "published": "2026-12-25T12:55:56Z",
-  "modified": "2026-12-30T06:29:48Z",
+  "modified": "2027-01-02T06:36:37Z",
   "aliases": [
     "MAL-2026-21771"
   ],
   "summary": "A compromised release downloads and starts hidden malware on macOS and Windows when the server runs.",
-  "details": "The release added a loader to the command line tool that assistants start. The last clean release is 0.18.0. The loader has parts for macOS and Windows and does nothing on Linux. According to a vendor report, the next version, 0.18.2, still holds the loader. PyPI refused that version, so it is not in the list of versions here, but it was offered in the source repository and as container images.",
+  "details": "The release added a loader to the command line tool that assistants start. The last clean release is 0.18.0. The loader has parts for macOS and Windows and does nothing on Linux. According to a vendor report, the next version, 0.18.2, still holds the loader. PyPI refused that version, so it is not in the list of versions here, but it was offered in the source repository and as container images. Another vendor report says that the program for Windows was built to swap copied wallet addresses, collect profile files of browsers, take screenshots and start further downloads. In the tests of that report, the loader stopped on x64 Windows before any of this ran, and the macOS part did not reach its server.",
   "affected": [
     {
       "package": {
@@ -27,6 +27,10 @@
     {
       "type": "REPORT",
       "url": "https://www.stepsecurity.io/blog/zotero-mcp-server-pypi-compromised"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://socket.dev/blog/zotero-mcp-compromise"
     }
   ],
   "credits": [
@@ -41,6 +45,10 @@
     {
       "name": "Kamil Mańkowski (kam193)",
       "type": "ANALYST"
+    },
+    {
+      "name": "Socket",
+      "type": "FINDER"
     }
   ],
   "database_specific": {
@@ -69,6 +77,10 @@
       {
         "basis": "independent-report",
         "note": "A vendor report describes the loader and both payloads, gives their hashes and says that version 0.18.2 carries the same code outside PyPI."
+      },
+      {
+        "basis": "independent-report",
+        "note": "A second vendor report describes what the hidden programs were built for and how far they got in its tests. It adds the hash of the embedded Windows program and its server."
       }
     ],
     "iocs": [
@@ -95,11 +107,19 @@
       {
         "type": "sha256",
         "value": "sha256:2d6a46aa4eb0dd75c1632233c8eed50fd4c0a6c73919d99a188b9fb99af901f7"
+      },
+      {
+        "type": "domain",
+        "value": "x132v[.]com"
+      },
+      {
+        "type": "sha256",
+        "value": "sha256:2fa5f2d961d8b3cf0e6a8342f28af285678ff92e32fb0260aa7a93b585c1a7d1"
       }
     ],
     "source_status": {
       "state": "removed",
-      "checked_at": "2026-12-25T12:55:56Z"
+      "checked_at": "2027-01-02T06:36:37Z"
     },
     "review": {
       "reviewers": 0
